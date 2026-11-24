@@ -1,0 +1,34 @@
+define device Timer as
+  input Clock clk
+  input bool reset
+  input bool arm
+  input bool acknowledge
+  input u32 reload
+
+  state {
+    let u32 remaining: 0
+    let bool pending: false
+  }
+
+  output u32 count = remaining
+  output bool irq = pending
+
+  on rising(clk) {
+    if reset {
+      next remaining = 0
+      next pending = false
+    } else if arm {
+      next remaining = reload
+      next pending = false
+    } else {
+      if remaining neq 0 {
+        next remaining = wrapping_sub(remaining, 1)
+      }
+      if remaining eq 1 {
+        next pending = true
+      } else if acknowledge {
+        next pending = false
+      }
+    }
+  }
+end

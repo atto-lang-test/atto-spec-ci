@@ -28,6 +28,18 @@ AttoLang is designed around actors, explicit ownership, and portable concurrency
 
 Consult the checked-in source tree and CI workflows for verified commands and supported targets. Add target-specific build instructions and exact-head execution results as they become available; do not treat a passing host-unit test as proof of guest-language conformance.
 
+### Virtual device simulator
+
+Run the memory-mapped [timer example](examples/virtual-timer.atto) with Node 22 or newer.
+
+```sh
+node examples/run-virtual-timer.mjs
+```
+
+[`compileVirtualDevice(source)`](src/virtual-device.mjs) returns a JavaScript class with private per-instance state, `setInput`, `pulseInput`, and `readOutput`. Use booleans for `bool` ports and `BigInt` for unsigned data ports. Unsupplied data inputs start at `false` or zero. `VirtualClock.attach(device)` places the instance on a clock, `connect` links matching ports on that clock, and `step()` advances one rising edge. A boolean input pulse lasts through the next successful edge and then returns to the underlying driven value.
+
+The [timer adapter](examples/virtual-timer.mjs) uses aligned 32-bit word transfers at base `0x1000`. `LOAD` (`0x00`) contains the reload count. Write `1` to `CONTROL` (`0x04`) to capture `LOAD` and arm, or `2` to acknowledge. Read `STATUS` (`0x08`) for the level interrupt and `COUNT` (`0x0c`) for the remaining count. The arm edge loads the count and clears the interrupt. Later edges decrement a positive count, with the transition from `1` to `0` asserting the interrupt. Reset takes priority over arm, and expiry takes priority over acknowledgment on the same edge.
+
 ## Project status
 
 This README describes the repository's intended responsibilities. Feature support and release readiness must be established from implementation, tests, and CI evidence rather than this description alone.

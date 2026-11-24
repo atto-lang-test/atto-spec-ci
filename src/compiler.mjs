@@ -41,7 +41,7 @@ const fail=(code,t,msg)=>{throw new HardwareSourceError(code,t?.offset??0,msg);}
  * The scan is source-length bounded by lex(), accepts nested block trivia,
  * and recognizes the canonical U+0085 line-comment terminator.
  */
-function rejectUnloweredTopicPublish(source) {
+function rejectUnloweredTopicPublish(source, blockComments) {
   let previous='';
   const isStart=c=>c!==undefined&&/[A-Za-z_]/.test(c);
   const isPart=c=>c!==undefined&&/[A-Za-z0-9_]/.test(c);
@@ -63,6 +63,7 @@ function rejectUnloweredTopicPublish(source) {
         else i++;
       }
       if(depth)fail('HDL_TOKEN',{offset:start},'unterminated block comment');
+      blockComments?.set(start,i);
       continue;
     }
     if(c==='"'||c==="'"||c==='`'){
@@ -87,7 +88,7 @@ function rejectUnloweredTopicPublish(source) {
   }
 }
 
-export function lex(source) {
+export function lex(source, {deviceSyntax = false} = {}) {
   if(typeof source!=='string'||Buffer.byteLength(source,'utf8')>MAX_SOURCE||source.includes('\0')||/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/u.test(source)) fail('HDL_SOURCE_LIMIT',{offset:0},'source must be UTF-8 text at most 128 KiB');
   // Reject Trojan Source reordering controls even in comments/ignored text.
   // U+200E/200F and U+061C are directional marks; U+202A..202E and
@@ -105,10 +106,15 @@ export function lex(source) {
   const controlOffset = source.search(/[\x1b\x7f]/);
   if(controlOffset>=0)
     fail('HDL_SOURCE_CONTROL',{offset:controlOffset},'terminal control in source');
-  rejectUnloweredTopicPublish(source);
+  const blockComments=deviceSyntax ? new Map() : undefined;
+  rejectUnloweredTopicPublish(source,blockComments);
   const tokens=[];
-  const re=/\s+|\/\/[^\r\n]*|\/\*[\s\S]*?\*\/|[A-Za-z_][A-Za-z0-9_]*|[()+\-,;:{}~&|^?]|./gy;
-  for(const m of source.matchAll(re)) {
+  const re=deviceSyntax
+    ? /\s+|\/\/[^\r\n]*|[A-Za-z_][A-Za-z0-9_]*|[0-9]+(?:_[0-9]+)*|[()+\-,;:{}=]|./gy
+    : /\s+|\/\/[^\r\n]*|\/\*[\s\S]*?\*\/|[A-Za-z_][A-Za-z0-9_]*|[()+\-,;:{}~&|^?]|./gy;
+  for(let m=re.exec(source);m;m=re.exec(source)) {
+    const commentEnd=blockComments?.get(m.index);
+    if(commentEnd!==undefined){re.lastIndex=commentEnd;continue;}
     const value=m[0];
     if(/^\s+$/.test(value)||value.startsWith('//')||value.startsWith('/*')) continue;
     // The RTL subset has no import linker, allocator or hosted/actor runtime.
@@ -117,7 +123,11 @@ export function lex(source) {
     // freestanding libraries or emit a partial hardware artifact.
     if(value==='import') fail('HDL_LIBRARY_PROFILE_UNSUPPORTED',{offset:m.index},
       'Atto core/alloc/std and actor module imports require an unimplemented compiler-owned RTL resolver');
-    if(!/^(?:[A-Za-z_][A-Za-z0-9_]*|[()+\-,;:{}~&|^?])$/.test(value)) fail('HDL_TOKEN',{offset:m.index},'unsupported token '+JSON.stringify(value));
+    if(!deviceSyntax && value==='device' && tokens.at(-1)?.value==='define')
+      fail('HDL_DEVICE_TARGET',{offset:m.index},'clocked devices require the virtual hardware target');
+    if(!/^(?:[A-Za-z_][A-Za-z0-9_]*|[()+\-,;:{}~&|^?])$/.test(value) &&
+      !(deviceSyntax && /^(?:[0-9]+(?:_[0-9]+)*|=)$/.test(value)))
+      fail('HDL_TOKEN',{offset:m.index},'unsupported token '+JSON.stringify(value));
     tokens.push({value,offset:m.index});
     if(tokens.length>MAX_TOKENS) fail('HDL_TOKEN_LIMIT',{offset:m.index},'too many tokens');
   }
