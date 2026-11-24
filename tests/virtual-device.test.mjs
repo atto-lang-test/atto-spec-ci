@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { compileSource } from '../src/compiler.mjs';
+import { compileSource, HardwareSourceError } from '../src/compiler.mjs';
 import { compileVirtualDevice, VirtualClock } from '../src/virtual-device.mjs';
 
 const pairSource = `define device Pair as
@@ -166,4 +166,80 @@ test('device literals preserve all 64 bits and nested comments stay inert', () =
   assert.equal(device.readOutput('out'), 0xffffffffffffffffn);
   clock.step();
   assert.equal(device.readOutput('out'), 0n);
+});
+
+test('a pulse and its data levels are admitted together', () => {
+  const Command = compileVirtualDevice(`define device Command as
+    input Clock clk
+    input bool valid
+    input u8 data
+    input u8 tag
+    state {}
+    output bool pending = valid
+    output u8 payload = data
+    on rising(clk) {}
+  end`);
+  const device = new Command();
+  let getterCalls = 0;
+  const accessor = { get data() { getterCalls++; return 17n; } };
+  assert.throws(() => device.pulseInput('valid', accessor), /data properties/);
+  assert.equal(getterCalls, 0);
+  assert.throws(() => device.pulseInput('valid', { data: 17n, tag: 256n }), /declared width/);
+  assert.equal(device.readOutput('payload'), 0n);
+  assert.equal(device.readOutput('pending'), false);
+
+  const levels = { data: 17n, tag: 255n };
+  device.pulseInput('valid', levels);
+  levels.data = 21n;
+  assert.throws(() => device.pulseInput('valid', { data: 37n, tag: false }), /BigInt/);
+  assert.equal(device.readOutput('payload'), 17n);
+  assert.equal(device.readOutput('pending'), true);
+});
+
+test('port admission rejects non-string names without coercion', () => {
+  let coercions = 0;
+  const name = { toString() { coercions++; return 'swap'; } };
+  const Pair = compileVirtualDevice(pairSource);
+  const device = new Pair();
+  const clock = new VirtualClock();
+  clock.attach(device);
+  assert.throws(() => device.setInput(name, true), /port name must be a string/);
+  assert.throws(() => device.pulseInput(name), /port name must be a string/);
+  assert.throws(() => device.cancelPulse(name), /port name must be a string/);
+  assert.throws(() => device.readOutput(name), /port name must be a string/);
+  assert.throws(() => clock.connect(device, name, device, 'swap'), /port name must be a string/);
+  assert.equal(coercions, 0);
+});
+
+test('a faulting pulse can be cancelled before retrying the uncommitted edge', () => {
+  const Checked = compileVirtualDevice(`define device Checked as
+    input Clock clk
+    input bool trigger
+    state { let u8 n: 255 }
+    output u8 count = n
+    output bool pending = trigger
+    on rising(clk) { if trigger { next n = n + 1 } }
+  end`);
+  const device = new Checked();
+  const clock = new VirtualClock();
+  clock.attach(device);
+  device.pulseInput('trigger');
+  assert.throws(() => clock.step(), { code: 'DEVICE_OVERFLOW' });
+  assert.equal(clock.cycle, 0n);
+  assert.equal(device.readOutput('pending'), true);
+  assert.equal(device.cancelPulse('trigger'), true);
+  assert.equal(device.cancelPulse('trigger'), false);
+  clock.step();
+  assert.equal(clock.cycle, 1n);
+  assert.equal(device.readOutput('count'), 255n);
+  assert.equal(device.readOutput('pending'), false);
+});
+
+test('every truncated device declaration fails with a source diagnostic', () => {
+  for (let length = 0; length < pairSource.length; length++) {
+    const prefix = pairSource.slice(0, length);
+    assert.throws(() => compileVirtualDevice(prefix), error =>
+      error instanceof HardwareSourceError && error.offset >= 0 && error.offset <= prefix.length);
+  }
+  assert.throws(() => compileVirtualDevice(' '.repeat(128 * 1024 + 1)), { code: 'HDL_SOURCE_LIMIT' });
 });

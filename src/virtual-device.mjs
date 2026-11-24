@@ -1,3 +1,4 @@
+import { snapshotDataRecord } from './host-data-record.mjs';
 import { parseVirtualDevice } from './virtual-device-parser.mjs';
 
 const instances = new WeakMap();
@@ -6,6 +7,36 @@ function deviceInstance(device) {
   const instance = instances.get(device);
   if (!instance) throw new TypeError('expected an instance of a compiled virtual device');
   return instance;
+}
+
+function checkPortName(name) {
+  if (typeof name !== 'string') throw new TypeError('port name must be a string');
+}
+
+function writableInputType(instance, name) {
+  checkPortName(name);
+  const type = instance.inputTypes.get(name);
+  if (type === undefined) throw new RangeError('unknown data input: ' + name);
+  if (instance.connections.has(name)) throw new Error('input is driven by a connection: ' + name);
+  return type;
+}
+
+function checkInputValue(instance, name, value) {
+  const type = writableInputType(instance, name);
+  if (type === 'bool') {
+    if (typeof value !== 'boolean') throw new TypeError('expected boolean input: ' + name);
+  } else {
+    if (typeof value !== 'bigint') throw new TypeError('expected BigInt input: ' + name);
+    if (value < 0n || value >= (1n << BigInt(type))) {
+      throw new RangeError('input exceeds its declared width: ' + name);
+    }
+  }
+}
+
+function checkPulseInput(instance, name) {
+  if (writableInputType(instance, name) !== 'bool') {
+    throw new TypeError('pulse requires a boolean data input: ' + name);
+  }
 }
 
 function readValue(instance, binding, state, outputs, includePulses = true) {
@@ -43,31 +74,30 @@ export function compileVirtualDevice(source) {
 
     setInput(name, value) {
       const instance = deviceInstance(this);
-      const type = instance.inputTypes.get(name);
-      if (type === undefined) throw new RangeError('unknown data input: ' + name);
-      if (instance.connections.has(name)) throw new Error('input is driven by a connection: ' + name);
-      if (type === 'bool') {
-        if (typeof value !== 'boolean') throw new TypeError('expected boolean input: ' + name);
-      } else {
-        if (typeof value !== 'bigint') throw new TypeError('expected BigInt input: ' + name);
-        if (value < 0n || value >= (1n << BigInt(type))) {
-          throw new RangeError('input exceeds its declared width: ' + name);
-        }
-      }
+      checkInputValue(instance, name, value);
       instance.inputs.set(name, value);
     }
 
-    pulseInput(name) {
+    pulseInput(name, levels) {
       const instance = deviceInstance(this);
-      if (instance.inputTypes.get(name) !== 'bool') {
-        throw new TypeError('pulse requires a boolean data input: ' + name);
+      checkPulseInput(instance, name);
+      if (levels !== undefined) {
+        const snapshot = snapshotDataRecord(levels, 'pulse input levels');
+        for (const [input, value] of snapshot) checkInputValue(instance, input, value);
+        for (const [input, value] of snapshot) instance.inputs.set(input, value);
       }
-      if (instance.connections.has(name)) throw new Error('input is driven by a connection: ' + name);
       instance.pulses.add(name);
+    }
+
+    cancelPulse(name) {
+      const instance = deviceInstance(this);
+      checkPulseInput(instance, name);
+      return instance.pulses.delete(name);
     }
 
     readOutput(name) {
       const instance = deviceInstance(this);
+      checkPortName(name);
       const output = instance.outputs.get(name);
       if (!output) throw new RangeError('unknown output: ' + name);
       if (instance.sampleOutput) return instance.sampleOutput(output);
@@ -118,6 +148,8 @@ export class VirtualClock {
   }
 
   connect(sourceDevice, outputName, sinkDevice, inputName) {
+    checkPortName(outputName);
+    checkPortName(inputName);
     const source = deviceInstance(sourceDevice);
     const sink = deviceInstance(sinkDevice);
     if (!this.#instances.has(source) || !this.#instances.has(sink)) {

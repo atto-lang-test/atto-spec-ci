@@ -38,8 +38,7 @@ export function createVirtualTimer() {
         case TIMER_REGISTER.CONTROL:
           switch (value) {
             case TIMER_COMMAND.ARM:
-              device.setInput('reload', BigInt(load));
-              device.pulseInput('arm');
+              device.pulseInput('arm', { reload: BigInt(load) });
               return;
             case TIMER_COMMAND.ACKNOWLEDGE:
               device.pulseInput('acknowledge');

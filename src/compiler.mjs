@@ -89,7 +89,7 @@ function rejectUnloweredTopicPublish(source, blockComments) {
 }
 
 export function lex(source, {deviceSyntax = false} = {}) {
-  if(typeof source!=='string'||Buffer.byteLength(source,'utf8')>MAX_SOURCE||source.includes('\0')||/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/u.test(source)) fail('HDL_SOURCE_LIMIT',{offset:0},'source must be UTF-8 text at most 128 KiB');
+  if(typeof source!=='string'||source.length>MAX_SOURCE||Buffer.byteLength(source,'utf8')>MAX_SOURCE||source.includes('\0')||/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/u.test(source)) fail('HDL_SOURCE_LIMIT',{offset:0},'source must be UTF-8 text at most 128 KiB');
   // Reject Trojan Source reordering controls even in comments/ignored text.
   // U+200E/200F and U+061C are directional marks; U+202A..202E and
   // U+2066..2069 control embedding, overrides and isolates.
