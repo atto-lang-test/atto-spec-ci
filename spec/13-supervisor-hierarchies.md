@@ -47,7 +47,7 @@ define supervisor RootSupervisor as
 end
 ~~~
 
-Named value arguments use `label: value` and parameters put the type first, as in chapters 01 and 03. An earlier draft of this example used `restart=#permanent` and `f: Failure`, and both spellings MUST be rejected.
+This example writes named arguments as `label: value` and parameters type first. The equivalent spellings `restart = #permanent` ([chapter 03](03-functions-and-effects.md)) and `f: Failure` ([chapter 01](01-source-and-syntax.md)) are also accepted.
 
 The `self.spawn_actor`, `self.spawn_supervisor`, `self.restart` and `self.escalate` forms above are **proposed intrinsics**, not shipped library methods. Their admission/results, hook suspension and strategy configuration require typed compiler lowering; current restricted STOP-only Java lowering must continue to reject unsupported forms. A failed spawn/restart is never silently accepted; it fails the hook/operation and follows the enclosing supervisor's policy. Ordinary actor `spawn Worker()` inherits the authorized supervisor; it does not mint a new supervisor or let an actor designate a foreign parent.
 
