@@ -17,6 +17,21 @@ IteratorResult<T> is a tagged yielded(T) or done. Never encode exhaustion as nul
 
 Stream<T> is NOT an Iterable<T> collection, rewindable cursor, implicit multicast bus or writable sink. Calling async_iter() acquires one exclusive destructive read lease. To broadcast, a separate explicit tee/multicast adapter MUST specify its subscriber queues, boundedness, ownership and lag policy. Closing a nonowning view cancels its pending receive, not the underlying borrowed Channel<T>. Owned resources close under their owning scope.
 
+### Channel source: Stream.from_ch
+
+`Stream.from_ch(ch: Channel<T>): Stream<T>` is a nonowning view of an existing channel.
+
+- Constructing the Stream or its iterator MUST NOT read, buffer or prefetch. Each `next()` performs at most one channel read, so the channel's own backpressure is unchanged.
+- `async_iter()` while another iterator of the same Stream is active fails with `E_STREAM_LEASE`. Closing that iterator releases the lease, and a new iterator continues with the next unread item.
+- `next()` yields each item as `yielded(T)`. Once the channel is closed and drained it returns `done`, and stays done. A channel closed with a cause fails the pull with that cause, and stays failed.
+- Closing the iterator, leaving `for await` early or cancelling the reading task cancels only the pending read. It MUST NOT close the channel. `next()` after close returns `done`.
+- An item whose read committed before cancellation won may be dropped with the cancelled pull. Delivery is at most once. An uncommitted item stays in the channel.
+- The lease belongs to one Stream value. Direct channel readers, or another Stream over the same channel, share the work. This is never a broadcast.
+- `for await` consumes an `AsyncIterator<T>`. A Stream operand is a type error: call `async_iter()` explicitly.
+- An active iterator is not Sendable. Another task may receive the channel instead.
+
+Java executes this section locally ([atto-source.java#3912](https://github.com/atto-lang/atto-source.java/pull/3912)). The lazy adapters and terminal consumers below are not implemented there. Every other backend is NOT_EXECUTED.
+
 ## Typed operations: lazy adapters versus terminal consumers
 
 | Operation | Iterator<T> | AsyncIterator<T> | Stream<T> | Evaluation |
@@ -66,7 +81,7 @@ Functional |> is single-value function application. Directed actor/transport pip
 
 ## Diagnostics and adoption gates
 
-Canonical categories: E_CONCURRENT_PULL, E_ITERATOR_CLOSED, E_ITERATOR_BORROW_ESCAPE, E_ITERATOR_OWNERSHIP, E_STREAM_ISOLATION, E_STREAM_CALLBACK_EFFECT, E_STREAM_UNBOUNDED_COLLECT, E_COLLECT_LIMIT, E_STREAM_CREDIT, E_STREAM_QUOTA and E_UNSUPPORTED. A backend without complete typed lowering must fail closed with a specific diagnostic; accepting syntax does not prove execution.
+Canonical categories: E_CONCURRENT_PULL, E_STREAM_LEASE, E_ITERATOR_CLOSED, E_ITERATOR_BORROW_ESCAPE, E_ITERATOR_OWNERSHIP, E_STREAM_ISOLATION, E_STREAM_CALLBACK_EFFECT, E_STREAM_UNBOUNDED_COLLECT, E_COLLECT_LIMIT, E_STREAM_CREDIT, E_STREAM_QUOTA and E_UNSUPPORTED. A backend without complete typed lowering must fail closed with a specific diagnostic; accepting syntax does not prove execution.
 
 Positive and negative conformance needs: laziness and callback order, fold/collect boundedness and overflow resource release, Option/Result as data, sticky error identity, concurrent pull denial, repeated async close and physical quiescence, close versus pending read, 0/1/N capacity FIFO backpressure, write registration quota, cancellation before/after commit, borrowed-view escape rejection, move-only item transfer and actor restart/generation fencing. Record exact source HEAD/tree, compiler/runtime version, compiled guest artifact, real executed test steps, observed output/errors, high-water buffers, and owner/release counters per backend. Zero-step CI, model-only Node tests, skipped jobs and parser-only acceptance are **not_executed**, not parity evidence.
 

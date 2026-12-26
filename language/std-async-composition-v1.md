@@ -186,9 +186,10 @@ stage closes `output` and then completes with the number of items written.
   undone. Delivery is at most once.
 - If `output` is closed by someone else, the pending write fails the stage.
 
-**End of stream.** Guest code cannot yet distinguish the end of a channel from
-an error without knowing the item count. A Stream adapter with
-`next(): Future<Option<T>>` is planned and is outside this version.
+**End of stream.** Read `output` through
+[`Stream.from_ch`](iterator-stream-lazy-v1.md#channel-source-streamfrom_ch), whose
+iterator reports `done` once the stage has closed `output` and it is drained.
+Because `output` carries no error, `await` the stage as well to observe failure.
 
 ## Effects
 
