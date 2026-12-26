@@ -34,6 +34,12 @@ Rules:
 3. Every durable write by an activation is conditional on its current `owner_epoch`. A stale owner that resumes after a pause (GC-free, but still subject to OS stalls, VM suspension or network delay) is rejected at the storage boundary, not merely by convention.
 4. An expired lease does not stop a physical process. Nodes that cannot renew must self-quarantine (stop serving, stop committing) before the authority's expiry instant, using a local deadline shorter than the lease by a declared clock-skew margin.
 
+5. **Winning a claim is not enough.** Storage that has only seen epoch `e` still accepts writes at `e`. Before reading any state, the new owner must make the storage refuse every epoch below its own (section 3, step 5).
+
+### Relation to Theatre leases
+
+[Theatre transactions v1](theatre-transactions-v1.md) already defines leases for locks and resources, held by an actor through a consensus group. The **node lease** here is a different thing: one per node, used only to decide when that node's actors may be claimed. It must not be used as a resource lock. The `voter-group` provider reuses the Theatre consensus provider (Raft, five voters by default) and adds no second engine. The Theatre rules that also apply here are that expiry is decided at the authority rather than by a local timer, that a high-water mark alone cannot stop an expired owner, and that losing quorum denies new claims. [Durability profiles v1](../proposals/nonstop-actor-durability-profiles-v1.md) remains the source for consistency profiles.
+
 ### Default timing (deployment-tunable, not a guarantee)
 
 | Parameter | Default | Constraint |
@@ -64,8 +70,9 @@ Shard-to-identity mapping stays stable (`std.theatre.ensemble.sharding`); only c
 2. N, if alive but partitioned, self-quarantines at its local deadline.
 3. The authority's lease for N expires.
 4. For each identity owned by N that receives a request, or that the rebalancer schedules, a surviving node issues `claim` with `owner_epoch + 1`.
-5. The new owner restores per its storage profile (section 4), reconciles pending outbox and timers, publishes ready, then admits commands (chapter 22 recovery order).
-6. If N returns, every write carrying its old `owner_epoch` is rejected; N must re-join and may only own identities it newly claims.
+5. **Fence before reading.** The new owner installs its `owner_epoch` in the actor's storage so that lower epochs are refused, then reads the last committed state. Reading first could miss a write that the old owner commits afterwards. For `owner-plus-k` with `f` followers, it must fence at least `f − k + 1` of them: any acknowledged write is on one of those followers, and the old owner can no longer collect `k` acknowledgements. If it cannot reach that many, activation is withheld.
+6. The new owner restores from that fenced state per its storage profile (section 4), reconciles pending outbox and timers, publishes ready, then admits commands (chapter 22 recovery order).
+7. If N returns, every write carrying its old `owner_epoch` is rejected; N must re-join and may only own identities it newly claims.
 
 This sequence is unplanned failure recovery; planned handoff between two live nodes is specified in [atto-spec#1069](https://github.com/atto-lang/atto-spec/pull/1069), under the same ownership authority and epochs. Activations are not migrated live in this profile. Persisted state is recovered; in-memory activation state not covered by the storage profile is lost by design and must not be relied on.
 
@@ -115,6 +122,7 @@ Followers replicate whole committed transactions tagged with `(identity, owner_e
 | OWN-I7 | No silent downgrade of acknowledgement level |
 | OWN-I8 | One actor's embedded database is never readable or writable by another actor's guest code |
 | OWN-I9 | `object-store-cas` is only advertised on stores with linearizable single-key conditional writes |
+| OWN-I10 | A new owner reads state only after storage refuses every lower epoch, so no acknowledged write is lost in takeover |
 
 ## 7. Evidence
 

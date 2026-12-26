@@ -109,6 +109,20 @@
       "kind": "positive",
       "invariant": "OWN-I1",
       "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "OWN-16",
+      "obligation": "the old owner's write arrives after the new claim but before recovery reads: it is either refused or included in the recovered state, never acknowledged and lost",
+      "kind": "negative",
+      "invariant": "OWN-I10",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "OWN-17",
+      "obligation": "with fewer than f-k+1 followers reachable for fencing, the new owner withholds activation",
+      "kind": "negative",
+      "invariant": "OWN-I10",
+      "status": "NOT_EXECUTED"
     }
   ]
 }
