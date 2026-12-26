@@ -140,6 +140,33 @@ on Linux. Success in the last row means the probe observed indirection.
 An Atto compiler accepting that row under `byval` would fail qualification.
 A host probe cannot establish Atto code generation or Windows execution.
 
+## Caller compatibility and qualification scope
+
+For the proposed strict profile, resolve the signature before checking
+arguments. A bare name and `borrow!` request read access. A mutable
+loan requires a mutable formal and an explicit mutable argument. Reject
+a mutable marker on a read-only destination in this profile. This is
+a proposed strict matching rule for review, with no change to legacy
+profiles. Rebinding leaves the entry checks unchanged.
+
+For an eligible direct parameter, `copy! p` lends the independently
+owned temporary only if shallow copying is legal. `copy!! p` additionally
+requires the deep-copy proof. Evaluate once, retain the temporary
+through the loan and clean it up exactly once on every exit. Passing
+the fields directly cannot shorten the loan on the source of a bare
+argument. In particular an earlier direct read followed by a conflicting
+write in a later argument is invalid even if an optimizer preloads both
+fields. Neither marker means register-only passing.
+
+The [200 target cases](https://github.com/atto-lang/atto-platform-conformance/pull/2404)
+use a writable owned Pair as input. The [LLVM experiment](https://github.com/atto-lang/atto-source.llvm/pull/2504)
+covers the 30 ABI decisions only. For the SysV AMD64 fixture a final
+two-u64 Pair after zero through four u64 operands fits in registers.
+At five through nine preceding u64 operands the entire Pair goes on
+the stack. The candidate rejects Microsoft x64 indirection and unknown
+profiles. The prefix count rule is specific to this signature family.
+It cannot classify mixed scalar types or arbitrary receivers.
+
 ## Evidence required before adoption
 
 - Run the table for both functions and methods. Check that a read-only
