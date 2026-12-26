@@ -40,6 +40,8 @@ Define normative syntax and semantics; document actor isolation, effects, owners
 
 ## Language contracts
 
+- [Grouped `impl` methods for classes and structs](language/grouped-impl-receivers-v1.md) — proposed receiver syntax, unchanged nominal and structural checks. Guest execution unverified.
+
 - [Stateful actors and elastic process memory v1](architecture/stateful-large-heaps-v1.md): owner-directed TARGET; preserves 4 GiB private actor heaps, enables large capability-checked external regions and 108 GiB aggregate guest-memory qualification; NOT_EXECUTED.
 - [Actor language host and language-neutral API/ABI v1](language/actor-language-host-abi-v1.md): candidate contract for embedded language-host runtimes (Truffle `Context`, CLR, Wasm instance, JS realm) inside the chapter-27 actor heap — charge, turn scope, fail-closed confinement, no authority, upgrade semantics — plus the per-frontend guest-language matrix and the rules a foreign-language actor must meet to compile against the Atto API/ABI; no backend certification.
 - [Actor language host and language-neutral API/ABI v1](language/actor-language-host-abi-v1.md): candidate contract for embedded language-host runtimes (Truffle `Context`, CLR, Wasm instance, JS realm) inside the chapter-27 actor heap — charge, turn scope, fail-closed confinement, no authority, upgrade semantics — plus the per-frontend guest-language matrix and the rules a foreign-language actor must meet to compile against the Atto API/ABI; no backend certification.
