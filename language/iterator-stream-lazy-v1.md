@@ -30,7 +30,7 @@ Stream<T> is NOT an Iterable<T> collection, rewindable cursor, implicit multicas
 - `for await` consumes an `AsyncIterator<T>`. A Stream operand is a type error: call `async_iter()` explicitly.
 - An active iterator is not Sendable. Another task may receive the channel instead.
 
-Java executes this section locally ([atto-source.java#3912](https://github.com/atto-lang/atto-source.java/pull/3912)). The lazy adapters and terminal consumers below are not implemented there. Every other backend is NOT_EXECUTED.
+Java executes this section locally ([atto-source.java#3912](https://github.com/atto-lang/atto-source.java/pull/3912)). It also executes the Stream column of the operator table below. Adapters on Iterator and AsyncIterator are not implemented there. Every other backend is NOT_EXECUTED.
 
 ## Typed operations: lazy adapters versus terminal consumers
 
@@ -62,6 +62,20 @@ await iterator.close();
 ~~~
 
 These are target source examples, not proof that a particular compiler accepts them. A callable with an explicit named nonvoid return still requires return or ^; lambda expression bodies follow their independently established rules. All callable names remain snake_case.
+
+### Stream operator rules
+
+- **Identity.** An operator returns a new descriptor and leaves its receiver usable. Every Stream derived from one source shares that source's single read lease.
+- **Counters.** Each `async_iter()` or terminal starts `take` and `skip` counts afresh.
+- **take.** Once `take(n)` has passed n items, no further upstream pull may occur, and `take(0)` pulls nothing. An open `flat_map` layer after the take still drains.
+- **flat_map.** The callback returns `Stream<U>` or `AsyncIterator<U>`. Each inner source is closed when it is done, before the next outer pull. An async generator is admitted here because calling it only constructs its iterator.
+- **Transit.** At most one item is in transit through a pipeline. Cancelling a pull while a callback holds an item may drop that item. An item that has arrived but has not entered a stage is kept for the next pull.
+- **Failure.** A callback failure fails the current pull and every later pull until close. In `fold` and `collect` it fails the Future. It is never reported as `CollectLimitExceeded`.
+- **Terminals.** `fold` and `collect` acquire the lease, and close the pipeline before they settle on success, failure or cancellation. A task awaiting one owns it, and retires it before finishing its own unwind.
+- **Fairness.** A pipeline that rejects many items MUST yield to the scheduler periodically.
+- **Actors.** Inside an actor turn, reject pipelines with operators until actor-scheduler admission is proven.
+
+A backend without named arguments for built-in calls may accept the positional form `collect(n)`.
 
 ## Ownership-safe elements and cleanup
 
