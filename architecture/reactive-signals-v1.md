@@ -85,3 +85,37 @@ observations, backend, mode, exact source revision and executed commands.
 Keep host and guest results separate. Prove bounded graph capacity, single
 waiter completion and absence of lost wakeups under the target synchronization
 model before claiming concurrent or hard real-time support.
+
+## Failure recovery and bounded transactions
+
+A failed refresh keeps its previous dependency edges and stays dirty. Each
+later write to a retained dependency must reach the downstream observers,
+including through dirty intermediate nodes. Deduplicate visits per write.
+An update transform cannot publish a nested write. A computed evaluation
+cannot install a new effect. Reject either before observable side effects.
+
+The optional static graph profile uses caller-owned storage and an append-only
+DAG. Derivations may refer only to previously constructed nodes in this graph.
+A handle expires with the graph. A binary operation using the same input twice
+consumes one dependency edge. Reject missing capacity before evaluating or
+installing an operation. A fixed-storage implementation may evaluate eagerly
+at commit when all callbacks are pure and the profile specifies eager errors.
+
+A transaction stages source writes in order. Advance each source version once
+per distinct successive value. Evaluate affected derived nodes once in
+topological order against the final staged inputs. Advance derived versions
+only for changed results. Publish inside a single-owner turn. Any invalid
+target, arithmetic error or version exhaustion discards the entire stage.
+This is a separate operation from batch, which has no rollback guarantee.
+Do not infer concurrent reader safety from single-owner publication.
+
+For exhaustive bounded testing start x at zero. Observe the diamond
+2*x + 3*x with derived version zero. Enumerate all 4^6 histories of six
+writes from {0,1,2,3}, grouped into three consecutive pairs. At every commit
+expect five times the last write of the pair. The derived version counts
+changes between committed results, including the initial zero as baseline.
+This covers 12,288 observations. It establishes no unbounded proof.
+
+The compiled scalar callback fixture and the native graph are intermediate
+evidence. To count a guest case the Atto program must itself construct and
+operate the signal through the relevant public API.

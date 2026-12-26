@@ -105,6 +105,118 @@
         "effect"
       ],
       "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "retry",
+      "scenario": "observe 2*x+1 through two nodes, x=1 then fail refresh on 0 then set 3",
+      "expected": [
+        3,
+        "error",
+        7
+      ],
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "nested-write",
+      "scenario": "update x=1 attempts to set y=0 to 1 inside transform",
+      "expected": [
+        "reject",
+        1,
+        0
+      ],
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "effect-registration",
+      "scenario": "create effect during computed refresh",
+      "expected": [
+        "reject",
+        0
+      ],
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "transaction-diamond",
+      "scenario": "x=1, commit (2,3), then commit (4) through 2*x+3*x",
+      "expected": [
+        5,
+        15,
+        20
+      ],
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "transaction-overflow",
+      "scenario": "x=1, commit x=2305843009213693951 with checked i64 diamond, read x and total",
+      "expected": [
+        "overflow",
+        1,
+        5
+      ],
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "transaction-foreign",
+      "scenario": "stage x=2 from x=1 then write a foreign graph target",
+      "expected": [
+        "invalid",
+        1
+      ],
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "version-limit",
+      "scenario": "u8 version 255, write equal value then distinct value",
+      "expected": [
+        "unchanged",
+        "exhausted",
+        255
+      ],
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "edge-limit",
+      "scenario": "one edge left, reject distinct binary inputs then accept repeated input",
+      "expected": [
+        "capacity",
+        "ok"
+      ],
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "cutoff-chain",
+      "scenario": "observe twice parity of x=1 then 3 then 4",
+      "expected": [
+        2,
+        0
+      ],
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "late-cleanup",
+      "scenario": "self dispose on second effect run, return new cleanup, dispose again",
+      "expected": [
+        "cleanup-1",
+        "cleanup-2"
+      ],
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "stale-wait",
+      "scenario": "cancel losing select arm then satisfy predicate twice",
+      "expected": [
+        "cancelled"
+      ],
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "abort-before",
+      "scenario": "cancel before registration and count predicate calls",
+      "expected": [
+        "cancelled",
+        0
+      ],
+      "status": "NOT_EXECUTED"
     }
   ]
 }
