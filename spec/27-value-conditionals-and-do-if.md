@@ -36,7 +36,7 @@ There is no implicit conversion from statement `if` to expression `if`. Bare sta
 
 ## Control transfers are not values
 
-A bare `break`, `continue`, or `return` cannot serve as the result of a single-expression `if` arm, even when a backend models unreachable paths using a bottom/never type. No implicit coercion of a control-transfer statement into a value expression is admitted. Such transfers are permitted in a `do if ... then`, `if ... do`, or brace-style conditional when the enclosing lexical context allows them.
+In the base single-expression profile, a bare `break`, `continue`, or `return` cannot serve as the result of a single-expression `if` arm, even when a backend models unreachable paths using a bottom/never type. The [v2 terminal value rules](27-conditional-expression-modes.md) allow redundant explicit `return value;` and `^ value;` in returned conditionals. No implicit coercion of a control-transfer statement into a value expression is admitted. Such transfers are permitted in a `do if ... then`, `if ... do`, or brace-style conditional when the enclosing lexical context allows them.
 
 ```atto
 // OK: a typed conditional value.
