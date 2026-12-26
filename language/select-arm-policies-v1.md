@@ -129,7 +129,32 @@ as a failure without replay. These records describe the receive portion
 of a select site. They do not serialize projection code or confer authority.
 
 The shared corpus lives under fixtures/select-plans/typed-v1 in
-atto-platform-conformance. Its six positive programs and nine negative
+atto-platform-conformance. Its eight positive programs and eleven negative
 programs exercise this bounded profile. The experimental JS spelling
 `upon` currently accepts ordinary readiness. Distinct event-trigger
 semantics remain open and are excluded from portable conformance.
+
+### Dynamic receive groups (experimental copy-only profile)
+
+An integer result plan may accept a mixed group with a typed projection.
+
+```atto
+p.add_all(7, amount >> val n, approved >> val ok -> {
+  if ok then return n + 1; fi return n - 1;
+});
+```
+
+The same binding rules apply to add_any and add_quorum (count after key).
+Bind every input or none. Unprojected groups in SelectPlan<int> require
+integer inputs. A projected arm yields Selection<int>.value and retains
+the key, logical index and version. The winning generation supplies the
+projection even if an edit replaces the key before the actor resumes.
+Run it once on the owning lane after commit. Failure cannot replay inputs.
+
+disable(key) withdraws live subscriptions while preserving membership,
+position, physical capacity charge and policy history. enable(key)
+stages readmission for all pending live waits before publication.
+clear() removes all arms in one edit. No-op edits preserve the version.
+Replacement activates the new descriptor. An all-disabled plan admits
+live waits and rejects new snapshots. Existing snapshots stay pinned.
+A pending live wait can still be cancelled while every arm is disabled.
