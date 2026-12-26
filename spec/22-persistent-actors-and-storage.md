@@ -76,7 +76,7 @@ Schema or code changes are not automatically accepted. Runtime requires a review
 
 A SQLite provider uses a file selected by the trusted host, WAL, `synchronous=FULL` where power-loss durability is required, parameterized SQL, transactional compare-and-swap of `state_version` and `activation_epoch`, unique per-actor inbox delivery IDs and outbox idempotency keys. A single SQLite writer can be a throughput bottleneck: multiple actors can batch safe transactions through an owner/router, but the per-actor linearization and commit-before-reply invariants remain intact.
 
-The Java `SqliteDurableActorStore` in PR #2769 provides the host-side v0 transaction port, but does not yet supply guest snapshot codecs, event-log append, timer support, scheduler integration, compiled lowering, or native AOT integration.
+The Java `SqliteDurableActorStore` in atto-source.java#1515 provides the host-side v0 transaction port, but does not yet supply guest snapshot codecs, event-log append, timer support, scheduler integration, compiled lowering, or native AOT integration.
 
 ## Conformance gates for every supported backend
 
