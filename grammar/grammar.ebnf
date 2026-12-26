@@ -204,7 +204,11 @@ primary          = literal | identifier | "(" expression ")"
 literal          = integer_literal | float_literal | string_literal
                  | symbol_literal | bool_literal | "null" ;
 call_expr        = identifier "(" [ arg_list ] ")" ;
-arg_list         = expression { "," expression } ;
+arg_list         = argument { "," argument } ;
+argument         = [ identifier ( ":" | "=" ) ] expression ;
+(* "x: v" and "x = v" bind the same parameter and may be mixed. A positional
+   argument may not follow a named one, except the trailing-closure rule in
+   spec/27-optional-and-named-arguments.md. *)
 record_literal   = identifier "{" { field_init } "}" ;
 field_init       = identifier ":" expression ;
 list_literal     = "[" [ expression { "," expression } ] "]" ;
