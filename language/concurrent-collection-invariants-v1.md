@@ -47,3 +47,26 @@ Uniqueness, exclusion, capacity, conservation, referential integrity, legal tran
 8. AOT optimization preserves conflict outcomes; prove preservation and linearizability where promised.
 
 Related: ownership MIR, effects, durable actors, event sourcing, incremental computation and correctness by construction. See roadmap companion in atto-roadmap/dreaming/concurrent-collection-invariants.md.
+
+## Incremental invariant maintenance (IIM)
+
+IIM is the proposed companion to incremental view maintenance (IVM). A typed violation query V(S) describes illegal relationships; an admitted state S satisfies V(S)=empty. For a staged delta dS, derive dV using the same incremental dependency graph and signed multiset (ZSet) algebra as incremental queries. Validate V(S+dS), not merely dV; preserve multiplicities, retractions, self-join identity and batch semantics. Full recomputation is the semantic oracle and safe fallback. No universal sublinear complexity promise.
+
+- INV-012: Base state, authoritative indexes and invariant-relevant derived state must publish atomically at a consistent version; rejected changes leave all published versions unchanged. Concurrent validation must serialize conflicts or validate against the actual commit version, including phantom insertions.
+- INV-013: Indexes are optional accelerators, never authority. Support candidate hash, ordered, interval, spatial, graph, aggregate and temporal indexes. Approximate/lossy indexes require exact recheck and no false-negative pruning for safety.
+- INV-014: Compiler may infer indexes and delta plans; explicit index declarations are candidate syntax, not mandatory grammar. Unsupported incremental plans fall back to exact checks or reject admission. Immutable snapshots and structural sharing obey ownership and reclamation rules.
+- INV-015: Time is an explicit versioned input, not an implicit impure predicate. Process deadline crossings using temporal indexes; confirmation and admission validate authoritative deadlines even when timers are delayed. Define clock domain, monotonicity, recovery and replay semantics; TTL alone never transfers distributed write authority.
+- INV-016: Event-sourced and durable actors atomically commit accepted events and invariant-relevant state or reconstruct derived indexes before admission. Branches preserve invariants independently; merge validates combined deltas and rejects conflicts.
+- INV-017: AOT plans must preserve full recomputation equivalence, atomicity and failure semantics across backends. Proof-based check elimination requires preservation evidence; no interpreter or tracing guest GC.
+
+Illustrative syntax:
+```atto
+incremental fnc conflicts(rentals: ZSet<Rental>) -> ZSet<Conflict> {
+    // Exact distinct-pair overlap query; implementation TBD.
+}
+invariant no_double_booking over rentals {
+    conflicts(rentals).is_empty();
+}
+```
+
+Acceptance targets: signed insert/delete/update deltas; batch net effects; self-join deduplication; concurrent phantom conflicts; rollback of indexes and views; delayed timer and confirmation races; replay with recorded clock inputs; branch merge conflicts; exact recheck of lossy indexes; differential full recomputation; bounded allocation/reclamation; single/multithread guest parity. All NOT_EXECUTED.
