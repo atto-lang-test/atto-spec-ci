@@ -4,7 +4,7 @@
 
 ## Source grammar baseline
 
-AttoLang uses UTF-8 source files with extension `.atto` (and legacy `.ores`). Identifiers and keywords are case-sensitive. Function/method names are `snake_case`. Comments may use `//`; exact comment and string escape grammar is subject to a synchronized lexer/formatter test suite. Semicolons can often be omitted; the parser must not insert them in a way that changes a program's meaning. Braces and `as ... end` are context-specific forms, not interchangeable everywhere.
+AttoLang uses UTF-8 source files with extension `.atto`. The legacy source extension is admitted only by an explicitly declared compatibility profile (see [language](language.md)). Identifiers and keywords are case-sensitive. Function/method names are `snake_case`. Comments may use `//`; exact comment and string escape grammar is subject to a synchronized lexer/formatter test suite. Semicolons can often be omitted; the parser must not insert them in a way that changes a program's meaning. Braces and `as ... end` are context-specific forms, not interchangeable everywhere.
 
 **Statement termination is not yet specified (S-42).** The examples in this specification omit semicolons on every line, but the rule above cannot be tested as written. A conforming grammar MUST state exactly which line breaks end a statement, including lines that begin with `|>`, `.`, `-`, `+`, `(` or `[`. Until it does, a compiler MUST reject a line break whose meaning it cannot classify instead of guessing.
 
