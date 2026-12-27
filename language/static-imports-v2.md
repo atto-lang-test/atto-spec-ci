@@ -4,6 +4,8 @@
 
 **Amendment (2026-12-17):** `namespace` is the default import kind; `ns` is an exact synonym for `namespace`; `module` is the explicit non-namespace kind. Absolute `https://` URLs are admitted directly as URL dependency sources without `pkg`. These refinements are target syntax, NOT_EXECUTED.
 
+**Amendment (2026-12-26):** `actor` is a fourth built-in library root, defined in [core/alloc/std v1](core-alloc-std-libraries-v1.md#the-actor-layer-amendment-2026-12-26). After `from`, `actor.<unit>` is a built-in selector; before `from`, `actor` remains the import kind for a declared actor. Target syntax, NOT_EXECUTED.
+
 This amendment supersedes conflicting import grammar, selector, binding and collision rules in [unified static imports v1](unified-static-imports-v1.md), [core/alloc/std v1](core-alloc-std-libraries-v1.md) and [file/module constants v1](file-module-const-v1.md). Unchanged: public visibility, package isolation, library layering, target admission, initialization, source-file header rules and capability checks. Rationale: standard recognizable names for humans, documentation and AI training; aliases only when useful; no JavaScript-style star alias required.
 
 ## 1. Resolver domains
@@ -108,7 +110,7 @@ export_spec = qualified_name, [ "as", identifier ] ;
 source = builtin_name | string | "pkg", string | project_root_source ;
 project_root_source = "+", project_path ;
 qualified_name = identifier, { ".", identifier } ;
-builtin_name = ("core" | "alloc" | "std"), ".", identifier ;
+builtin_name = ("core" | "alloc" | "std" | "actor"), ".", identifier ;
 ```
 
 `project_path` is a nonempty project-relative path using only ASCII letters, digits, `_`, `-`, `.` and `/`, with no empty, `.` or `..` segments, no leading or trailing slash, no whitespace, control characters, backslash, query or fragment. Its quoted string form carries the same path text after `+`. A legacy `+/` spelling is admitted only where separately compatibility-gated. A string starting with `https://` is a direct URL dependency source; other URL schemes and credential-bearing authorities reject (section 4).
