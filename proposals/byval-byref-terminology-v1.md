@@ -189,3 +189,27 @@ boundaries before code generation, even for unused or fully inlined calls.
 Report the parameter, target, convention and failed requirement. A later
 import conflict must prevent final linkage. Keep ordinary representation
 selection unchanged outside the profile.
+
+## Bounded SysV placement proof
+
+Run `z3 proposals/direct-pair-sysv64-v1.smt2` from the repository root.
+The [model](direct-pair-sysv64-v1.smt2) checks both field indices for
+zero through nine preceding integer slots and a final two-u64 Pair.
+It compares whole-aggregate allocation with the candidate prefix threshold.
+Register slots occupy indices 0 through 5. Stack slot 6 begins eight bytes
+above the entry stack pointer.
+
+Expect exactly `sat sat unsat unsat`. The first two queries establish a
+nonempty domain and expose a faulty split at five preceding arguments.
+The last two search for placement errors, overlaps, splits and misaligned
+or out-of-bounds stack loads. A timeout or unknown result is inconclusive.
+Changing the threshold by one in either direction or moving the stack
+base by one slot must invalidate the expected results.
+
+The model checks abstract locations only. The independent C peer in
+[LLVM run 52130137498](https://github.com/atto-lang/atto-source.llvm/actions/runs/52130137498)
+exercised the opt-in compiler path at commit
+`ec44eb0ea6ea5251c304e916533555704d355a6a` with 1,064 native calls, 15
+rejections and equivalent IR for unused rebinding and explicit read
+borrowing. This evidence is limited to the field-read profile on Linux
+x86-64. General ownership checks and cross-backend parity remain open.
