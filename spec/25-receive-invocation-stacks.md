@@ -2,6 +2,8 @@
 
 **Status: DRAFT / TARGET, 2026-11-09.** This is a normative candidate, **not** proof of an executing compiler or cross-backend parity. It refines chapters 04, 05, 06 and 18 without changing actor state ownership or declaring a native thread per message.
 
+Stackless-continuation invariants referenced from this chapter are qualified against the CONT rows of [proposals/continuation-runtime-requirements-v1.md](../proposals/continuation-runtime-requirements-v1.md).
+
 ## Identities and lifetime
 
 An actor owns one persistent private allocation domain (heap/arena) per incarnation. Every successfully admitted, independently active `receive(message)` invocation MUST have a **distinct logical execution stack** identified by an invocation ID and actor incarnation/generation. Its nested synchronous calls are frames on that invocation's stack. Every independently scheduled child `Task` MUST instead have a distinct task-owned stack and a structured parent/actor identity. The carrier OS thread is **never** the authority for either stack.

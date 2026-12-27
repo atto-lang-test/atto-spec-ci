@@ -2,6 +2,8 @@
 
 **Status: DRAFT.** These are source and runtime semantics; a specific thread topology is a separately verified deployment property.
 
+The deduplicated CONT/FV/HUNGRY/ASYNC requirements register — priorities, backend-runtime maintenance pricing, and the host-native delegation policy — is [proposals/continuation-runtime-requirements-v1.md](../proposals/continuation-runtime-requirements-v1.md), with a machine-readable conformance projection in `conformance/continuation-runtime-requirements-v1.json`.
+
 ## Future, Task and await
 
 A `Future<T>` is an asynchronously settling value/observation; a `Task<T>` is a lightweight structured computation with cancellation, ownership and a result. They are not interchangeable by implicit flattening. `await` suspends the current logical computation; it is **not** permission to block one OS worker per pending operation.
