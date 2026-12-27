@@ -8,6 +8,7 @@ on:
       - 'experiments/loan_state_v0.rs'
       - 'experiments/reborrow_v0.rs'
       - 'experiments/partial_move_v0.rs'
+      - 'experiments/copy_ledger_v0.rs'
       - '.github/workflows/rup-kernel-v0.yml'
 permissions:
   contents: read
@@ -41,3 +42,6 @@ jobs:
 
           rustc --edition=2021 --test experiments/partial_move_v0.rs -o /tmp/atto-partial-test
           /tmp/atto-partial-test
+
+          rustc --edition=2021 --test experiments/copy_ledger_v0.rs -o /tmp/atto-copy-test
+          /tmp/atto-copy-test
