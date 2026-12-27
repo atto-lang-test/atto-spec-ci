@@ -11,6 +11,7 @@ on:
       - 'experiments/copy_ledger_v0.rs'
       - 'experiments/graph_copy_v0.rs'
       - 'experiments/mailbox_transfer_v0.rs'
+      - 'experiments/integrated_transfer_v0.rs'
       - '.github/workflows/rup-kernel-v0.yml'
 permissions:
   contents: read
@@ -53,3 +54,6 @@ jobs:
 
           rustc --edition=2021 --test experiments/mailbox_transfer_v0.rs -o /tmp/atto-mailbox-test
           /tmp/atto-mailbox-test
+
+          rustc --edition=2021 --test experiments/integrated_transfer_v0.rs -o /tmp/atto-integrated-test
+          /tmp/atto-integrated-test
