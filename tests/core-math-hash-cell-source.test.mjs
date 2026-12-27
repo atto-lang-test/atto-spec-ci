@@ -6,7 +6,7 @@ import {compileSource} from "../src/compiler.mjs";
 const PIN={
   "math": "45598b642a455907152d2eceaf9a71dc35a9016f",
   "hash": "9ab1e38142b43d5af2aa6542baaf995f95af30af",
-  "cell": "38439b2b0b487b4bb09d191ba50c115611295206"
+  "cell": "0a53733d981a7f9beaf7a3fbbe5a2cc27b1c07c6"
 };
 const gitBlob=bytes=>createHash('sha1')
  .update(Buffer.from('blob '+bytes.length+'\0')).update(bytes).digest('hex');
