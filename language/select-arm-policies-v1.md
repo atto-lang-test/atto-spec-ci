@@ -129,7 +129,7 @@ as a failure without replay. These records describe the receive portion
 of a select site. They do not serialize projection code or confer authority.
 
 The shared corpus lives under fixtures/select-plans/typed-v1 in
-atto-platform-conformance. Its eight positive programs and eleven negative
+atto-platform-conformance. Its nine positive programs and thirteen negative
 programs exercise this bounded profile. The experimental JS spelling
 `upon` currently accepts ordinary readiness. Distinct event-trigger
 semantics remain open and are excluded from portable conformance.
@@ -158,3 +158,34 @@ clear() removes all arms in one edit. No-op edits preserve the version.
 Replacement activates the new descriptor. An all-disabled plan admits
 live waits and rejects new snapshots. Existing snapshots stay pinned.
 A pending live wait can still be cancelled while every arm is disabled.
+
+### Guarded membership and batch publication (experimental)
+
+Inside an ANY or partial quorum projection, `if selected(x) then`
+introduces only x in the true branch. The argument must be an unresolved
+binding of that arm. Nested checks can refine more members. Each proof
+expires at its own fi. Compare the binding's source ordinal with committed
+ordinals. Zero and false are present payloads. Compact result rank is
+only a position in the ordered subset. A failed presence check cannot
+read or transfer the absent payload.
+
+```atto
+p.edit {
+  p.remove(10);
+  p.add_any(11, a >> val x, b >> val y -> {
+    if selected(x) then return x; fi
+    return 0;
+  });
+};
+```
+
+The bounded profile admits only synchronous edits to p inside this block.
+Apply operations in order against a private draft, enforcing capacity at
+each step. No intermediate descriptor subscribes or commits. If at least
+one operation changes the draft, stage the final membership for every
+live wait and publish one version, even if later operations reverse an
+earlier edit. An empty or entirely ineffective edit preserves the version.
+An uncaught edit failure or failed final admission preserves the previous
+generation and subscriptions. Pinned snapshots keep their original arms.
+The transaction covers plan membership only. Host callbacks must avoid
+external side effects and must never retain a borrowed editor.
