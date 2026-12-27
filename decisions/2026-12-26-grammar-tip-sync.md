@@ -8,7 +8,7 @@ it does not change that decision's interim gate.
 ## Rule
 
 1. **The grammar carries every ratified and TARGET surface form.**
-   `grammar/grammar.ebnf` now has 215 productions (95 on 2026-12-22). Every
+   `grammar/grammar.ebnf` now has 221 productions (95 on 2026-12-22). Every
    form that `spec/`, `language/` and `decisions/` define as ratified or
    owner-directed TARGET is present. New productions and new alternatives are
    marked `TARGET 2026-12-26` and cite their normative document.
@@ -54,9 +54,23 @@ it does not change that decision's interim gate.
 - **Actors and supervisors:** modifier combinations, `receives` / `emits` /
   `sends`, `init {}`, typed handlers with state effects.
 - **Type declarations:** sealed / value / final classes, constructors,
-  `invariant`, structs, interfaces, newtypes, pattern-enum members,
-  protocols, schemas, layouts, capabilities, annotations, modules,
-  markers / brands.
+  `invariant`, structs (including `inverted struct`), interfaces,
+  newtypes, pattern-enum members, protocols, schemas, layouts,
+  capabilities, annotations, modules, markers / brands.
+- **Named block declarations:** `define contract`, `static contract`,
+  `topic`, `ontology`, `concept`, `model`, `layer`, `workflow`; and
+  `define keyword X as class`.
+- **Actor execution classes:** `isolated`, `untrusted`, `shared`, `http`,
+  `event`.
+- **Bang intrinsics:** `expand!`, `seq!`, `lt!`, `deref!` / `ref!` /
+  `unref!`, `freeze!`, `pin!`, `weak!`, `move!`, `alloc!` / `free!` /
+  `destroy!`, `stop!`, `typeof!`, `sizeof!` / `nameof!`. Also the callable
+  members `::compose`, `::and_then` and `::bind`, and `(> a, b, c)`
+  sequences.
+
+Forms seen only in atto-platform-conformance fixtures, with no spec document
+yet, are marked OBSERVED rather than TARGET: `define workflow`, `sizeof!`,
+`nameof!`, `mut!` and `lifetime!`.
 - **Statements:**
   - assignment and return: `set place <- e` with compound and increment
     forms, `^`;

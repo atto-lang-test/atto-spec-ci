@@ -3,12 +3,36 @@
   "note": "Maps each syntax-bearing spec document to the grammar/grammar.ebnf productions that carry its surface forms. Generated from the TARGET notes in the grammar (decisions/2026-12-26-grammar-tip-sync.md); tests/grammar-spec-coverage.test.mjs keeps it honest. A spec change that adds syntax must add or update an entry.",
   "documents": [
     {
+      "doc": "architecture/distributed-architecture-declarations-v1.md",
+      "productions": [
+        "annotation_decl",
+        "block_item",
+        "block_kind",
+        "capability_decl",
+        "marker_decl",
+        "module_decl",
+        "named_block_decl"
+      ]
+    },
+    {
       "doc": "decisions/2026-12-22-actor-hop-fences.md",
       "productions": [
         "actor_handler",
         "actor_method",
         "handle_state_expr",
         "new_expr"
+      ]
+    },
+    {
+      "doc": "language/actor-event-sourcing-v1.md",
+      "productions": [
+        "actor_modifier"
+      ]
+    },
+    {
+      "doc": "language/actor-execution-classes-v1.md",
+      "productions": [
+        "actor_modifier"
       ]
     },
     {
@@ -36,7 +60,6 @@
       "productions": [
         "actor_contract",
         "actor_members",
-        "actor_modifier",
         "await_expr",
         "init_block",
         "spawn_expr",
@@ -55,8 +78,14 @@
     {
       "doc": "language/bang-pipeline-and-stop-aliases-v1.md",
       "productions": [
+        "additive",
+        "bang_intrinsic",
+        "comparison",
+        "equality",
+        "multiplicative",
         "pipe_expr",
-        "subject_control"
+        "subject_control",
+        "unary"
       ]
     },
     {
@@ -73,7 +102,10 @@
       "productions": [
         "bare_arg",
         "bare_args",
-        "bare_call_stmt"
+        "bare_call_stmt",
+        "callable_member",
+        "postfix",
+        "postfix_op"
       ]
     },
     {
@@ -122,6 +154,18 @@
       ]
     },
     {
+      "doc": "language/deep-learning-computation-v1.md",
+      "productions": [
+        "annotation_decl",
+        "block_item",
+        "block_kind",
+        "capability_decl",
+        "marker_decl",
+        "module_decl",
+        "named_block_decl"
+      ]
+    },
+    {
       "doc": "language/define-layout-v1.md",
       "productions": [
         "layout_decl",
@@ -141,6 +185,25 @@
         "callable_member",
         "postfix",
         "postfix_op"
+      ]
+    },
+    {
+      "doc": "language/extensible-declarations-full-aot-v1.md",
+      "productions": [
+        "declaration_kind",
+        "keyword_decl"
+      ]
+    },
+    {
+      "doc": "language/finite-ontology-concepts-v1.md",
+      "productions": [
+        "annotation_decl",
+        "block_item",
+        "block_kind",
+        "capability_decl",
+        "marker_decl",
+        "module_decl",
+        "named_block_decl"
       ]
     },
     {
@@ -195,6 +258,17 @@
         "let_decl",
         "statement",
         "val_decl"
+      ]
+    },
+    {
+      "doc": "language/macro-invocation-expand-bang-v1.md",
+      "productions": [
+        "additive",
+        "bang_intrinsic",
+        "comparison",
+        "equality",
+        "multiplicative",
+        "unary"
       ]
     },
     {
@@ -265,6 +339,17 @@
       ]
     },
     {
+      "doc": "language/ownership-vocabulary-v1.md",
+      "productions": [
+        "additive",
+        "bang_intrinsic",
+        "comparison",
+        "equality",
+        "multiplicative",
+        "unary"
+      ]
+    },
+    {
       "doc": "language/pattern-enums-v1.md",
       "productions": [
         "class_modifier",
@@ -279,6 +364,17 @@
       "productions": [
         "pipe_expr",
         "subject_control"
+      ]
+    },
+    {
+      "doc": "language/pointer-slot-lifecycle-v2.md",
+      "productions": [
+        "additive",
+        "bang_intrinsic",
+        "comparison",
+        "equality",
+        "multiplicative",
+        "unary"
       ]
     },
     {
@@ -297,9 +393,38 @@
     {
       "doc": "language/return-shorthand-and-sequences-v1.md",
       "productions": [
+        "additive",
+        "bang_intrinsic",
         "binding_pattern",
         "caret_return",
-        "return_stmt"
+        "comparison",
+        "equality",
+        "multiplicative",
+        "return_stmt",
+        "unary"
+      ]
+    },
+    {
+      "doc": "language/return-type-queries-and-inference-v1.md",
+      "productions": [
+        "additive",
+        "bang_intrinsic",
+        "comparison",
+        "equality",
+        "multiplicative",
+        "unary"
+      ]
+    },
+    {
+      "doc": "language/reusable-contracts-v1.md",
+      "productions": [
+        "annotation_decl",
+        "block_item",
+        "block_kind",
+        "capability_decl",
+        "marker_decl",
+        "module_decl",
+        "named_block_decl"
       ]
     },
     {
@@ -403,6 +528,18 @@
       ]
     },
     {
+      "doc": "language/unified-define-declarations-v1.md",
+      "productions": [
+        "annotation_decl",
+        "block_item",
+        "block_kind",
+        "capability_decl",
+        "marker_decl",
+        "module_decl",
+        "named_block_decl"
+      ]
+    },
+    {
       "doc": "language/unit-tuple-record-v3.md",
       "productions": [
         "brace_record_literal",
@@ -475,6 +612,23 @@
         "let_decl",
         "statement",
         "val_decl"
+      ]
+    },
+    {
+      "doc": "spec/27-inferred-lifetimes.md",
+      "productions": [
+        "additive",
+        "bang_intrinsic",
+        "comparison",
+        "equality",
+        "multiplicative",
+        "unary"
+      ]
+    },
+    {
+      "doc": "spec/27-inverted-structs-classes-aot-jit.md",
+      "productions": [
+        "class_decl"
       ]
     },
     {

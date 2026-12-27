@@ -206,7 +206,8 @@ declaration      = function_decl | actor_decl | class_decl | record_decl
                  | decorations ( struct_decl | interface_decl | newtype_decl
                    | supervisor_decl | protocol_decl | schema_decl
                    | layout_decl | capability_decl | annotation_decl
-                   | module_decl | marker_decl ) ;
+                   | module_decl | marker_decl | named_block_decl
+                   | keyword_decl ) ;
 
 function_decl    = [ "pub" ] ( "fnc" | "routine" ) identifier
                    [ generic_params ] "(" [ param_list ] ")"
@@ -267,7 +268,11 @@ actor_decl       = "define" [ "pub" ] [ "serial" | "persistent" ]
    virtual`); declared pipe signatures (language/declared-actor-pipe-
    signatures-v1.md); capability lists (language/capability-
    declarations-v1.md). Actors have no constructors (spec/27 §1). *)
-actor_modifier   = "serial" | "persistent" | "durable" | "virtual" ;
+actor_modifier   = "serial" | "persistent" | "durable" | "virtual"
+                 | "isolated" | "untrusted" | "shared" | "http" | "event" ;
+(* TARGET 2026-12-26: execution classes `isolated`, `untrusted`, `shared`,
+   `http` (language/actor-execution-classes-v1.md), event actors
+   (language/actor-event-sourcing-v1.md). *)
 actor_contract   = "receives" type | "emits" type | "sends" type
                  | "implements" type_list | "using" "[" type_list "]" ;
 
@@ -309,11 +314,12 @@ class_decl       = "define" [ "pub" ] "class" identifier
                    [ "implements" type_list ] [ "permits" type_list ]
                    "as" { member } "end" ;
 (* TARGET 2026-12-26: language/sealed-class-hierarchies-v1.md,
-   language/value-classes-v1.md. *)
+   language/value-classes-v1.md; `inverted struct` value-versus-identity
+   split (spec/27-inverted-structs-classes-aot-jit.md). *)
 class_modifier   = "sealed" | "non-sealed" | "final" | "abstract" | "value" ;
 record_decl      = "define" [ "pub" ] "record" identifier
                    [ generic_params ] "as" "{" { field_decl } "}" ;
-struct_decl      = "define" [ visibility ] "struct" identifier
+struct_decl      = "define" [ visibility ] [ "inverted" ] "struct" identifier
                    [ generic_params ] "as" { field_decl } "end" ;
 enum_decl        = "define" [ "pub" ] "enum" identifier
                    [ generic_params ] "as" "{" { enum_variant } "}"
@@ -379,6 +385,20 @@ annotation_decl  = "define" "annotation" identifier "{" { field_decl } "}" ;
 module_decl      = "define" [ visibility ] "module" identifier
                    ( "as" { declaration } "end" | "{" { declaration } "}" ) ;
 marker_decl      = "define" [ visibility ] ( "marker" | "brand" ) symbol_literal semicolon ;
+named_block_decl = "define" [ visibility ] [ "static" ] block_kind identifier
+                   [ "for" type ] "as" { block_item } "end" ;
+block_kind       = "contract" | "topic" | "ontology" | "concept" | "model"
+                 | "layer" | "workflow" | "machine" | "pipeline" | "policy" ;
+block_item       = member | statement | identifier [ ":" ] { expression } [ semicolon ] ;
+(* TARGET 2026-12-26: define contract (language/reusable-contracts-v1.md,
+   language/unified-define-declarations-v1.md), define topic
+   (architecture/distributed-architecture-declarations-v1.md), define
+   ontology / concept (language/finite-ontology-concepts-v1.md), define
+   model / layer (language/deep-learning-computation-v1.md). `define
+   workflow` is OBSERVED in atto-platform-conformance fixtures only. *)
+keyword_decl     = "define" "keyword" identifier "as" declaration_kind ;
+declaration_kind = "class" | "struct" | "actor" | "module" | "fnc" ;
+(* TARGET 2026-12-26: language/extensible-declarations-full-aot-v1.md. *)
 
 (* ------------------------------------------------------------------ *)
 (* Statements                                                         *)
@@ -546,7 +566,21 @@ comparison       = additive { ( "<" | ">" | "<=" | ">="
 additive         = multiplicative { ( "+" | "-" | "|" | "&" ) multiplicative } ;
 multiplicative   = unary { ( "*" | "/" | "%" | "<<<" | ">>>" | "ashr" ) unary } ;
 unary            = ( "!" | "not" | "¬" | "-" | "~" ) unary | postfix
-                 | ownership_arg | "trap!" unary | "await" unary ;
+                 | ownership_arg | "trap!" unary | "await" unary
+                 | bang_intrinsic ;
+bang_intrinsic   = ( "expand!" | "seq!" | "lt!" | "deref!" | "ref!" | "unref!"
+                   | "freeze!" | "pin!" | "weak!" | "move!" | "mut!" | "alloc!"
+                   | "free!" | "destroy!" | "stop!" | "typeof!" | "sizeof!"
+                   | "nameof!" | "lifetime!" )
+                   ( "(" [ arg_list ] ")" | unary ) ;
+(* TARGET 2026-12-26: expand! (language/macro-invocation-expand-bang-
+   v1.md); seq! (language/return-shorthand-and-sequences-v1.md); lt!
+   lifetime relations (spec/27-inferred-lifetimes.md); deref!/ref!/
+   unref!/freeze!/pin!/weak!/move! (language/ownership-vocabulary-v1.md);
+   alloc!/free!/destroy! (language/pointer-slot-lifecycle-v2.md); stop!
+   (language/bang-pipeline-and-stop-aliases-v1.md); typeof!
+   (language/return-type-queries-and-inference-v1.md). sizeof!, nameof!,
+   mut! and lifetime! are OBSERVED in atto-platform-conformance fixtures. *)
 ownership_arg    = ( "take!" | "share!" | "copy!" | "copy!!" | "mut" ) unary ;
 (* TARGET 2026-12-26: R3 — the only place ownership sigils are written. *)
 postfix          = primary { postfix_op } ;
@@ -555,10 +589,13 @@ postfix_op       = "." identifier | "(" [ arg_list ] ")" | "[" expression "]"
                  | "::" callable_member | "with" "{" [ with_fields ] "}"
                  | ( ".." | "..=" ) additive ;
 callable_member  = ( "do" | "call" | "apply" | "partial" | "curry"
-                   | "signature" | "arity" | "ref" | identifier )
+                   | "signature" | "arity" | "ref" | "compose" | "and_then"
+                   | "bind" | identifier )
                    [ "!" | "::" callable_member ] ;
 (* TARGET 2026-12-26: language/explicit-invocation-v1.md — `f::ref`,
-   `f::arity::ref`, terminal bang `clock::do!`, `foo::curry!`. *)
+   `f::arity::ref`, terminal bang `clock::do!`, `foo::curry!`,
+   `inc::compose twice`, `inc::and_then twice`; `::bind`
+   (language/callable-invocation-intrinsics-v1.md). *)
 with_fields      = with_field { "," with_field } ;
 with_field       = ( identifier | string_literal ) ":" expression ;
 (* language/with-copy-update-v1.md. *)
@@ -624,7 +661,8 @@ match_expr       = "match" [ "<" type ">" ] expression "over"
                    { match_arm [ "," ] } "end" ;
 switch_expr      = "switch" [ "<" type ">" ] expression "over"
                    { match_arm [ "," ] } "end" ;
-seq_expr         = "seq" statement { "," statement } ;
+seq_expr         = "seq" statement { "," statement }
+                 | "(" ">" expression { "," expression } ")" ;
 maybe_expr       = "maybe" { pattern "?=" expression semicolon } expression
                    "else" { match_arm [ semicolon ] } "end" ;
 (* TARGET 2026-12-26: language/maybe-else-defer-v1.md. *)
