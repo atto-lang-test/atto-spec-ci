@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'experiments/rup_kernel_v0.rs'
+      - 'experiments/disjoint_receipt_v0.rs'
       - '.github/workflows/rup-kernel-v0.yml'
 permissions:
   contents: read
@@ -21,3 +22,6 @@ jobs:
           rustc --version
           rustc --edition=2021 --test experiments/rup_kernel_v0.rs -o /tmp/atto-rup-test
           /tmp/atto-rup-test
+
+          rustc --edition=2021 --test experiments/disjoint_receipt_v0.rs -o /tmp/atto-disjoint-test
+          /tmp/atto-disjoint-test
