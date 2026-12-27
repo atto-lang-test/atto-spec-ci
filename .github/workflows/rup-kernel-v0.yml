@@ -4,6 +4,7 @@ on:
     paths:
       - 'experiments/rup_kernel_v0.rs'
       - 'experiments/disjoint_receipt_v0.rs'
+      - 'experiments/symbolic_disjoint_v0.rs'
       - '.github/workflows/rup-kernel-v0.yml'
 permissions:
   contents: read
@@ -25,3 +26,6 @@ jobs:
 
           rustc --edition=2021 --test experiments/disjoint_receipt_v0.rs -o /tmp/atto-disjoint-test
           /tmp/atto-disjoint-test
+
+          rustc --edition=2021 --test experiments/symbolic_disjoint_v0.rs -o /tmp/atto-symbolic-test
+          /tmp/atto-symbolic-test
