@@ -52,7 +52,7 @@ Related: ownership MIR, effects, durable actors, event sourcing, incremental com
 
 IIM is the proposed companion to incremental view maintenance (IVM). A typed violation query V(S) describes illegal relationships; an admitted state S satisfies V(S)=empty. For a staged delta dS, derive dV using the same incremental dependency graph and signed multiset (ZSet) algebra as incremental queries. Validate V(S+dS), not merely dV; preserve multiplicities, retractions, self-join identity and batch semantics. Full recomputation is the semantic oracle and safe fallback. No universal sublinear complexity promise.
 
-- INV-012: Base state, authoritative indexes and invariant-relevant derived state must publish atomically at a consistent version; rejected changes leave all published versions unchanged. Concurrent validation must serialize conflicts or validate against the actual commit version, including phantom insertions.
+- INV-012: Base state, maintained indexes and invariant-relevant derived state must publish atomically at a consistent version; rejected changes leave all published versions unchanged. Concurrent validation must serialize conflicts or validate against the actual commit version, including phantom insertions.
 - INV-013: Indexes are optional accelerators, never authority. Support candidate hash, ordered, interval, spatial, graph, aggregate and temporal indexes. Approximate/lossy indexes require exact recheck and no false-negative pruning for safety.
 - INV-014: Compiler may infer indexes and delta plans; explicit index declarations are candidate syntax, not mandatory grammar. Unsupported incremental plans fall back to exact checks or reject admission. Immutable snapshots and structural sharing obey ownership and reclamation rules.
 - INV-015: Time is an explicit versioned input, not an implicit impure predicate. Process deadline crossings using temporal indexes; confirmation and admission validate authoritative deadlines even when timers are delayed. Define clock domain, monotonicity, recovery and replay semantics; TTL alone never transfers distributed write authority.
@@ -70,3 +70,11 @@ invariant no_double_booking over rentals {
 ```
 
 Acceptance targets: signed insert/delete/update deltas; batch net effects; self-join deduplication; concurrent phantom conflicts; rollback of indexes and views; delayed timer and confirmation races; replay with recorded clock inputs; branch merge conflicts; exact recheck of lossy indexes; differential full recomputation; bounded allocation/reclamation; single/multithread guest parity. All NOT_EXECUTED.
+
+## Revision and query semantics
+
+For a batch, consolidate signed weights by full row, dropping zero totals. In the rental example each ID has at most one row of weight one after the batch. Reject missing retractions and duplicate IDs. Replace a row by retracting its old value and adding its new value in one batch. For active rows A, emit a violation for each pair with a.id < b.id, equal car and max(start) < min(end). Both rows may be new. With bilinear filtered join J, the delta includes J(A,dA), J(dA,A) and J(dA,dA). Full evaluation on the candidate revision is the reference.
+
+[Derived actor state](https://github.com/atto-lang/atto-spec/pull/1074) permits lazy memoization. An admission decision must synchronously evaluate or verify its dependencies against the candidate revision, including previously empty key ranges. A cache miss, eviction or predicate version change requires recomputation before publication. The function sketch above describes a logical query and grants no additional grammar outside an actor.
+
+Sample trusted time at the serialized decision. Confirmed rows remain active. Holds are active strictly before their deadline. At equality confirmation fails and another reservation can succeed even without timer delivery. Record the time for replay. A rejected batch publishes no clock revision. The next operation samples current time again. See [host experiment](https://github.com/atto-lang/atto-common-source/pull/502).
