@@ -7,6 +7,7 @@ on:
       - 'experiments/symbolic_disjoint_v0.rs'
       - 'experiments/loan_state_v0.rs'
       - 'experiments/reborrow_v0.rs'
+      - 'experiments/partial_move_v0.rs'
       - '.github/workflows/rup-kernel-v0.yml'
 permissions:
   contents: read
@@ -37,3 +38,6 @@ jobs:
 
           rustc --edition=2021 --test experiments/reborrow_v0.rs -o /tmp/atto-reborrow-test
           /tmp/atto-reborrow-test
+
+          rustc --edition=2021 --test experiments/partial_move_v0.rs -o /tmp/atto-partial-test
+          /tmp/atto-partial-test
