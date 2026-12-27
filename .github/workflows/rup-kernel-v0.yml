@@ -1,0 +1,23 @@
+name: RUP kernel v0
+on:
+  pull_request:
+    paths:
+      - 'experiments/rup_kernel_v0.rs'
+      - '.github/workflows/rup-kernel-v0.yml'
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Compile and execute exact-head tests
+        run: |
+          set -eu
+          test "$(git rev-parse HEAD)" = '${{ github.event.pull_request.head.sha }}'
+          rustc --version
+          rustc --edition=2021 --test experiments/rup_kernel_v0.rs -o /tmp/atto-rup-test
+          /tmp/atto-rup-test
