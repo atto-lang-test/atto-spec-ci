@@ -19,5 +19,13 @@ Rules:
 - Changes to this file require a dated decision in
   [`../decisions/`](../decisions/) and a conformance obligation in
   [`../conformance/`](../conformance/).
+- **The grammar must not lag the spec** ([decision 2026-12-26](../decisions/2026-12-26-grammar-tip-sync.md)).
+  A spec change that introduces or renames surface syntax adds or updates the
+  productions in the same PR, marks them `TARGET <date>` with a citation, and
+  regenerates [`spec-coverage.json`](spec-coverage.json) with
+  `node tools/generate-grammar-coverage.mjs`.
+  `tests/grammar-spec-coverage.test.mjs` enforces the map.
+- Keep every existing production name: backend claims in
+  `conformance/backend-grammar-conformance.json` reference them.
 - The grammar is not a conformance claim. Guest execution evidence is
   tracked in `conformance/` and `atto-platform-conformance`.
