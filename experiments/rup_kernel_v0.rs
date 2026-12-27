@@ -70,3 +70,38 @@ mod tests {
     #[test] fn forged_step() { assert_eq!(verify(2,&[vec![1]],&[vec![2],vec![]],100),Err(Error::NotRup)); }
     #[test] fn duplicate_literal() { assert_eq!(verify(1,&[vec![1,1],vec![-1]],&[vec![]],100),Ok(())); }
 }
+
+#[cfg(test)]
+mod exhaustive {
+    use super::*;
+    #[test]
+    fn all_two_variable_formulas() {
+        let mut clauses = Vec::new();
+        for a in [-1,0,1] {
+            for b in [-2,0,2] {
+                clauses.push([a,b].into_iter().filter(|&x| x != 0).collect::<Vec<i32>>());
+            }
+        }
+        for mask in 0usize..512 {
+            let cnf: Vec<Vec<i32>> = clauses.iter().enumerate()
+                .filter(|(i,_)| mask & (1usize << i) != 0)
+                .map(|(_,c)| c.clone()).collect();
+            let sat = (0usize..4).any(|assignment| cnf.iter().all(|c| c.iter().any(|&l| {
+                let bit = (assignment >> (l.unsigned_abs() as usize - 1)) & 1;
+                (bit == 1) == (l > 0)
+            })));
+            for c in &clauses {
+                if verify(2,&cnf,&[c.clone(),vec![]],10000).is_ok() { assert!(!sat); }
+            }
+            if verify(2,&cnf,&[vec![]],10000).is_ok() { assert!(!sat); }
+        }
+    }
+    #[test]
+    fn malformed_even_after_contradiction() {
+        assert_eq!(verify(1,&[vec![]],&[vec![0],vec![]],100),Err(Error::Literal));
+    }
+    #[test]
+    fn variable_budget() {
+        assert_eq!(verify(MAX_VARS+1,&[],&[vec![]],100),Err(Error::Limit));
+    }
+}
