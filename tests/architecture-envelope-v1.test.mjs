@@ -1,4 +1,4 @@
-import {normalize_architecture,canonical_architecture_bytes,architecture_fingerprint} from '../src/architecture.mjs';
+import {normalize_architecture,canonical_architecture_bytes,architecture_fingerprint} from '../reference/architecture-ir/architecture.mjs';
 const g={version:1,complete:true,components:[],edges:[]};
 const a={version:1,architecture_id:'Commerce.Empty',graph:g};
 let n=0;const check=(ok,msg)=>{if(!ok)throw Error(msg);n++};

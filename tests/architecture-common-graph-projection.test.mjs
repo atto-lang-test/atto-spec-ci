@@ -1,4 +1,4 @@
-import {common_graph_projection} from '../src/common-graph-projection.mjs';
+import {common_graph_projection} from '../reference/architecture-ir/common-graph-projection.mjs';
 function test_projection(project,normalize){
  const h="a".repeat(64),c=id=>({id,implementation:h,contract:h,state:h,placement:h});
  const nodes=["A","B","C"],pairs=nodes.flatMap(from=>nodes.filter(to=>from!==to).map(to=>({from,to,kind:"communication"})));

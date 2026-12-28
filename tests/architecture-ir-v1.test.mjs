@@ -1,4 +1,4 @@
-import {normalize_ir} from '../src/ir.mjs';
+import {normalize_ir} from '../reference/architecture-ir/ir.mjs';
 function test_ir(normalize) {
  const a="a".repeat(64), b="b".repeat(64);
  const component=id=>({id,implementation:a,contract:a,state:a,placement:b});

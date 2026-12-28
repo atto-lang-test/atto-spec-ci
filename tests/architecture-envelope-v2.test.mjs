@@ -1,4 +1,4 @@
-import {normalize_architecture_v2} from '../src/architecture-v2.mjs';
+import {normalize_architecture_v2} from '../reference/architecture-ir/architecture-v2.mjs';
 function test_v2(normalize) {
  const h="a".repeat(64),component=id=>({id,implementation:h,contract:h,state:h,placement:h});
  const edge=(kind,protocol=null)=>({from:"A",to:"B",kind,protocol});
