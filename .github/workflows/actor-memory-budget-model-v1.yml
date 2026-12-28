@@ -2,6 +2,7 @@ name: Actor memory budget models (MODEL_ONLY)
 on:
   pull_request:
     paths:
+      - 'models/ccsc-durable-custody-v1.smt2'
       - 'models/actor-memory-budget-conservation-v1.mjs'
       - 'models/hierarchical-memory-generation-v1.mjs'
       - 'models/allocation-receipt-lifecycle-v1.mjs'
@@ -249,3 +250,12 @@ jobs:
         run: |
           set -euo pipefail
           node models/generator-free-index-v1.mjs | grep -Fx '{"baseline":{"states":106,"edges":2544,"accept":684,"deny":1860},"mutants":[{"m":"omit_backlink","bad":"link invariant","edges":258},{"m":"stale_bit","bad":"bitmap or count invariant","edges":41}]}'
+      - name: Verify durable affine custody and replay invariants (MODEL_ONLY)
+        run: |
+          set -euo pipefail
+          test "$(git hash-object models/ccsc-durable-custody-v1.smt2)" = a2738d441a0491be3d5a91eb4a0fcf58cc609403
+          z3 -smt2 models/ccsc-durable-custody-v1.smt2 > "$RUNNER_TEMP/ccsc-custody.actual"
+          { for i in $(seq 1 11); do echo unsat; done; for i in $(seq 1 6); do echo sat; done; } > "$RUNNER_TEMP/ccsc-custody.expected"
+          diff -u "$RUNNER_TEMP/ccsc-custody.expected" "$RUNNER_TEMP/ccsc-custody.actual"
+          cat "$RUNNER_TEMP/ccsc-custody.actual"
+          git diff --exit-code HEAD --
