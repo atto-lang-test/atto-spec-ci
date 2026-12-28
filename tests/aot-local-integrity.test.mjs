@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtempSync,writeFileSync,symlinkSync,rmSync} from 'node:fs';
+import {mkdtempSync,writeFileSync,symlinkSync,rmSync,realpathSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {createHash} from 'node:crypto';
@@ -11,7 +11,7 @@ const base=Object.freeze({schemaVersion:1,target:'linux-x86_64',backend:'llvm',
  compilerHead:'c'.repeat(40),compilerTree:'d'.repeat(40),
  compilerBinarySha256:'e'.repeat(64)});
 test('physical ELF signature and exact hash yield integrity-only classification',()=>{
- const dir=mkdtempSync(join(tmpdir(),'atto-aot-evidence-'));
+ const dir=realpathSync(mkdtempSync(join(tmpdir(),'atto-aot-evidence-')));
  try{
   const bytes=Buffer.from([0x7f,0x45,0x4c,0x46,1,2,3,4]);
   const path=join(dir,'guest');writeFileSync(path,bytes);
