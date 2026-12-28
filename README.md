@@ -80,3 +80,24 @@ The candidate hybrid actor-memory evidence matrix lives in `contracts/hybrid-act
 ## Proposed freestanding library modes
 
 [Freestanding target modes v1](contracts/freestanding-target-modes-v1.json) defines strict core-only, allocator-explicit, and hosted-standard-library profiles. The [declaration validator](src/freestanding-modes.mjs) rejects forbidden libraries, host services, missing allocators, unknown capabilities, and forged execution evidence. Run `node --test tests/freestanding-modes.test.mjs` to execute the host-only negative matrix. This does not compile or execute any Atto guest and does **not** establish bare-metal backend parity; it complements the capability inventory PR #3 and complements `atto-spec` PR #42.
+
+## Inspect machine targets
+
+Run these commands from the repository root.
+
+```sh
+node bin/oreslang-target.mjs targets list
+node bin/oreslang-target.mjs targets describe riscv32-freestanding-none
+node bin/oreslang-target.mjs targets describe x86_64-unknown-linux-gnu
+node bin/oreslang-target.mjs targets check
+```
+
+Compiler triples carry separate emission and heap evidence in
+[architectures/v1.json](architectures/v1.json). The seven
+[portable64 arithmetic targets](architectures/portable64-v1.json) describe
+reference tests only. Their IDs do not select a compiler or grant permissions.
+The [sampled backend review](docs/portable64-audit.json) identifies files
+and lines to check against specific source trees.
+
+From a sibling atto-platform-conformance checkout, run
+`python tests/portable64/verify.py ../atto-target-profiles/architectures/portable64-v1.json`.
