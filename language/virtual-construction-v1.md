@@ -46,3 +46,32 @@ The qualified form takes one construction operation per call. Reject `new C::new
 The [shared executable cases](https://github.com/atto-lang/atto-platform-conformance/pull/2350) include independent prefix controls and rejection cases. Rejection requires a compiler diagnostic and no artifact. A timeout, compiler crash or guest trap fails the case.
 
 For each supported profile compare checked IR or emitted code and execute both spellings. Include zero and nonzero arities where available, wrong kind, unresolved owner, invalid arity, incomplete initialization and invalid argument types. Check fresh identity across repeated class construction, value independence across struct construction, and cleanup on failed initialization where the runtime supports those observations. Unsupported profiles must report coverage separately.
+
+## Optional out-of-line struct declarations
+
+A struct declared with braces or `as … end` may attach constructors using either header below. Each example declares a different overload.
+
+```atto
+define struct Abcd as
+    int foo;
+    bool bar;
+end
+
+define constructor on Abcd() {
+    self.foo = 0;
+    self.bar = false;
+}
+
+define pub constructor on Abcd with (int x) {
+    self.foo = x;
+    self.bar = true;
+}
+
+define mtd on Abcd get_foo(): int {
+    return self.foo;
+}
+```
+
+Recognize `on` contextually after `define [pub] constructor` or `define [pub] mtd`. The owner is a nominal type. The constructor parameter list is mandatory, including empty parentheses. Only the preceding `with` is optional. Prefer `define constructor on Abcd(int x)` in new examples. The compiler supplies the initialization receiver. There is no explicit receiver parameter.
+
+Resolve declarations independently of their order within the permitted ownership scope. Normalize both constructor headers, attached declarations and the [existing owner header](out-of-line-receivers-constructors-and-state-v1.md) into one overload set. Reject duplicate signatures across spellings. Preserve visibility, ownership, effects, delegation and definite initialization. An out-of-line method has the same receiver as its attached equivalent. Neither declaration spelling changes how `::make(...)` and `::make{...}` are selected.
