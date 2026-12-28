@@ -1,0 +1,428 @@
+{
+  "scope": "Selected source samples at Git tree IDs. Lines identify review candidates. Empty samples and passing host tests confer no target support.",
+  "repositories": [
+    {
+      "repo": "atto-source.atto",
+      "tree": "3a1da6a1d574ddda6e54fca0732950f630b15838",
+      "truncated": false,
+      "samples": [
+        {
+          "path": "src/scalar_codegen.atto",
+          "blob": "7f3c3044c8791fbd8adbf66d5b814c20d4d47da0",
+          "review_lines": [
+            7,
+            36
+          ]
+        }
+      ],
+      "assessment": "Bounded scalar emitter requires end-to-end Wasm execution coverage."
+    },
+    {
+      "repo": "atto-source.c",
+      "tree": "a36ea700d70f2d32c0ea3b9965681d6d04279330",
+      "truncated": false,
+      "samples": [],
+      "assessment": "No sampled implementation. Inspect build entry points and nonstandard source paths before qualifying."
+    },
+    {
+      "repo": "atto-source.compcert",
+      "tree": "e61e5fe6965f946dad6206ac523b1fe605bd8453",
+      "truncated": false,
+      "samples": [],
+      "assessment": "No sampled implementation. Inspect build entry points and nonstandard source paths before qualifying."
+    },
+    {
+      "repo": "atto-source.cranelift",
+      "tree": "a5c537a6b3537fb23ce4dc440c750b848ac78ffe",
+      "truncated": false,
+      "samples": [
+        {
+          "path": "src/proxy_mailbox_ticket_v1.rs",
+          "blob": "fb5a0bd53374797bd1c599d11dcd87fa7470ec2d",
+          "review_lines": [
+            8,
+            22,
+            28,
+            33,
+            46,
+            49
+          ]
+        },
+        {
+          "path": "tests/proxy_mailbox_ticket_v1.rs",
+          "blob": "975d36779b1f2c03e44953fb087cb2a05e809340",
+          "review_lines": [
+            22,
+            74,
+            235,
+            236,
+            238,
+            246
+          ]
+        }
+      ],
+      "assessment": "Proxy ticket uses Mutex. Do not infer bounded latency from functional tests."
+    },
+    {
+      "repo": "atto-source.forge",
+      "tree": "c5f44315d8464bd65d6cfd452870308c9dd2c469",
+      "truncated": false,
+      "samples": [
+        {
+          "path": "include/atto/checked_atomic_i64_v1.hpp",
+          "blob": "43347bf36f7a9e8577dc880a21698da7797387ab",
+          "review_lines": [
+            4,
+            8,
+            9,
+            10,
+            11,
+            17
+          ]
+        },
+        {
+          "path": "include/atto/checked_i64.hpp",
+          "blob": "856e554994591f73ee4d74d10385c1e39d9d42f8",
+          "review_lines": [
+            11,
+            12,
+            14,
+            15,
+            16,
+            22
+          ]
+        }
+      ],
+      "assessment": "Preserve lock-free admission and check signed primitive results against the independent oracle."
+    },
+    {
+      "repo": "atto-source.gcc",
+      "tree": "8d2fb1cd3783e2759a7f18207fe15aec43d301ec",
+      "truncated": false,
+      "samples": [],
+      "assessment": "No sampled implementation. Inspect build entry points and nonstandard source paths before qualifying."
+    },
+    {
+      "repo": "atto-source.haskell",
+      "tree": "e5b9b5a206472fe9aa0f4f1a8478ffa9f60f3ac8",
+      "truncated": false,
+      "samples": [],
+      "assessment": "No sampled implementation. Inspect build entry points and nonstandard source paths before qualifying."
+    },
+    {
+      "repo": "atto-source.hdl",
+      "tree": "b65289afc6a75a68564f5c022b81321597b44ad7",
+      "truncated": false,
+      "samples": [
+        {
+          "path": "rtl/atto_checked_atomic_i64.sv",
+          "blob": "d69878953ca76b0a42c4ad19be8e2ff541349c7e",
+          "review_lines": [
+            5,
+            8,
+            13,
+            48,
+            52,
+            57
+          ]
+        }
+      ],
+      "assessment": "Verify 64-bit atomic step at cycle boundaries and across reset."
+    },
+    {
+      "repo": "atto-source.java",
+      "tree": "3edfcefbb9003dcfafa37f5f16daf7a8ff093d8b",
+      "truncated": false,
+      "samples": [
+        {
+          "path": "src/main/c/oresmailbox.c",
+          "blob": "a824833042142f88ceabfef8eb0d86ed62d8dcd8",
+          "review_lines": [
+            19,
+            66,
+            152,
+            163
+          ]
+        },
+        {
+          "path": "src/main/java/dev/oreslang/runtime/AtomicI64Cell.java",
+          "blob": "1c970498345b0723f193ed7dfe36326797d40d1d",
+          "review_lines": [
+            3,
+            6,
+            9,
+            13,
+            18,
+            19
+          ]
+        }
+      ],
+      "assessment": "AtomicLong semantics do not guarantee lock freedom. Keep native mailbox header local to same ABI."
+    },
+    {
+      "repo": "atto-source.js",
+      "tree": "0fd4a4e87b676139e77d2b2c21a7fbefbca34a43",
+      "truncated": false,
+      "samples": [
+        {
+          "path": "src/checked-atomic-i64-cell-v1.mjs",
+          "blob": "a242c5b16c449bb26492acd57368267306adb210",
+          "review_lines": [
+            7,
+            8,
+            15,
+            17,
+            18,
+            19
+          ]
+        }
+      ],
+      "assessment": "Require signed BigInt bounds and explicit shared-memory capability."
+    },
+    {
+      "repo": "atto-source.lean",
+      "tree": "269edb62ca5409402d91590e15a69a3569a1c222",
+      "truncated": false,
+      "samples": [],
+      "assessment": "No sampled implementation. Inspect build entry points and nonstandard source paths before qualifying."
+    },
+    {
+      "repo": "atto-source.llvm",
+      "tree": "bce9f15ce579dda76314bf139a49451d107430ba",
+      "truncated": false,
+      "samples": [
+        {
+          "path": "src/main/cpp/oreslang/backend/PointerIntCodegen.hpp",
+          "blob": "3cf3ea13e45a4bc84fc1527b31baa856acf6b1ec",
+          "review_lines": [
+            34,
+            36,
+            41,
+            45,
+            52,
+            94
+          ]
+        },
+        {
+          "path": "src/main/cpp/oreslang/runtime/HardRealtimeTimerQueue.hpp",
+          "blob": "57a3b0c6e548e49954078252775dbdb4685c8019",
+          "review_lines": [
+            15,
+            16,
+            38,
+            39,
+            44,
+            46
+          ]
+        },
+        {
+          "path": "src/main/cpp/oreslang/runtime/NativeActorMailbox.c",
+          "blob": "a5cbb08a22b67cb0c166db83a77018df83f73dde",
+          "review_lines": [
+            8,
+            12,
+            13,
+            24,
+            26,
+            33
+          ]
+        },
+        {
+          "path": "src/main/cpp/oreslang/runtime/NativeAtomicScalarV1.hpp",
+          "blob": "e3d56775be4379a69bbc714f737a6f2b8950827e",
+          "review_lines": [
+            78,
+            188
+          ]
+        }
+      ],
+      "assessment": "Gate atomic width independently of pointer width. Timer domain CAS loop requires separate startup progress analysis."
+    },
+    {
+      "repo": "atto-source.mini",
+      "tree": "8346d52ca4a96c716888a9938409db211b616981",
+      "truncated": false,
+      "samples": [
+        {
+          "path": "src/main.rs",
+          "blob": "69f381562c6866b4abaf95743617c8cc0b5b7850",
+          "review_lines": [
+            27,
+            31
+          ]
+        }
+      ],
+      "assessment": "Linux x86_64 gate and native Cranelift builder. Reject other targets until object and ABI tests pass."
+    },
+    {
+      "repo": "atto-source.mlir",
+      "tree": "6121626382accb8d23dba34ef27f0c1ad4d172ba",
+      "truncated": false,
+      "samples": [],
+      "assessment": "No sampled implementation. Inspect build entry points and nonstandard source paths before qualifying."
+    },
+    {
+      "repo": "atto-source.net",
+      "tree": "da097962849b992976da541135629f45493e73eb",
+      "truncated": false,
+      "samples": [
+        {
+          "path": "experiments/CheckedAtomicI64V1/CheckedAtomicI64Cell.cs",
+          "blob": "47d2a228b836ec2a3d9db014b5a458a85bcd3cc4",
+          "review_lines": [
+            5,
+            8,
+            19,
+            31,
+            36,
+            41
+          ]
+        },
+        {
+          "path": "runtime/Ores.Net.Runtime/ActorMailbox.cs",
+          "blob": "ec6b15cf30d432607fb075d2ebf4d6cb81fa869e",
+          "review_lines": [
+            115,
+            120,
+            125,
+            137,
+            166,
+            172
+          ]
+        }
+      ],
+      "assessment": "Mailbox uses a lock. Measure blocking separately from the experimental atomic cell."
+    },
+    {
+      "repo": "atto-source.ocaml",
+      "tree": "aed34560cce0eee755761d0b3faaba412013db3c",
+      "truncated": false,
+      "samples": [],
+      "assessment": "No sampled implementation. Inspect build entry points and nonstandard source paths before qualifying."
+    },
+    {
+      "repo": "atto-source.qbe",
+      "tree": "201287684d90f47de3951a33beba991c81e5e296",
+      "truncated": false,
+      "samples": [],
+      "assessment": "No sampled implementation. Inspect build entry points and nonstandard source paths before qualifying."
+    },
+    {
+      "repo": "atto-source.realtime",
+      "tree": "0e80a4e0e948fe362a1f8406a3813bc1a8fe1d94",
+      "truncated": false,
+      "samples": [
+        {
+          "path": "include/oreslang/runtime/HardRealtimeTimerQueue.hpp",
+          "blob": "57a3b0c6e548e49954078252775dbdb4685c8019",
+          "review_lines": [
+            15,
+            16,
+            38,
+            39,
+            44,
+            46
+          ]
+        }
+      ],
+      "assessment": "Timer bootstrap uses atomic<uint64_t> with weak CAS retries. Keep initialization outside bounded dispatch."
+    },
+    {
+      "repo": "atto-source.rs",
+      "tree": "5592751313a7337fd437754b36c2814922ecf7b4",
+      "truncated": false,
+      "samples": [
+        {
+          "path": "src/checked_const_i64.rs",
+          "blob": "b69069cc2591bae2394b798f7e07aced3bfd02f6",
+          "review_lines": [
+            16,
+            28,
+            39,
+            64
+          ]
+        },
+        {
+          "path": "src/mailbox_receipt_ledger_v1.rs",
+          "blob": "cf0b01a9346e0d9ce30d77d33b223e6e00684820",
+          "review_lines": [
+            16,
+            19,
+            25,
+            32,
+            38,
+            41
+          ]
+        },
+        {
+          "path": "src/proxy_mailbox_ticket_v1.rs",
+          "blob": "6108d305cc0d2b4978a877c8d4415b3080a0baf2",
+          "review_lines": [
+            7,
+            16,
+            19,
+            23,
+            28,
+            29
+          ]
+        },
+        {
+          "path": "tests/proxy_mailbox_ticket_v1.rs",
+          "blob": "77a9b6cdb7425c1ad4b3320cfbc0e9fe4ff40c3e",
+          "review_lines": [
+            14,
+            57
+          ]
+        }
+      ],
+      "assessment": "Keep generation u64 separate from usize capacities. Check conversions at ingress."
+    },
+    {
+      "repo": "atto-source.rust",
+      "tree": "fb4476ff959e5a82abef9e9545fcfc5f1c8ca86c",
+      "truncated": false,
+      "samples": [
+        {
+          "path": "src/runtime.rs",
+          "blob": "ee3db6084bd285eb68bd11f576108c0f1b431f8f",
+          "review_lines": [
+            17,
+            76,
+            82,
+            180,
+            215,
+            218
+          ]
+        }
+      ],
+      "assessment": "Packed owner and generation use AtomicU64. Gate compilation on target_has_atomic=64 or provide synchronization."
+    },
+    {
+      "repo": "atto-source.wasmtime",
+      "tree": "dd75861ab4c32a6159b83dde9fb4a9a0cc7439b8",
+      "truncated": false,
+      "samples": [
+        {
+          "path": "spikes/tenant-vm-wasmtime/src/main.rs",
+          "blob": "441a561fdf1835aac69904358edd0f2aca656093",
+          "review_lines": [
+            4,
+            5,
+            12,
+            13,
+            14,
+            15
+          ]
+        }
+      ],
+      "assessment": "Tenant VM spike uses host AtomicU64. Qualify host independently of guest memory size."
+    },
+    {
+      "repo": "atto-source.zig",
+      "tree": "e053d759ae55dd4e04d9bf004f78a840866ba4d6",
+      "truncated": false,
+      "samples": [],
+      "assessment": "No sampled implementation. Inspect build entry points and nonstandard source paths before qualifying."
+    }
+  ]
+}
