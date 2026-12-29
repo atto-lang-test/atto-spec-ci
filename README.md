@@ -218,6 +218,7 @@ Define normative syntax and semantics; document actor isolation, effects, owners
 - [Package dependencies v1](language/package-dependencies-v1.md): the `[dependencies]` table, `.atto.lock`, and which folder a `pkg` import names; target.
 - [Package sources and authority v1](language/package-sources-and-authority-v1.md): `pkg:npm` and named sources, who may publish a name, and what is checked before a download is trusted; target.
 - [ATTO_PATH v1](language/atto-path-v1.md): the environment variable that lists extra package folders; target.
+- [Ignore files v1](language/ignore-files-v1.md): `.atto.ignore` and `.atto.ignore.txt`, which list files the tools skip and publishing leaves out; target.
 - [Import selectors v1](language/import-selectors-v1.md) and [named implementation selection v1](language/named-implementation-selection-v1.md): proposals.
 
 - [TenantVM terminology](spec/tenant-vm-terminology.md): canonical per-tenant execution boundary and historical identifier compatibility; target terminology, not sandbox certification.
