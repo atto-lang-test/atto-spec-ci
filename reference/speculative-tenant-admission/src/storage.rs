@@ -109,3 +109,16 @@ mod key_alias_tests {
         assert_eq!(db.query_row("SELECT count(*) FROM active_trusted_key",[],|r|r.get::<_,i64>(0)).unwrap(),1);
     }
 }
+
+/// A current authenticated policy snapshot, not a scheduler permit.
+/// Both authority checks must succeed. Concurrent changes still require fencing.
+pub(crate) fn current_policy(db: &Connection,
+    anchor: &crate::durable_anchor::DurableAnchor, id: &str, tenant: &str,
+    audience: &str, payload: &[u8], signature: &[u8;64],
+    now: Option<time::OffsetDateTime>, known: &std::collections::BTreeSet<String>)
+    -> Option<crate::policy::ValidatedPolicy> {
+    let policy = verify_policy(db,anchor,id,tenant,audience,payload,signature,now,known)?;
+    crate::anchor::check_current(anchor,&policy).ok()?;
+    if anchor.is_revoked(&policy.signing_key()).ok()? { return None; }
+    Some(policy)
+}
