@@ -55,7 +55,7 @@ corp = "https://packages.corp.example/zed"
 - The first component of a name is an organization. Names are first come, first served, and have [no dots](package-dependencies-v1.md#1-the-table).
 - A new organization is shown as unverified. Its owner can link a domain, a GitHub account, or both, as proof of who they are. **The proof is shown beside the name; it is never part of the name.** Owning `foobar.org` gives no right to an organization `foobar` that someone else already has.
 - A top-level domain such as `org`, `com` or `io` cannot be an organization. Otherwise `@org.foobar.http` would look like it came from `foobar.org`. The registry also reserves `atto`, `zed`, `core`, `alloc` and `std`.
-- Two names that differ only by `-` and `_` cannot both be registered, because both become the same Atto identifier. The same holds for projects in one organization and packages in one project.
+- Two names that differ only by `-` and `_` cannot both be registered, because both become the same Atto identifier. The same holds for projects in one organization and packages in one project. The spelling registered first is the name. Asking for the other spelling is an error that shows the registered one, and zed-pkg never swaps one for the other.
 
 ### Linking a domain
 
