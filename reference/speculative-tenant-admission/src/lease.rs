@@ -11,20 +11,21 @@ pub struct Binding {
 }
 pub struct Lease {
     binding: Binding,
+    issued_at: u64,
     expires_at: u64,
     revoked: bool,
 }
 impl Lease {
     // Crate-internal: only a future trusted admission authority may issue.
     pub(crate) fn issue(binding: Binding, expires_at: u64) -> Self {
-        Self { binding, expires_at, revoked: false }
+        Self { binding, issued_at: 0, expires_at, revoked: false }
     }
     pub fn revoke(&mut self) { self.revoked = true; }
     // Caller must hold the same dispatch/revocation synchronization boundary
     // through actual dispatch. A Boolean result is not a transferable permit.
     pub fn permits(&self, current: &Binding, trusted_now: Option<u64>) -> bool {
         !self.revoked && self.binding == *current &&
-            trusted_now.is_some_and(|now| now < self.expires_at)
+            trusted_now.is_some_and(|now| now >= self.issued_at && now < self.expires_at)
     }
 }
 #[cfg(test)]
@@ -73,11 +74,13 @@ pub(crate) fn from_policy(policy: &crate::policy::ValidatedPolicy,
     let expires_at=requested_expiry.min(u64::try_from(end.unix_timestamp()).ok()?);
     if expires_at<=u64::try_from(now.unix_timestamp()).ok()? {return None;}
     let revision=policy.revision_binding();
-    Some(Lease::issue(Binding {
+    let mut lease = Lease::issue(Binding {
         tenant:policy.tenant().to_owned(), incarnation, revision:revision.number,
         policy_digest:revision.digest, signing_key:policy.signing_key(),
         artifact, hardware_epoch,
-    },expires_at))
+    },expires_at);
+    lease.issued_at = u64::try_from(now.unix_timestamp()).ok()?;
+    Some(lease)
 }
 
 #[cfg(test)]
@@ -93,6 +96,7 @@ fn authenticated_lease_bounds() {
     let policy=crate::policy::validate(auth,"a","authority","runtime",now,
         &std::collections::BTreeSet::from(["bounds".to_owned()])).unwrap();
     let lease=from_policy(&policy,1,[3;32],4,now,u64::MAX).unwrap();
+    assert!(!lease.permits(&lease.binding, Some(1779999999)));
     assert_eq!(lease.binding.tenant,"a");
     assert_eq!(lease.binding.revision,2);
     assert_eq!(lease.binding.policy_digest,policy.revision_binding().digest);

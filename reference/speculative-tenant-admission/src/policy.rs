@@ -53,7 +53,7 @@ pub(crate) fn validate(auth: AuthenticatedPayload<'_>, tenant: &str,
     }
     let guarantees: BTreeSet<_> = p.required_guarantees.iter().collect();
     if guarantees.is_empty() || guarantees.len() != p.required_guarantees.len() ||
-        p.required_guarantees.iter().any(|g| !known.contains(g)) ||
+        p.required_guarantees.iter().any(|g| !known.contains(g) || !crate::valid_guarantee(g)) ||
         p.fallback.iter().any(|t| t <= &p.isolation) ||
         p.fallback.iter().collect::<BTreeSet<_>>().len() != p.fallback.len() {
         return None;

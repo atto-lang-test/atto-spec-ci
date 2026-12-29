@@ -58,7 +58,7 @@ pub(crate) fn verify_policy(db: &Connection, anchor: &crate::durable_anchor::Dur
         "SELECT issuer,public_key FROM active_trusted_key WHERE key_id=?1 AND tenant_id=?2",
         params![id,tenant], |r| Ok((r.get(0)?,r.get(1)?))).ok()?;
     let bytes: [u8;32] = bytes.try_into().ok()?;
-    if anchor.is_revoked(&bytes).ok()? { return None; }
+    if !anchor.authorized(tenant,&issuer,&bytes).ok()? { return None; }
     let key = ed25519_dalek::VerifyingKey::from_bytes(&bytes).ok()?;
     if key.is_weak() { return None; }
     let authenticated = crate::auth::authenticate(&key,payload,signature)?;
@@ -83,6 +83,8 @@ mod persistent_verification_tests {
         let anchor = crate::durable_anchor::DurableAnchor::open(std::path::Path::new(":memory:")).unwrap();
         let now = Some(time::OffsetDateTime::from_unix_timestamp(1780000000).unwrap());
         let known = std::collections::BTreeSet::from(["bounds".to_string()]);
+        assert!(verify_policy(&db,&anchor,"a","tenant","runtime",payload,&sig,now,&known).is_none());
+        anchor.enroll_key("tenant","issuer",&a.verifying_key()).unwrap();
         let validated = verify_policy(&db,&anchor,"a","tenant","runtime",payload,&sig,now,&known).unwrap();
         assert_eq!(validated.signing_key(), *a.verifying_key().as_bytes());
         assert!(current_policy(&db,&anchor,"a","tenant","runtime",payload,&sig,now,&known).is_none());

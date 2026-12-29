@@ -8,7 +8,16 @@ impl DurableAnchor {
     /// Host must provision an independent storage and recovery domain.
     pub fn open(path:&std::path::Path)->Result<Self,AnchorError> {
         let db=Connection::open(path).map_err(unavailable)?;
-        db.execute_batch("PRAGMA synchronous=FULL;
+        db.execute_batch("PRAGMA synchronous=FULL; PRAGMA recursive_triggers=ON;
+          CREATE TABLE IF NOT EXISTS enrollment (
+            public_key BLOB PRIMARY KEY NOT NULL CHECK(length(public_key)=32),
+            tenant TEXT NOT NULL CHECK(length(tenant)>0),
+            issuer TEXT NOT NULL CHECK(length(issuer)>0)
+          ) STRICT;
+          CREATE TRIGGER IF NOT EXISTS enrollment_no_update BEFORE UPDATE ON enrollment
+          BEGIN SELECT RAISE(ABORT,'immutable enrollment'); END;
+          CREATE TRIGGER IF NOT EXISTS enrollment_no_delete BEFORE DELETE ON enrollment
+          BEGIN SELECT RAISE(ABORT,'immutable enrollment'); END;
           CREATE TABLE IF NOT EXISTS anchor (
             tenant TEXT PRIMARY KEY NOT NULL,
             revision INTEGER NOT NULL CHECK(revision BETWEEN 1 AND 9007199254740991),
@@ -137,27 +146,70 @@ fn revocation_survives_reopen() {
 }
 
 impl DurableAnchor {
-    /// One SQLite statement observes revision and revocation in the same snapshot.
-    /// This is not a distributed dispatch fence.
-    pub(crate) fn check_binding(&self,binding:&crate::lease::Binding)->Result<(),AnchorError>{
-        let db=self.0.lock().map_err(|_|AnchorError::Unavailable)?;
-        let current:bool=db.query_row(
+    /// Independent administrative provisioning. Never called by admission.
+    pub(crate) fn enroll_key(&self, tenant: &str, issuer: &str,
+        key: &ed25519_dalek::VerifyingKey) -> Result<(), AnchorError> {
+        if key.is_weak() { return Err(AnchorError::Rejected); }
+        let count = self.0.lock().map_err(|_| AnchorError::Unavailable)?.execute(
+            "INSERT INTO enrollment SELECT ?1,?2,?3
+             WHERE NOT EXISTS(SELECT 1 FROM revoked_material WHERE public_key=?1)",
+            params![&key.as_bytes()[..],tenant,issuer]).map_err(unavailable)?;
+        if count == 1 { Ok(()) } else { Err(AnchorError::Rejected) }
+    }
+
+    pub(crate) fn authorized(&self, tenant: &str, issuer: &str, key: &[u8;32])
+        -> Result<bool, AnchorError> {
+        self.0.lock().map_err(|_| AnchorError::Unavailable)?.query_row(
+            "SELECT EXISTS(SELECT 1 FROM enrollment
+               WHERE public_key=?1 AND tenant=?2 AND issuer=?3)
+             AND NOT EXISTS(SELECT 1 FROM revoked_material WHERE public_key=?1)",
+            params![&key[..],tenant,issuer], |r| r.get(0)).map_err(unavailable)
+    }
+
+    /// Only update a tentative count under the local gate lock. No guest callbacks.
+    pub(crate) fn fence(&self, binding: &crate::lease::Binding,
+        active: Option<&mut usize>) -> Result<(), AnchorError> {
+        let mut db = self.0.lock().map_err(|_| AnchorError::Unavailable)?;
+        let tx = db.transaction_with_behavior(TransactionBehavior::Immediate).map_err(unavailable)?;
+        let current: bool = tx.query_row(
             "SELECT EXISTS(SELECT 1 FROM anchor WHERE tenant=?1 AND revision=?2 AND digest=?3)
+             AND EXISTS(SELECT 1 FROM enrollment WHERE tenant=?1 AND public_key=?4)
              AND NOT EXISTS(SELECT 1 FROM revoked_material WHERE public_key=?4)",
             params![binding.tenant,binding.revision,&binding.policy_digest[..],&binding.signing_key[..]],
             |r|r.get(0)).map_err(unavailable)?;
-        if current {Ok(())} else {Err(AnchorError::Rejected)}
+        if !current { return Err(AnchorError::Rejected); }
+        if let Some(count) = active {
+            *count = count.checked_add(1).ok_or(AnchorError::Rejected)?;
+            if let Err(err) = tx.commit() {
+                *count -= 1;
+                return Err(unavailable(err));
+            }
+            Ok(())
+        } else {
+            tx.commit().map_err(unavailable)
+        }
+    }
+
+    #[cfg(test)]
+    fn check_binding(&self, binding: &crate::lease::Binding) -> Result<(), AnchorError> {
+        self.fence(binding, None)
     }
 }
 #[cfg(test)]
 #[test]
 fn binding_snapshot_rejects_revocation_and_stale_revision(){
     let a=DurableAnchor::open(std::path::Path::new(":memory:")).unwrap();
+    let key=ed25519_dalek::SigningKey::from_bytes(&[3;32]).verifying_key();
     let b=crate::lease::Binding{tenant:"a".into(),incarnation:1,revision:1,
-        policy_digest:[2;32],signing_key:[3;32],artifact:[4;32],hardware_epoch:1};
+        policy_digest:[2;32],signing_key:*key.as_bytes(),artifact:[4;32],hardware_epoch:1};
     assert_eq!(a.check_binding(&b),Err(AnchorError::Rejected));
     let old=Revision{number:1,digest:[2;32]};
     a.enroll("a",old).unwrap();
+    assert_eq!(a.check_binding(&b),Err(AnchorError::Rejected));
+    a.enroll_key("a","issuer",&key).unwrap();
+    assert!(!a.authorized("a","other",key.as_bytes()).unwrap());
+    assert!(!a.authorized("other","issuer",key.as_bytes()).unwrap());
+    assert!(a.enroll_key("other","issuer",&key).is_err());
     assert_eq!(a.check_binding(&b),Ok(()));
     let mut wrong=b.clone(); wrong.policy_digest=[9;32];
     assert_eq!(a.check_binding(&wrong),Err(AnchorError::Rejected));

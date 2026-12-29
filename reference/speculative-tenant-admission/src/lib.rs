@@ -29,6 +29,11 @@ pub struct Evidence {
 #[derive(Debug, PartialEq, Eq)]
 pub enum Decision { Admit(Topology), Reject }
 
+fn valid_guarantee(g: &str) -> bool {
+    g.len() <= 128 && g.as_bytes().first().is_some_and(u8::is_ascii_lowercase) &&
+        g.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b"_.-".contains(&b))
+}
+
 /// Model only: caller must establish all preconditions atomically and bind
 /// the decision to an incarnation, artifact and hardware epoch.
 pub fn decide(policy: &Policy, authenticated_current_policy: bool,
@@ -36,7 +41,9 @@ pub fn decide(policy: &Policy, authenticated_current_policy: bool,
     if !authenticated_current_policy || !current_artifact || policy.required.is_empty() {
         return Decision::Reject;
     }
-    if policy.fallback.iter().any(|t| *t <= policy.primary) {
+    if policy.required.iter().any(|g| !valid_guarantee(g)) ||
+        policy.fallback.iter().collect::<BTreeSet<_>>().len() != policy.fallback.len() ||
+        policy.fallback.iter().any(|t| *t <= policy.primary) {
         return Decision::Reject;
     }
     for topology in std::iter::once(&policy.primary).chain(policy.fallback.iter()) {
@@ -99,6 +106,15 @@ mod tests {
     #[test] fn unauthorized_fallback() {
         let e = [evidence(Topology::DedicatedHost, &["bounds","smt"])];
         assert_eq!(decide(&policy(), true, true, &e), Decision::Reject);
+    }
+    #[test] fn malformed_requirements_and_duplicates_fail_closed() {
+        let mut p = policy();
+        let e = [evidence(Topology::SharedProcess, &["bounds","smt"])];
+        p.fallback.push(Topology::SeparateProcess);
+        assert_eq!(decide(&p,true,true,&e),Decision::Reject);
+        for bad in ["","Upper","x/y","x\0","2fast",&"a".repeat(129)] {
+            assert!(!valid_guarantee(bad));
+        }
     }
     #[test] fn downgrade_rejected() {
         let mut p = policy();
