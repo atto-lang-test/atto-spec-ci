@@ -261,3 +261,60 @@ supply that authority. Exclude handles, references, identity and cleanup
 obligations. A future implementation must demonstrate that changing the
 private x from 4 to 5 leaves the original at 4, including on exceptional
 exit. Until then use the explicit local copy and mutable call shown above.
+
+## Eligibility and automatic placement
+
+For each concrete instantiation, walk all fields after resolving type
+aliases. Reject cycles by value, unresolved type parameters, opaque
+representations and types with identity, references, interior mutation
+or destruction obligations. Reject the entire aggregate on any ineligible
+descendant. Repeated use of a previously checked field type is legal.
+An implementation may bound this walk and must diagnose exhaustion
+before emitting a direct entry point. Check size, offset and alignment
+arithmetic for overflow. Never read padding as a field.
+
+The layout description records every field path, offset, representation
+and alignment. Two paths ending in the same field name can denote
+different locations. Preserve nominal type identity even when these
+descriptions have the same shape. Layout eligibility alone does not
+determine whether the target admits the complete signature.
+
+### Two-word nested witness
+
+```atto
+define struct Cell as
+    u64 n;
+end
+
+define struct Point as
+    Cell x;
+    Cell y;
+end
+
+fnc read_x(Point p): u64 { return p.x.n; }
+fnc read_y(byval Point p): u64 { return p.y.n; }
+
+fnc sum(byval Point p): u64 {
+    return read_x(p) + read_y(p);
+}
+```
+
+For the SysV AMD64 two-word profile, the two leaves are at offsets
+0 and 8 with alignment 8. A missing final projection, an unknown member,
+an unresolved field type or a recursive definition fails admission.
+The LLVM pilot bounds this witness to four nesting edges and 16 structs.
+These are implementation limits. More general layouts need their own
+classification and interoperability evidence.
+
+### Optimization contract
+
+An unmarked read loan can use the same physical operands as an explicit
+direct formal when the target and callable boundary permit it. Elision
+must preserve argument evaluation count and order, alias exclusions,
+checked arithmetic failures, destruction order and exceptional exits.
+A local replacement selects the new loan for subsequent reads. It cannot
+shorten a live loan that a later operand still uses. A compiler may reuse
+a materialized representation across two read-only calls only while its
+value is unchanged and neither call can retain it. Eliding a field or
+rewriting a signature across separately compiled calls requires a matching
+verified boundary on both sides. Keep the published ABI intact.
