@@ -16,3 +16,10 @@ Run `ATTO_CLANG=clang node --test tests/portable64.test.mjs` to check C11
 layouts using the exact probe triples. These are compile-time checks.
 The source review in [portable64-audit.json](portable64-audit.json) records
 a separate sample of repository files and candidate lines at pinned revisions.
+
+Run `node bin/oreslang-target.mjs targets narrow` for the separate AVR
+ATmega328P and MSP430 small-model ABI probes. Both use 16-bit data pointers
+and C int. Their register widths and alignment differ. CI compiles a C11
+addition to a little-endian relocatable ELF and checks the machine ID.
+The ELF32 container does not imply 32-bit pointers. Neither row grants
+compiler support, atomic operations, runtime services or guest execution.
