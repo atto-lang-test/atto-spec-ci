@@ -93,7 +93,7 @@ There is no general promise of one physically allocated native stack per message
 9. `raise` and `panic` both run defers before escalating; `panic` never reaches a local `recover`.
 10. A continuation resumed on another carrier keeps its execution context, quota and pending defers. No guest callback runs without an execution context.
 
-See actor stack-overflow conformance draft #609, logical borrow critical draft #617 and Task capture draft #624 in `oreslang-platform-conformance`. Their existing coverage complements but does not replace live per-invocation identity, suspension and task-stack proofs.
+See actor stack-overflow conformance draft #609, logical borrow critical draft #617 and Task capture draft #624 in `atto-platform-conformance`. Their existing coverage complements but does not replace live per-invocation identity, suspension and task-stack proofs.
 
 ## Backend status (audit, 2026-11-16)
 
@@ -101,7 +101,7 @@ This section records state, not normative text.
 
 | Backend | Logical stack per invocation | Contained stack exhaustion | Notes |
 | --- | --- | --- | --- |
-| Java/GraalVM | Yes for synchronous frames: a per-receive segment with a 1024-frame quota, plus a per-carrier ceiling sized from the real thread stack | Yes: actor fails, carrier and siblings continue (oreslang-source.java, `LogicalStackQuota`) | Mailbox is still processed serially per actor. Task steps use the carrier's root segment. Runtime panics run defers innermost-first and bypass `catch` (verified). Source `throw`/`raise`/`panic`/`recover` statements are not yet admitted by the parser |
+| Java/GraalVM | Yes for synchronous frames: a per-receive segment with a 1024-frame quota, plus a per-carrier ceiling sized from the real thread stack | Yes: actor fails, carrier and siblings continue (atto-source.java, `LogicalStackQuota`) | Mailbox is still processed serially per actor. Task steps use the carrier's root segment. Runtime panics run defers innermost-first and bypass `catch` (verified). Source `throw`/`raise`/`panic`/`recover` statements are not yet admitted by the parser |
 | LLVM | Runtime substrate only (`NativeActorLogicalFramesV1`: up to 64 live turns, `max_turns = 1` for serial actors), not used by compiled code | No on `main`: compiled guest failures call `abort()`. The tenant-VM chain (llvm #1343 → #1565 → #1566) adds guarded carriers, a per-turn byte quota and restart | Landing the tenant-VM chain is the parity path |
 | .NET Native AOT | No: one `ActorFrameStack` per serial actor | No: a CLR stack overflow ends the process. Untrusted tenants run as Wasm on the native core | Needs a per-invocation frame stack plus a frame quota |
 | Wasm (Wasmtime) | Per Store | Traps at the Store level; actor-level restart not built | |

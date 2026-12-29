@@ -125,8 +125,8 @@ See [prefix/postfix read contracts](../language/postfix-channel-read-expression-
 - Record backend-specific fixture and CI run links; parser-only acceptance
   never counts as runtime parity
 
-**Verified Java/JVM baseline (2026-11-17):** `oreslang-source.java`
-PR [#3170](https://github.com/ores-truffle-oreslang/oreslang-source.java/pull/3170)
+**Verified Java/JVM baseline (2026-11-17):** `atto-source.java`
+PR [#3170](https://github.com/atto-lang/atto-source.java/pull/3170)
 at exact head `9ba62afe639e1e431ab4f6d3e34a18c4cb137a8d` admits
 `do readch/writech` via the existing cooperative SourceTask channel path.
 An alternate private token-free CI mirror verified all 315 production-source
