@@ -13,9 +13,9 @@ This document adds three things:
 3. `export pub <kind> name from "...";` re-exports a declaration from another file of the same package.
 
 ```atto
-import default as baz from pkg '@acme/bar/baz';        // the root namespace
-import http from pkg '@acme/bar/baz';                  // the namespace named http
-import default as root, http as web from pkg '@acme/bar/baz';
+import default as baz from pkg '@acme.bar.baz';        // the root namespace
+import http from pkg '@acme.bar.baz';                  // the namespace named http
+import default as root, http as web from pkg '@acme.bar.baz';
 ```
 
 These are alternative forms, not one conflict-free file.
@@ -40,13 +40,13 @@ namespace_spec = qualified_name, [ "as", qualified_name ]
 
 ### Compared with whole-package imports
 
-`import pkg '@acme/bar/baz' as baz;` still binds the whole public tree: default-namespace members appear as `baz.member`, and named namespaces as `baz.http`. `import default` binds only the default namespace. A package whose default namespace publishes a member with the same name as the first component of one of its published namespaces is rejected when the package is built.
+`import pkg '@acme.bar.baz' as baz;` still binds the whole public tree: default-namespace members appear as `baz.member`, and named namespaces as `baz.http`. `import default` binds only the default namespace. A package whose default namespace publishes a member with the same name as the first component of one of its published namespaces is rejected when the package is built.
 
 ## 3. Declaring the default namespace
 
 ```toml
 [package]
-name = "@acme/bar/baz"
+name = "@acme.bar.baz"
 version = "1.0.0"
 
 [namespaces]
@@ -95,7 +95,7 @@ pub fnc version(): int { return 1; }
 ```
 
 ```atto
-import default as baz from pkg '@acme/bar/baz';
+import default as baz from pkg '@acme.bar.baz';
 
 pub fnc main(): int {
   return baz.version();

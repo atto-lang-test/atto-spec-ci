@@ -1,6 +1,6 @@
 # Package dependencies v1
 
-**Status: TARGET, 2026-12-26.** This document says how a package names the packages it uses, and how a compiler turns `pkg '@acme/bar/baz'` into a folder. It completes [static imports v2, section 3](static-imports-v2.md#3-packages-manifests-and-subpaths), which defines the import forms but not where a package comes from. [Default namespaces and re-exports v1](default-namespace-and-reexports-v1.md) decides what the package publishes, and [import path resolution v1](import-path-resolution-v1.md) covers files inside one package.
+**Status: TARGET, 2026-12-26.** This document says how a package names the packages it uses, and how a compiler turns `pkg '@acme.bar.baz'` into a folder. It completes [static imports v2, section 3](static-imports-v2.md#3-packages-manifests-and-subpaths), which defines the import forms but not where a package comes from. [Default namespaces and re-exports v1](default-namespace-and-reexports-v1.md) decides what the package publishes, and [import path resolution v1](import-path-resolution-v1.md) covers files inside one package.
 
 The goal is that **the same sources, manifests and lock always select the same packages**, on every platform, without a network.
 
@@ -9,12 +9,12 @@ The goal is that **the same sources, manifests and lock always select the same p
 ```toml
 # .atto.pkg.toml of the importing package
 [package]
-name = "@acme/bar/app"
+name = "@acme.bar.app"
 version = "1.0.0"
 
 [dependencies]
-"@acme/bar/baz" = { path = "../baz" }
-"@acme/net/http" = "1.4.2"
+"@acme.bar.baz" = { path = "../baz" }
+"@acme.net.http" = "1.4.2"
 ```
 
 A key is the exact `[package].name` of the dependency, quoted. A value takes one of these forms:
@@ -23,12 +23,14 @@ A key is the exact `[package].name` of the dependency, quoted. A value takes one
 | --- | --- |
 | `{ path = "../baz" }` | The package in that folder, as it is now |
 | `{ path = "../baz", version = "1.0.0" }` | The same, and its version must be `1.0.0` |
-| `"1.4.2"` | Exactly this version, found through [`atto.lock`](#4-attolock) |
+| `"1.4.2"` | Exactly this version, found through [`.atto.lock`](#4-attolock) |
 | `{ version = "1.4.2" }` | The same as `"1.4.2"` |
 
 - A version is `MAJOR.MINOR.PATCH`, in decimal without leading zeros. It is exact. Ranges such as `^1.4` are an error in v1.
 - Any other key or value type is an error. So is a duplicate key.
-- A package name is `@org/project/package`, or one unscoped component for existing packages. Each component matches `[a-z0-9][a-z0-9_-]{0,63}`. Upper case is an error, so names cannot differ only by case.
+- A package name is `@org.project.package`: always three components, separated by dots. Each component matches `[a-z0-9][a-z0-9_-]{0,63}`, so hyphens are allowed. Upper case is an error, so names cannot differ only by case. Names with one or two components are errors.
+- The components are joined by dots because a slash always starts a [subpath](#6-from-package-to-file). `@org/project/package` is an error, not another spelling.
+- npm allows one slash in a name, so the same package is published there as `@org/project.package`. A package manager may accept that spelling on its command line. Manifests, locks and sources use only the dotted name.
 - There are no import aliases in the table. Use `as` in the import.
 
 ## 2. Who may import what
@@ -46,28 +48,41 @@ A key is the exact `[package].name` of the dependency, quoted. A value takes one
 - The folder may lie outside the importing package. This is the only way a build reads another folder, and the manifest shows it.
 - A path dependency is read as it is now. It is not in the lock and has no digest. Use it for packages developed together.
 
-## 4. `atto.lock`
+## 4. `.atto.lock`
 
-Version dependencies are resolved only through `atto.lock`, next to the manifest of the **root package**: the package that owns the entry file. Locks inside dependencies are ignored.
+Version dependencies are resolved only through `.atto.lock`, next to the manifest of the **root package**: the package that owns the entry file. Locks inside dependencies are ignored.
 
 The format is the canonical form that atto-source.rs already defines (`docs/dependency-lock-v1.md`):
 
 ```toml
-# atto.lock v1: generated; do not edit by hand
+# .atto.lock v1: generated from .zpkg.lock; do not edit by hand
 [lock]
 version = "1"
-root = "@acme/bar/app@1.0.0"
+root = "@acme.bar.app@1.0.0"
 offline = "true"
+uses = ".zpkg.lock"
+uses_sha256 = "<64 lowercase hex digits>"
 
 [[package]]
-name = "@acme/net/http"
+name = "@acme.net.http"
 version = "1.4.2"
 source = "vendor:vendor/acme-net-http"
 tree_sha256 = "<64 lowercase hex digits>"
 deps = ""
 ```
 
-This document changes one thing in that format: names may be scoped. An identity `name@version` is therefore split at its **last** `@`, and a registry source for a scoped package is `registry:@org/project/package`. Every lock that was valid before stays valid.
+This document changes three things in that format. The file name starts with a dot. `[lock]` may name the package manager's lock (see below). And names have three components: an identity `name@version` is therefore split at its **last** `@`, and a registry source is `registry:@org.project.package`.
+
+### The package manager's lock
+
+zed-pkg is the package manager for AttoLang, and `.zpkg.lock` is the lock it uses. It alone decides versions. `.atto.lock` is generated from it and tells the compiler which folder holds each package.
+
+- `uses` is `.zpkg.lock`, the file next to `.atto.lock`. `uses_sha256` is the SHA-256 of that file's bytes. Both are present, or neither is.
+- When they are present, the compiler checks that the file exists and has that digest. It does not need to parse it.
+- When a `.zpkg.lock` lies next to a `.atto.lock` that does not name it, the lock is out of date.
+- Leave both out only for a project that vendors its packages without a package manager.
+
+### Reading the lock
 
 - A lock is accepted only in canonical form: packages sorted by name, `deps` sorted and separated by commas, fixed key order, LF line endings.
 - `root` must equal the root package's name and version.
@@ -103,13 +118,13 @@ A lock proves that the files are the ones that were locked. It does not prove wh
 
 ## 6. From package to file
 
-An import such as `import http as web from pkg '@acme/bar/baz';` is resolved in this order:
+An import such as `import http as web from pkg '@acme.bar.baz';` is resolved in this order:
 
-1. Find `@acme/bar/baz` among the dependencies of the importing file's package.
+1. Find `@acme.bar.baz` among the dependencies of the importing file's package.
 2. Match `http` against the package's `[namespaces]`, or read `[exports]` for a subpath import. `default` follows the [default namespace rules](default-namespace-and-reexports-v1.md#3-declaring-the-default-namespace).
 3. Open that entry file under the dependency's **own** package root. Its relative and `+` imports, and its `[dependencies]`, are those of its own package.
 
-The source names the package by its three components, or by one for an unscoped package. Whatever follows is the subpath: `pkg '@acme/bar/baz/net/http'` is subpath `net/http`.
+The source names the package up to the first slash. Whatever follows is the subpath: `pkg '@acme.bar.baz/net/http'` is subpath `net/http`. A subpath is a key of `[exports]`, never a folder. A folder or file that the package does not list cannot be imported, even when it exists.
 
 Only `pub` declarations and `export pub ... from` re-exports are reachable. `pub[pkg]` and private declarations are not, even when both packages share an organization.
 
@@ -127,7 +142,7 @@ An error names the package that asked, the package it asked for and the manifest
 | `E_PACKAGE_IDENTITY` | Name or version differs from the one declared |
 | `E_PACKAGE_CONFLICT` | Two folders for one name |
 | `E_PACKAGE_CYCLE` | Packages depend on each other |
-| `E_PACKAGE_LOCK` | Lock missing, not canonical, out of date, not vendored, or without the version asked for |
+| `E_PACKAGE_LOCK` | Lock missing, not canonical, out of date, different from the `.zpkg.lock` it names, not vendored, or without the version asked for |
 | `E_PACKAGE_DIGEST` | Files differ from `tree_sha256` |
 | `E_PACKAGE_NAMESPACE` | No such namespace, subpath or default namespace |
 

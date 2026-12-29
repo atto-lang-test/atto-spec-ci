@@ -10,8 +10,9 @@ const registry = JSON.parse(read('conformance/package-dependencies-v1.json'));
 const spec = read('language/package-dependencies-v1.md');
 const fail = (code, why = '') => { throw Object.assign(new Error(`${code}: ${why}`), { code }); };
 const COMPONENT = '[a-z0-9][a-z0-9_-]{0,63}';
-const NAME = new RegExp(`^(?:@${COMPONENT}/${COMPONENT}/${COMPONENT}|${COMPONENT})$`);
+const NAME = new RegExp(`^@${COMPONENT}\\.${COMPONENT}\\.${COMPONENT}$`);
 const VERSION = /^(0|[1-9]\d{0,8})(\.(0|[1-9]\d{0,8})){2}$/;
+const sha256 = (text) => createHash('sha256').update(text).digest('hex');
 const byName = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 
 function dependency(name, value) {
@@ -29,6 +30,11 @@ function graph(c) {
   const root = c.packages[registry.root], rootId = `${root.name}@${root.version}`;
   const locked = new Map((c.lock?.packages ?? []).map((p) => [p.name, p]));
   if (c.lock && c.lock.root !== rootId) fail('E_PACKAGE_LOCK', c.lock.root);
+  if (c.lock) {
+    const { uses, usesSha256 } = c.lock;
+    if ((uses !== undefined || c.zpkgLock !== undefined) && (uses !== '.zpkg.lock' || c.zpkgLock === undefined || usesSha256 !== sha256(c.zpkgLock))) fail('E_PACKAGE_LOCK', uses);
+    if (uses === undefined && usesSha256 !== undefined) fail('E_PACKAGE_LOCK', 'uses');
+  }
   const chosen = new Map(), used = new Set(), order = [], open = new Set();
 
   const visit = (folder, name, version, entry) => {
@@ -67,8 +73,7 @@ function graph(c) {
 function select(c) {
   const { exports, dependencies } = registry.importTable;
   const namespaces = c.namespaces ?? registry.importTable.namespaces;
-  const parts = c.source.split('/'), size = c.source.startsWith('@') ? 3 : 1;
-  const name = parts.slice(0, size).join('/'), subpath = parts.slice(size).join('/');
+  const [name, ...rest] = c.source.split('/'), subpath = rest.join('/');
   if (!dependencies.includes(name)) fail('E_PACKAGE_UNDECLARED', name);
   let key = c.selector;
   if (subpath) {

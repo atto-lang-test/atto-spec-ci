@@ -4,12 +4,12 @@
   "language": "AttoLang",
   "status": "target-not-backend-proof",
   "contract": "language/default-namespace-and-reexports-v1.md",
-  "packageName": "@acme/bar/baz",
+  "packageName": "@acme.bar.baz",
   "cases": [
     {
       "id": "default-entry",
       "expect": "accept",
-      "import": "import default as baz from pkg '@acme/bar/baz';",
+      "import": "import default as baz from pkg '@acme.bar.baz';",
       "package": {
         "namespaces": {
           "default": "src/lib.atto",
@@ -27,7 +27,7 @@
     {
       "id": "default-namespace-keyword",
       "expect": "accept",
-      "import": "import namespace default as baz from pkg '@acme/bar/baz';",
+      "import": "import namespace default as baz from pkg '@acme.bar.baz';",
       "package": {
         "namespaces": {
           "default": "src/lib.atto",
@@ -45,7 +45,7 @@
     {
       "id": "default-ns-keyword",
       "expect": "accept",
-      "import": "import ns default as baz from pkg '@acme/bar/baz';",
+      "import": "import ns default as baz from pkg '@acme.bar.baz';",
       "package": {
         "namespaces": {
           "default": "src/lib.atto",
@@ -63,7 +63,7 @@
     {
       "id": "default-mixed-list",
       "expect": "accept",
-      "import": "import default as root, http as web from pkg '@acme/bar/baz';",
+      "import": "import default as root, http as web from pkg '@acme.bar.baz';",
       "package": {
         "namespaces": {
           "default": "src/lib.atto",
@@ -81,7 +81,7 @@
     {
       "id": "reexport-through-default",
       "expect": "accept",
-      "import": "import default as baz from pkg '@acme/bar/baz';",
+      "import": "import default as baz from pkg '@acme.bar.baz';",
       "package": {
         "namespaces": {
           "default": "src/lib.atto",
@@ -99,7 +99,7 @@
     {
       "id": "single-headerless-file",
       "expect": "accept",
-      "import": "import default as baz from pkg '@acme/bar/baz';",
+      "import": "import default as baz from pkg '@acme.bar.baz';",
       "package": {
         "namespaces": {},
         "files": {
@@ -112,7 +112,7 @@
     {
       "id": "header-declares-default",
       "expect": "accept",
-      "import": "import default as baz from pkg '@acme/bar/baz';",
+      "import": "import default as baz from pkg '@acme.bar.baz';",
       "package": {
         "namespaces": {},
         "files": {
@@ -126,7 +126,7 @@
     {
       "id": "header-file-joins-entry",
       "expect": "accept",
-      "import": "import default as baz from pkg '@acme/bar/baz';",
+      "import": "import default as baz from pkg '@acme.bar.baz';",
       "package": {
         "namespaces": {
           "default": "src/lib.atto"
@@ -143,7 +143,7 @@
       "id": "headerless-sibling-stays-file-local",
       "expect": "reject",
       "diagnostic": "unreachable-member",
-      "import": "import default as baz from pkg '@acme/bar/baz';",
+      "import": "import default as baz from pkg '@acme.bar.baz';",
       "package": {
         "namespaces": {
           "default": "src/lib.atto"
@@ -159,7 +159,7 @@
       "id": "multiple-headerless-files-without-entry",
       "expect": "reject",
       "diagnostic": "no-default-namespace",
-      "import": "import default as baz from pkg '@acme/bar/baz';",
+      "import": "import default as baz from pkg '@acme.bar.baz';",
       "package": {
         "namespaces": {},
         "files": {
@@ -172,7 +172,7 @@
       "id": "named-only-package",
       "expect": "reject",
       "diagnostic": "no-default-namespace",
-      "import": "import default as baz from pkg '@acme/bar/baz';",
+      "import": "import default as baz from pkg '@acme.bar.baz';",
       "package": {
         "namespaces": {
           "http": "src/h.atto"
@@ -186,7 +186,7 @@
       "id": "entry-with-other-namespace",
       "expect": "reject",
       "diagnostic": "default-entry-header-conflict",
-      "import": "import default as baz from pkg '@acme/bar/baz';",
+      "import": "import default as baz from pkg '@acme.bar.baz';",
       "package": {
         "namespaces": {
           "default": "src/lib.atto"
@@ -200,7 +200,7 @@
       "id": "entry-with-file-namespace",
       "expect": "reject",
       "diagnostic": "default-entry-header-conflict",
-      "import": "import default as baz from pkg '@acme/bar/baz';",
+      "import": "import default as baz from pkg '@acme.bar.baz';",
       "package": {
         "namespaces": {
           "default": "src/lib.atto"
@@ -214,7 +214,7 @@
       "id": "default-requires-alias",
       "expect": "reject",
       "diagnostic": "default-import-requires-alias",
-      "import": "import default from pkg '@acme/bar/baz';",
+      "import": "import default from pkg '@acme.bar.baz';",
       "package": {
         "namespaces": {
           "default": "src/lib.atto",
@@ -231,7 +231,7 @@
       "id": "default-wrong-kind",
       "expect": "reject",
       "diagnostic": "default-import-kind",
-      "import": "import fnc default as baz from pkg '@acme/bar/baz';",
+      "import": "import fnc default as baz from pkg '@acme.bar.baz';",
       "package": {
         "namespaces": {
           "default": "src/lib.atto",
@@ -248,7 +248,7 @@
       "id": "default-from-subpath",
       "expect": "reject",
       "diagnostic": "default-import-source",
-      "import": "import default as baz from pkg '@acme/bar/baz/http';",
+      "import": "import default as baz from pkg '@acme.bar.baz/http';",
       "package": {
         "namespaces": {
           "default": "src/lib.atto",
@@ -299,7 +299,7 @@
       "id": "package-basename-has-no-fallback",
       "expect": "reject",
       "diagnostic": "unknown-namespace",
-      "import": "import baz from pkg '@acme/bar/baz';",
+      "import": "import baz from pkg '@acme.bar.baz';",
       "package": {
         "namespaces": {
           "default": "src/lib.atto",
@@ -316,7 +316,7 @@
       "id": "pub-in-unlisted-file-unreachable",
       "expect": "reject",
       "diagnostic": "unreachable-member",
-      "import": "import default as baz from pkg '@acme/bar/baz';",
+      "import": "import default as baz from pkg '@acme.bar.baz';",
       "package": {
         "namespaces": {
           "default": "src/lib.atto",
@@ -334,7 +334,7 @@
       "id": "default-member-collides-with-namespace",
       "expect": "reject",
       "diagnostic": "public-tree-collision",
-      "import": "import default as baz from pkg '@acme/bar/baz';",
+      "import": "import default as baz from pkg '@acme.bar.baz';",
       "package": {
         "namespaces": {
           "default": "src/lib.atto",
@@ -349,7 +349,7 @@
     {
       "id": "reexport-alias",
       "expect": "accept",
-      "import": "import default as baz from pkg '@acme/bar/baz';",
+      "import": "import default as baz from pkg '@acme.bar.baz';",
       "package": {
         "namespaces": {
           "default": "src/lib.atto"
@@ -365,7 +365,7 @@
     {
       "id": "reexport-list",
       "expect": "accept",
-      "import": "import default as baz from pkg '@acme/bar/baz';",
+      "import": "import default as baz from pkg '@acme.bar.baz';",
       "package": {
         "namespaces": {
           "default": "src/lib.atto"
@@ -381,7 +381,7 @@
     {
       "id": "reexport-chain",
       "expect": "accept",
-      "import": "import default as baz from pkg '@acme/bar/baz';",
+      "import": "import default as baz from pkg '@acme.bar.baz';",
       "package": {
         "namespaces": {
           "default": "src/lib.atto"
@@ -398,7 +398,7 @@
     {
       "id": "reexport-identical-duplicate",
       "expect": "accept",
-      "import": "import default as baz from pkg '@acme/bar/baz';",
+      "import": "import default as baz from pkg '@acme.bar.baz';",
       "package": {
         "namespaces": {
           "default": "src/lib.atto"
@@ -415,7 +415,7 @@
       "id": "reexport-package-visible-not-external",
       "expect": "reject",
       "diagnostic": "unreachable-member",
-      "import": "import default as baz from pkg '@acme/bar/baz';",
+      "import": "import default as baz from pkg '@acme.bar.baz';",
       "package": {
         "namespaces": {
           "default": "src/lib.atto"
@@ -431,7 +431,7 @@
       "id": "reexport-original-name-after-alias",
       "expect": "reject",
       "diagnostic": "unreachable-member",
-      "import": "import default as baz from pkg '@acme/bar/baz';",
+      "import": "import default as baz from pkg '@acme.bar.baz';",
       "package": {
         "namespaces": {
           "default": "src/lib.atto"
@@ -447,7 +447,7 @@
       "id": "reexport-widens-package",
       "expect": "reject",
       "diagnostic": "reexport-widens-visibility",
-      "import": "import default as baz from pkg '@acme/bar/baz';",
+      "import": "import default as baz from pkg '@acme.bar.baz';",
       "package": {
         "namespaces": {
           "default": "src/lib.atto"
@@ -462,7 +462,7 @@
       "id": "reexport-widens-internal",
       "expect": "reject",
       "diagnostic": "reexport-widens-visibility",
-      "import": "import default as baz from pkg '@acme/bar/baz';",
+      "import": "import default as baz from pkg '@acme.bar.baz';",
       "package": {
         "namespaces": {
           "default": "src/lib.atto"
@@ -477,7 +477,7 @@
       "id": "reexport-widens-private",
       "expect": "reject",
       "diagnostic": "reexport-widens-visibility",
-      "import": "import default as baz from pkg '@acme/bar/baz';",
+      "import": "import default as baz from pkg '@acme.bar.baz';",
       "package": {
         "namespaces": {
           "default": "src/lib.atto"
@@ -492,7 +492,7 @@
       "id": "reexport-chain-widens",
       "expect": "reject",
       "diagnostic": "reexport-widens-visibility",
-      "import": "import default as baz from pkg '@acme/bar/baz';",
+      "import": "import default as baz from pkg '@acme.bar.baz';",
       "package": {
         "namespaces": {
           "default": "src/lib.atto"
@@ -508,7 +508,7 @@
       "id": "reexport-missing-target",
       "expect": "reject",
       "diagnostic": "unresolved-export",
-      "import": "import default as baz from pkg '@acme/bar/baz';",
+      "import": "import default as baz from pkg '@acme.bar.baz';",
       "package": {
         "namespaces": {
           "default": "src/lib.atto"
@@ -523,7 +523,7 @@
       "id": "reexport-wrong-kind",
       "expect": "reject",
       "diagnostic": "export-kind-mismatch",
-      "import": "import default as baz from pkg '@acme/bar/baz';",
+      "import": "import default as baz from pkg '@acme.bar.baz';",
       "package": {
         "namespaces": {
           "default": "src/lib.atto"
@@ -538,7 +538,7 @@
       "id": "reexport-kind-required",
       "expect": "reject",
       "diagnostic": "reexport-kind-required",
-      "import": "import default as baz from pkg '@acme/bar/baz';",
+      "import": "import default as baz from pkg '@acme.bar.baz';",
       "package": {
         "namespaces": {
           "default": "src/lib.atto"
@@ -553,7 +553,7 @@
       "id": "reexport-star",
       "expect": "reject",
       "diagnostic": "reexport-star",
-      "import": "import default as baz from pkg '@acme/bar/baz';",
+      "import": "import default as baz from pkg '@acme.bar.baz';",
       "package": {
         "namespaces": {
           "default": "src/lib.atto"
@@ -568,7 +568,7 @@
       "id": "reexport-namespace",
       "expect": "reject",
       "diagnostic": "reexport-namespace",
-      "import": "import default as baz from pkg '@acme/bar/baz';",
+      "import": "import default as baz from pkg '@acme.bar.baz';",
       "package": {
         "namespaces": {
           "default": "src/lib.atto"
@@ -583,13 +583,13 @@
       "id": "reexport-from-package",
       "expect": "reject",
       "diagnostic": "reexport-source",
-      "import": "import default as baz from pkg '@acme/bar/baz';",
+      "import": "import default as baz from pkg '@acme.bar.baz';",
       "package": {
         "namespaces": {
           "default": "src/lib.atto"
         },
         "files": {
-          "src/lib.atto": "export pub fnc x from pkg '@acme/other/x';\n",
+          "src/lib.atto": "export pub fnc x from pkg '@acme.other.x';\n",
           "src/x.atto": "pub fnc x(): int { return 1; }\n"
         }
       }
@@ -598,7 +598,7 @@
       "id": "reexport-cycle",
       "expect": "reject",
       "diagnostic": "reexport-cycle",
-      "import": "import default as baz from pkg '@acme/bar/baz';",
+      "import": "import default as baz from pkg '@acme.bar.baz';",
       "package": {
         "namespaces": {
           "default": "src/lib.atto"
@@ -613,7 +613,7 @@
       "id": "reexport-name-conflict",
       "expect": "reject",
       "diagnostic": "export-name-conflict",
-      "import": "import default as baz from pkg '@acme/bar/baz';",
+      "import": "import default as baz from pkg '@acme.bar.baz';",
       "package": {
         "namespaces": {
           "default": "src/lib.atto"
