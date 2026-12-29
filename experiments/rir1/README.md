@@ -5,8 +5,8 @@ backend. From this directory, with Node 24, G++17 and GCC C11 plus UBSan, run
 
     node --jitless qualify.mjs /path/to/atto-source.js /path/to/atto-source.llvm
 
-Tested inputs are atto-source.js 31b3c9abf6e27553c055ba681111cd9ece10a5a8 and
-atto-source.llvm 2091ba8e284f1a622637187ce4fa14c71663a59c. Use trusted build
+Tested inputs are atto-source.js 5df0a5bb8eeb7cb41770502cd0cfa897695e13be and
+atto-source.llvm 0be65bd92a1c54657662a55460f5bbbb49c9adec. Use trusted build
 tools and checkouts. The test runs the build tools themselves. No cross-repo
 credentials are required. Run the checker alone with
 
@@ -75,3 +75,40 @@ typed XOR fixture through the same Wasm path. Node executes Wasm in a child
 with WebAssembly enabled. Only the JS parent uses --jitless. The checker
 does not validate a Wasm engine's machine code, certify sealed AOT or qualify
 the separate Atto Wasm runtime.
+
+## Linux x86-64, RIR2 and saved artifacts
+
+Run from this directory with GNU binutils and the two pinned checkouts.
+
+    node --jitless qualify.mjs /path/to/atto-source.js /path/to/atto-source.llvm --x86-64
+    node --jitless check-rir2.test.mjs /path/to/atto-source.js
+    sh bundle.test.sh /path/to/atto-source.js /path/to/atto-source.llvm
+
+The x86-64 SysV lane assembles the trusted build tool's output, extracts raw
+.text and checks every byte against the expected RIR1 program. It discards
+the object, wraps checked bytes with labels at the independently computed
+offsets and checks the linked .rir1 section before running the driver. This
+assumes a trusted assembler, linker, extraction tools, test harness and private
+immutable inputs. It cannot establish ELF, loader or complete process safety.
+Only a four-slot, exclusively owned u64 buffer is admitted at the call boundary.
+The sample rejected 80 negative x86 cases. The differential suite compared
+4,096 program/input pairs including both round-trip orders.
+
+For RIR2 the independent C validator admits only the specified modular profile,
+inverse rows and canonical ESM text. Local tests accepted 9 triples, rejected
+381 invalid triples and checked 3 operational failures. Caller-side ownership
+and JS runtime behavior are outside this checker.
+
+For offline checking compile check.c, check-wasm.c, check-x86.c and check-rir2.c
+into a separate trusted directory with the corresponding extensionless names.
+Use an independent expected IR and immutable, readable regular-file inputs.
+The verifier does not run the supplied artifacts or build tools.
+
+    sh verify-bundle.sh rir1-x86 expected.rir /path/to/bundle /path/to/checkers
+
+Select the profile externally. The rir1 directory contains exactly step.inv,
+step.c, step.mjs and step.wasm. The rir1-x86 variant additionally requires
+step.x86 (raw code bytes). The rir2 profile takes only step.inv and step.mjs.
+Never load unverified surrounding files or replace checked bytes before use.
+Exit zero alone indicates acceptance. This format has no provenance signature
+and no claim about compilation from arbitrary Atto source.

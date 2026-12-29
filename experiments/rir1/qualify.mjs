@@ -1,3 +1,4 @@
+import {x86Lane} from './x86.mjs';
 // Host-only differential qualification. Run with two local checkouts.
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
@@ -55,6 +56,7 @@ try {
   run('gcc',['-std=c11',...flags,'check-wasm.c','-o',wasmCheck]);
   let wasmRejected=0;
   run('g++',['-std=c++17',...flags,cpp,'-o',emit]);
+  const checkNative=process.argv.includes('--x86-64') ? x86Lane(dir,run,flags,emit) : null;
   for(const bad of ['','a11\n','s03','x04\n','w33\n','a01\n'.repeat(257),'\0'+'01\n']) {
     const src='RIR1\n'+bad;
     assert.throws(()=>lowerRir1(Buffer.from(src)));
@@ -141,6 +143,7 @@ try {
     assert.equal(out.length,4*inputs.length);
     const wasmOut=run(process.execPath,['wasm-driver.mjs',wasm],inputs.map(v=>v.join(' ')+'\n').join('')).trim().split('\n');
     assert.deepEqual(wasmOut,out);
+    if(checkNative) checkNative(id,paths[0],src,inputs.map(v=>v.join(' ')+'\n').join(''),out);
     console.log('Wasm SHA-256',createHash('sha256').update(binary).digest('hex'));
     for(const [i,start] of inputs.entries()) {
       const v=new BigUint64Array(start);
