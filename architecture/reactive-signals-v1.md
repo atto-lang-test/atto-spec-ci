@@ -139,3 +139,22 @@ ambiguous or missing match. For rejection cases require a compiler diagnostic
 and no output artifact. For positive cases execute a fresh artifact and
 compare the result. Record backend, compiler revision, fixture and build
 mode separately from this target registry. A skipped case has no verdict.
+
+## Conditional dependency guest
+
+[The switch fixture](../conformance/reactive-switch.atto) uses a Boolean
+selector and two integer signals. The effect first copies 12, then 35 when
+the selector changes. Writing 80 to the inactive input leaves the sink
+unchanged. Incrementing the selected input by seven produces 42.
+
+Apply the [switch variants](../conformance/reactive-switch-variants-v1.json)
+independently using the same substitution rules as the canonical guest.
+The inactive test writes 9 directly to the sink before changing an inactive
+input. Replaying the effect unconditionally would overwrite 9 with 35.
+The active test leaves the selector true, making 80 the final result.
+An integer cannot substitute for a Boolean, including zero or one.
+Views preserve their payload type and access restrictions.
+
+These examples measure observable effects. They cannot establish the absence
+of redundant internal computation, support for arbitrary payload types, or
+the ability to reclaim a dynamic graph.
