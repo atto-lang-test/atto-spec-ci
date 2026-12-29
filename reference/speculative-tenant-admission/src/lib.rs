@@ -1,6 +1,7 @@
 //! Host-only reference decision kernel. Inputs are trusted verifier outputs,
 //! NOT deserialized tenant claims. No cryptographic or hardware verification here.
 pub mod lease;
+pub mod gate;
 use std::collections::BTreeSet;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd)]
