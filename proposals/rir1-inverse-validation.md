@@ -104,7 +104,7 @@ return. The typed extractor refuses self-XOR, effects, other arithmetic and
 computed operands. The ordinary worker still compiles valid irreversible code.
 
 Reproduce with guest.sh at formal revision
-dcae77a70e9a2a18d8b24e330b8d928a101830d5. This checks an independently
+ec78ed78137c66ddafb2a96378124741caa7226d. This checks an independently
 specified RIR and four complete native and Wasm states for one source example. A general
 Atto-to-RIR proof is still outstanding.
 
@@ -168,3 +168,31 @@ Reapply each successful command with its original ID, expected version and
 arguments, checking every receipt. Preserve prior deduplication, undo/redo
 and quota behavior. Never publish a branch as the live actor. Reject invalid
 versions. This does not model external observations or remote rollback.
+
+### Typed RIR2 worker extraction
+
+Atto worker extraction accepts a straight-line block of two through sixteen
+distinct signed int locals initialized by representable integer literals.
+Only local XOR updates of the destination by a different local qualify.
+The final return selects one local. The reversible interval excludes all
+initialization and the return. Preserve mutability checks and the signed
+64-bit projection. In particular do not lower checked add or subtract to
+modular instructions. The host-only mod8/16/32 profiles confer no implicit
+source narrowing. The five-slot guest fixture expects x0001, x0200, x0402
+and x0304, with signed return 9223372036854775806 in slot three.
+
+### RIR1 little-endian AArch64 and RV64I profiles
+
+Require a private, initialized, eight-byte-aligned four-word buffer. AArch64
+uses x0 for the base and x1, x2 for temporaries. RV64I uses a0 and t0, t1
+respectively, with compressed instructions disabled. Load the destination
+then source. Exchange writes the second temporary to the destination, then
+the first to the source. Other operations combine the temporaries in the
+first register and write that result to the destination. Each row is four
+32-bit instructions. After the last row append exactly one return per
+function. Forward starts at zero and inverse starts at 16 times the row
+count plus four bytes. No extra padding, imports or branch targets.
+
+Validation covers raw text bytes. It excludes loading, ABI caller behavior,
+hardware execution and the complete object. The profile is independently
+selected by the caller. Reject mixed targets even if both are well formed.
