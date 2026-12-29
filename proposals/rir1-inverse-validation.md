@@ -49,13 +49,13 @@ host toolchain. Never infer native executable equivalence from a source check.
 | 2. Numeric profiles | Modular u64 only. Reject implicit float, checked or saturating conversions. Qualify deterministic reductions, fixed point, exact and bounded-error profiles separately. |
 | 3. Effects | Route reversible, logged, checkpointed, replayable, compensatable and deterministic requests through the typed annotation registry. Reject contradictory or unsupported effects before code generation. |
 | 4. Oracle | Independent host evaluator in qualification only. Never dispatch guest execution to an interpreter. |
-| 5. IR | Two standalone emitters. Require typed HIR and MIR origin spans, numeric profile and exact operation mapping for production. |
+| 5. IR | Three standalone emitters. Require typed HIR and MIR origin spans, numeric profile and exact operation mapping for production. |
 | 6. Information loss | Reject erased values, ambiguous control paths and missing branch witnesses. Require explicit bounded logging outside the exact profile. |
 | 7. Ownership | Prove disjoint exclusive lifetime across the whole region. Reject overlap through slices, captured aliases, shared backing, suspension or invalidated borrows. |
 | 8. Inverses | Reverse and dualize the rows. Require typed callable reference and ordinary call tests for any eventual inverse intrinsic. |
 | 9. Certificates | INV1 covers inverse rows only. Bind future build receipts to the selected source, flags, target ABI, toolchain and exact artifact. |
 | 10. Kernel | Implement independent typed derivation replay for transformations, including negative premise, quota and unsupported-rule tests. Keep RUP evidence separately scoped. |
-| 11. C validation | Current standalone C checker compares both complete source artifacts. Require independent binary decoding and refinement before binary claims. |
+| 11. C validation | Current standalone C checker compares both complete source artifacts. Wasm validation below is restricted to canonical modules. Machine code remains unchecked. |
 | 12. Parity | Test identical vectors across JS, LLVM, Forge, Java, .NET, WASM, Cranelift, Rust, embedded, GPU and HDL. Record unsupported lanes explicitly. |
 | 13. Storage | Start with allocation-free core permutations. For alloc collections bound history before writes and verify exact destruction on failures. Keep OS services in std and extended tooling out of Mini by default. |
 | 14. Actors | JS and native tests use existing logged scalar turns. Verify sealed write admission, incarnation fencing, idempotency, quota and cancellation before exposing guest recovery. |
@@ -82,8 +82,8 @@ Use [JS #1388](https://github.com/atto-lang/atto-source.js/pull/1388),
 [native #2544](https://github.com/atto-lang/atto-source.llvm/pull/2544) and
 [formal #166](https://github.com/atto-lang/atto-formal-verification/pull/166).
 The formal experiment README pins the inputs. Run both backend tests and the
-differential harness. Local evidence covers C and ESM on the host only.
-No full Atto program, distributed deployment or hardware has been certified.
+differential harness. Local evidence covers C, ESM and canonical Wasm on the host.
+Full Atto execution, distributed deployments and device execution remain uncertified.
 
 ### Typed frontend example
 
@@ -104,6 +104,30 @@ return. The typed extractor refuses self-XOR, effects, other arithmetic and
 computed operands. The ordinary worker still compiles valid irreversible code.
 
 Reproduce with guest.sh at formal revision
-4846522a59b50312a05c6ac0cdf534b32e5ab3af. This checks an independently
-specified RIR and four complete native states for one source example. A general
+2c306d96bf481653a535b531847e82bec2cd8306. This checks an independently
+specified RIR and four complete native and Wasm states for one source example. A general
 Atto-to-RIR proof is still outstanding.
+
+### Canonical Wasm artifact profile
+
+A build-time emitter in the JS repository generates an executable Wasm module
+directly from RIR1. Its only sections are type, function, export and code, in
+that order. Both functions have the sole type (i64 x 4) to (i64 x 4), export
+names forward and inverse in that order, and indices zero and one. There are
+no locals beyond the parameters. All lengths use minimal unsigned LEB128.
+Reject extra bytes, noncanonical encodings, metadata, imports and ambient effects.
+
+For each row push the old destination and old source using local.get in that
+order. For arithmetic apply i64.add, i64.sub or i64.xor and local.set the
+destination. Exchange instead pops to the destination and then the source.
+The row leaves no temporary on the operand stack. Finish with local.get for
+slots zero through three followed by end. The inverse body uses the reverse
+dual sequence. JS callers interpret i64 results as signed BigInt and project
+to unsigned 64-bit words for cross-target comparison.
+
+This target validates executable Wasm bytes against the selected input RIR.
+It does not establish the correctness of the engine, machine code, arbitrary
+Wasm modules, Atto runtime integration, or source extraction in general.
+The separate C and ESM comparison still ends at source bytes. For all targets
+reject partial read errors and malformed, overflowing or signed decimal u64
+vectors at the qualification boundary.
