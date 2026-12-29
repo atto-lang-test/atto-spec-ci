@@ -43,7 +43,7 @@ A key is the exact `[package].name` of the dependency, quoted. A value takes one
 - A file may import a package only if **its own package** lists it in `[dependencies]`. A dependency of a dependency is not visible.
 - A package cannot depend on itself. Files of one package use file imports.
 - The dependency folder must hold `.atto.pkg.toml`, and its `[package].name` must equal the key. A different name is an error, never a rename. App and CLI packages cannot be dependencies.
-- An undeclared package is an error. A compiler MUST NOT look for it in search paths, environment variables, a home folder, a registry or a folder with a similar name.
+- An undeclared package is an error. A compiler MUST NOT look for it in search paths, a home folder, a registry or a folder with a similar name. [`ATTO_PATH`](atto-path-v1.md) can supply a declared package that has no lock entry, never an undeclared one.
 - `core`, `alloc` and `std` are not packages. They need no entry, and an entry cannot replace them.
 
 ## 3. Path dependencies
