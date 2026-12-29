@@ -45,7 +45,7 @@ mod tests {
     use super::*;
     fn binding() -> Binding {
         Binding { tenant: "a".into(), incarnation: 1, revision: 2,
-                  artifact: [3;32], hardware_epoch: 4 }
+                  artifact: [3;32], hardware_epoch: 4, policy_digest: [5;32], signing_key: [6;32] }
     }
     #[test] fn closed_after_revocation() {
         let b = binding();
