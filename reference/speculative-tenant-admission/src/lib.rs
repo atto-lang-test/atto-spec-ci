@@ -108,3 +108,5 @@ mod tests {
 }
 
 pub mod anchor;
+
+pub mod durable_anchor;
