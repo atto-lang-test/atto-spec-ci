@@ -24,8 +24,9 @@ struct Payload {
     native_ffi: Ffi, timers: Timers, cpu_sharing: CpuSharing,
     fallback: Vec<Topology>,
 }
-pub struct ValidatedPolicy { payload: Payload, digest: [u8;32] }
+pub struct ValidatedPolicy { payload: Payload, digest: [u8;32], signing_key: [u8;32] }
 impl ValidatedPolicy {
+    pub fn signing_key(&self) -> [u8;32] { self.signing_key }
     pub fn revision_binding(&self) -> crate::revision::Revision {
         crate::revision::Revision { number: self.payload.revision, digest: self.digest }
     }
@@ -60,7 +61,7 @@ pub(crate) fn validate(auth: AuthenticatedPayload<'_>, tenant: &str,
     let mut hash = Sha256::new();
     hash.update(b"atto.tenant-policy.digest.v1\0");
     hash.update(auth.bytes());
-    Some(ValidatedPolicy { payload: p, digest: hash.finalize().into() })
+    Some(ValidatedPolicy { payload: p, digest: hash.finalize().into(), signing_key: auth.signing_key() })
 }
 
 #[cfg(test)]
