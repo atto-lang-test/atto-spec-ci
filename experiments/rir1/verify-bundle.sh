@@ -14,6 +14,7 @@ export LC_ALL=C
 [ ! -L "$bundle" ] && [ -r "$bundle" ] && [ -x "$bundle" ] || exit 1
 case "$profile" in
   rir1) names='step.c step.inv step.mjs step.wasm' ;;
+  rir1-aarch64|rir1-rv64) names="step.c step.inv step.mjs step.wasm step.${profile#rir1-}" ;;
   rir1-x86) names='step.c step.inv step.mjs step.wasm step.x86' ;;
   rir2) names='step.inv step.mjs' ;;
   *) exit 2 ;;
@@ -32,7 +33,10 @@ if [ "$profile" = rir2 ]; then
 else
   "$tools/check" "$expected" "$bundle/step.inv" "$bundle/step.c" "$bundle/step.mjs"
   "$tools/check-wasm" "$expected" "$bundle/step.wasm"
-  if [ "$profile" = rir1-x86 ]; then
+  if [ "$profile" = rir1-aarch64 ] || [ "$profile" = rir1-rv64 ]; then
+    arch=${profile#rir1-}
+    "$tools/check-risc" "$arch" "$expected" "$bundle/step.$arch" >/dev/null
+  elif [ "$profile" = rir1-x86 ]; then
     "$tools/check-x86" "$expected" "$bundle/step.x86" >/dev/null
   fi
 fi

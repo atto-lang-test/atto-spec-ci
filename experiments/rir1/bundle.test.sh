@@ -6,7 +6,7 @@ d=$(mktemp -d)
 trap 'rm -rf "$d"' EXIT
 b=$d/bundle
 mkdir "$b"
-for name in check check-wasm check-x86 check-rir2; do
+for name in check check-wasm check-x86 check-risc check-rir2; do
   gcc -std=c11 -Wall -Wextra -Werror -O2 "$name.c" -o "$d/$name"
 done
 g++ -std=c++17 -O2 "$llvm/experiments/rir1.cpp" -o "$d/emit"
@@ -23,6 +23,18 @@ JS
 verify() { sh verify-bundle.sh "$1" "$2" "$b" "$d"; }
 reject() { if verify "$@"; then exit 1; else test "$?" = 1; fi; }
 verify rir1 step.rir
+if [ "${3:-}" = --risc ]; then
+  gcc -std=c11 -Wall -Wextra -Werror -O2 assemble-risc.c -lLLVM-19 -o "$d/asm"
+  for arch in aarch64 rv64; do
+    "$d/emit" "--$arch" < step.rir > "$d/target.s"
+    "$d/asm" "$arch" < "$d/target.s" > "$b/step.$arch"
+    verify "rir1-$arch" step.rir
+    printf X >> "$b/step.$arch"
+    reject "rir1-$arch" step.rir
+    rm "$b/step.$arch"
+  done
+  echo '2 rejected RISC bundles'
+fi
 "$d/emit" --x86-64 < step.rir > "$d/step.s"
 as --64 "$d/step.s" -o "$d/step.o"
 objcopy -O binary -j .text "$d/step.o" "$b/step.x86"

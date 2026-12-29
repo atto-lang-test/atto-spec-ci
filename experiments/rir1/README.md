@@ -5,8 +5,8 @@ backend. From this directory, with Node 24, G++17 and GCC C11 plus UBSan, run
 
     node --jitless qualify.mjs /path/to/atto-source.js /path/to/atto-source.llvm
 
-Tested inputs are atto-source.js 5df0a5bb8eeb7cb41770502cd0cfa897695e13be and
-atto-source.llvm 0be65bd92a1c54657662a55460f5bbbb49c9adec. Use trusted build
+Tested inputs are atto-source.js 755aa1e8a5dcba97c89822d10bca23b627389540 and
+atto-source.llvm 0520f88a506f658235c2fc0d8c8f038e243d10eb. Use trusted build
 tools and checkouts. The test runs the build tools themselves. No cross-repo
 credentials are required. Run the checker alone with
 
@@ -112,3 +112,32 @@ step.x86 (raw code bytes). The rir2 profile takes only step.inv and step.mjs.
 Never load unverified surrounding files or replace checked bytes before use.
 Exit zero alone indicates acceptance. This format has no provenance signature
 and no claim about compilation from arbitrary Atto source.
+
+## Cross assembly and typed RIR2 admission
+
+On Linux with GNU binutils and libLLVM-19 containing the AArch64 and RISCV
+integrated assemblers, run from this directory with the pinned checkouts.
+
+    node risc.test.mjs /path/to/atto-source.llvm
+    sh bundle.test.sh /path/to/atto-source.js /path/to/atto-source.llvm --risc
+    sh guest.sh /path/to/atto-source.js /path/to/atto-source.llvm
+
+The host adapter assembles trusted generated source, rejects text relocation
+sections and extracts raw .text. Each target accepted the 1, 4, 48 and 256
+row cases and rejected 143 invalid cases. No target emulator or device was
+used. The independent C checker needs no LLVM installation.
+
+    cc -std=c11 -O2 check-risc.c -o check-risc
+    ./check-risc aarch64 expected.rir step.aarch64
+    ./check-risc rv64 expected.rir step.rv64
+
+Exit zero prints the inverse entry offset. Keep check-risc alongside the
+other trusted tools for the optional rir1-aarch64 and rir1-rv64 offline
+profiles. Each takes all ordinary rir1 files plus exactly step.aarch64 or
+step.rv64 respectively. Supply only immutable regular files. These checks
+exclude ELF metadata, the caller, linking, engine behavior and execution.
+
+The guest script also compares the five-slot typed XOR fixture against
+an independent RIR2 byte sequence before checking both the inverse and ESM.
+Only 64-bit signed integer XOR is extracted. No proof of general Atto
+lowering is implied by this example.
