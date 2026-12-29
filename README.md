@@ -18,6 +18,7 @@ The adopted platform names are **Atto Theater** (OTP-style application platform)
 - [Event-sourced actors v1 — append-only domain events, deterministic replay, commit/ACK semantics and conformance targets](architecture/event-sourced-actors-v1.md): **draft proposal**; explicitly distinct from durable snapshots/changefeeds and not a claim of implementation or backend support.
 
 - [First-class actor hot upgrades and deployment API v1](architecture/actor-deployment-api-v1.md): draft management interface, per-actor provenance, transactional upgrades, canary and rollback semantics; bounded operation model, no guest certification.
+- [Distributed architecture declarations and Architecture IR](architecture/distributed-architecture-declarations-v1.md): `define architecture` / `define arch`, `define deployment`, `define topic`, plus folded `atto-arch` candidates ([IR v1](architecture/architecture-ir-v1.md), [identity envelope v1](architecture/architecture-envelope-v1.md), [graph projection reconciliation](architecture/architecture-ir-reconciliation-v1.md), [unified envelope v2 candidate](architecture/architecture-envelope-v2-candidate.md)) and host reference models (`reference/architecture-ir/`, `reference/atto-arch/`); proposal and host reference only, no compiler extraction certification.
 
 ## AttoLang 1.0 release acceptance
 
@@ -41,8 +42,7 @@ Define normative syntax and semantics; document actor isolation, effects, owners
 ## Language contracts
 
 - [Stateful actors and elastic process memory v1](architecture/stateful-large-heaps-v1.md): owner-directed TARGET; preserves 4 GiB private actor heaps, enables large capability-checked external regions and 108 GiB aggregate guest-memory qualification; NOT_EXECUTED.
-- [Actor language host and language-neutral API/ABI v1](language/actor-language-host-abi-v1.md): candidate contract for embedded language-host runtimes (Truffle `Context`, CLR, Wasm instance, JS realm) inside the chapter-27 actor heap — charge, turn scope, fail-closed confinement, no authority, upgrade semantics — plus the per-frontend guest-language matrix and the rules a foreign-language actor must meet to compile against the Atto API/ABI; no backend certification.
-- [Actor language host and language-neutral API/ABI v1](language/actor-language-host-abi-v1.md): candidate contract for embedded language-host runtimes (Truffle `Context`, CLR, Wasm instance, JS realm) inside the chapter-27 actor heap — charge, turn scope, fail-closed confinement, no authority, upgrade semantics — plus the per-frontend guest-language matrix and the rules a foreign-language actor must meet to compile against the Atto API/ABI; no backend certification.
+- [Actor language host and language-neutral API/ABI v1](language/actor-language-host-abi-v1.md) and [Actor extension negotiation and checkpoint interchange v1](language/actor-extension-negotiation-v1.md): candidate contracts for embedded language-host runtimes, synchronous 10-bit extension negotiation (`polyglot`, `proxy`, `hotload`, `durable`), upgrade admission, and foreign-language actors across [atto-actor-abi.c](https://github.com/atto-lang/atto-actor-abi.c), [atto-polyglot-actors](https://github.com/atto-lang/atto-polyglot-actors), and [atto-proxy-workers](https://github.com/atto-lang/atto-proxy-workers); no backend certification.
 
 - [Unified annotations and attributes v1](language/unified-annotations-attributes-v1.md): owner-approved design direction; shared `@`, `#[...]`, `#![...]` semantics, typed retention, conditional compilation, build-only macros, proof and actor policy; [55 target scenarios](conformance/unified-annotations-attributes-v1.json), NOT_EXECUTED.
 
@@ -66,7 +66,7 @@ Define normative syntax and semantics; document actor isolation, effects, owners
 
 - [Runtime control loop v1](language/runtime-control-loop-v1.md): **TARGET** (owner decisions D1–D7 accepted 2026-11-29) consolidated `run()`/`tick()` loop contract: phases, event routing (actor-to-supervisor traffic is CONTROL/DATA/WAKE, not NIO), per-domain keeper PARK with carrier-integrated timers and readiness, wake-ticket sources, single-threaded mode, and serial versus ordinary actor scheduling. The resolved conflicts are in [control-loop owner decisions v1](proposals/control-loop-owner-decisions-v1.md). No backend parity claimed.
 
-- [Actor incarnation retirement v1](proposals/actor-incarnation-retirement-v1.md): proposed draft for reclaiming dead actors without tracing. A runtime reaper in the scheduler's CONTROL/RECLAMATION phases handles clean and unclean terminations through one path; supervisors only set policy; a per-incarnation resource ledger lives outside the actor heap; quiescence counters wake reclamation when they reach zero; logical and physical retirement are separate. A [bounded host model](research/actor-retirement-model-v1.mjs) catches all 8 mutants and generates a [14-trace vector shared by every backend](conformance/actor-incarnation-retirement-v1.json); no backend has executed it.
+- [Actor incarnation retirement v1](proposals/actor-incarnation-retirement-v1.md): proposed draft for reclaiming dead actors without tracing. A runtime reaper in the scheduler's CONTROL/RECLAMATION phases handles clean and unclean terminations through one path; supervisors only set policy; a per-incarnation resource ledger lives outside the actor heap; quiescence counters wake reclamation when they reach zero; supervisors are notified after cleanup or at its deadline (owner decisions of 2026-12-25). A [bounded host model](research/actor-retirement-model-v1.mjs) catches all 9 mutants and generates a [17-trace vector shared by every backend](conformance/actor-incarnation-retirement-v1.json); no backend has executed it.
 
 - [Authenticated incremental build cache](proposals/incremental-compilation-unit-boundaries-v1.md): proposed unit identity and provenance, never an authorization to reuse an untrusted artifact.
 
@@ -83,6 +83,8 @@ Define normative syntax and semantics; document actor isolation, effects, owners
 - [Hosted asynchronous HTTP and filesystem](language/hosted-async-http-fs-v1.md): target APIs with typed errors, scoped host capabilities, lifetime and backpressure; host-only evidence is not linked guest support.
 
 - [Deep-learning computation proposal](language/deep-learning-computation-v1.md): exploratory model declarations and shape-aware tensor/autodiff contracts, not global grammar ratification or backend support.
+
+- [Implicit-parallel AOT admission and progress model v1](proposals/implicit-parallel-aot-safety-v1.md): host-only admission checker, static manifest and bounded progress explorer for the [Bend-inspired implicit-parallel RFC](research/bend-inspired-implicit-parallel-v1.md); 23 mutation controls and deterministic worker-count checks, with all compiler, scheduler and device execution **NOT_EXECUTED**.
 
 - [Fatal-fault containment evidence](spec/28-fatal-fault-containment-evidence.md): independently scoped claims, physical retirement and safe isolated verification; no backend certification.
 
@@ -385,6 +387,6 @@ Actual compiler, actor isolation, AOT and multi-backend parity claims require se
 - [Formal refinement obligations](formal/specification-refinement-obligations-v1.md): parse, type/ownership, actor, formatter and compilation proof targets.
 - [Host-only registry tests](tests/specification-framework-v1.test.mjs): checks traceability and negative vectors; does not execute compilers or formatters.
 
-`atto-format`, the AttoLang formatter, is an independent consumer of this specification and must separately report parser/semantic round-trip evidence. Runtime/guest results belong in `atto-platform-conformance`, with exact SHA provenance. Do not infer parity from file presence or source-only CI.
+`atto-format` (current AttoLang formatter) and its pre-migration predecessor (not the recommended tool for new AttoLang projects) are independent consumers of this specification and must separately report parser/semantic round-trip evidence. Runtime/guest results belong in `atto-platform-conformance`, with exact SHA provenance. Do not infer parity from file presence or source-only CI.
 
 - [Reference capabilities v1](language/reference-capabilities-v1.md) and [target conformance registry](conformance/reference-capabilities-v1.json): proposed Pony-inspired `iso`/`val`/`ref`/`box`/`trn`/`tag` authority algebra, Atto scoped read/write leases, closure/graph safety, distributed-domain separation, formal invariants and exact-head execution gates. **PROPOSAL / NOT_EXECUTED**; no parser syntax, runtime ABI or backend parity is claimed.
