@@ -220,3 +220,20 @@ fn binding_snapshot_rejects_revocation_and_stale_revision(){
     a.revoke_material(&next.signing_key).unwrap();
     assert_eq!(a.check_binding(&next),Err(AnchorError::Rejected));
 }
+
+impl DurableAnchor {
+    /// A local registry row cannot revoke another scope's key. Idempotent
+    /// across a crash between the authority commit and the registry commit.
+    pub(crate) fn retire_scoped(&self, tenant: &str, issuer: &str, key: &[u8;32])
+        -> Result<(), AnchorError> {
+        let mut db = self.0.lock().map_err(|_| AnchorError::Unavailable)?;
+        let tx = db.transaction_with_behavior(TransactionBehavior::Immediate).map_err(unavailable)?;
+        let matches: bool = tx.query_row(
+            "SELECT EXISTS(SELECT 1 FROM enrollment WHERE public_key=?1 AND tenant=?2 AND issuer=?3)",
+            params![&key[..],tenant,issuer], |r| r.get(0)).map_err(unavailable)?;
+        if !matches { return Err(AnchorError::Rejected); }
+        tx.execute("INSERT INTO revoked_material VALUES (?1) ON CONFLICT(public_key) DO NOTHING",
+            params![&key[..]]).map_err(unavailable)?;
+        tx.commit().map_err(unavailable)
+    }
+}

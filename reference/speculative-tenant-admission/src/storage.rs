@@ -9,10 +9,17 @@ pub(crate) fn initialize(db: &Connection) -> Result<()> {
 
 /// Caller must authenticate administrative authority and validate the new key.
 /// Scope is inherited from the old key, not supplied by the caller.
-pub(crate) fn rotate(db: &mut Connection, old: &str, new: &str,
+pub(crate) fn rotate(db: &mut Connection, anchor: &crate::durable_anchor::DurableAnchor, old: &str, new: &str,
     key: &ed25519_dalek::VerifyingKey, now: i64) -> Result<()> {
     if key.is_weak() { return Err(rusqlite::Error::InvalidQuery); }
     let tx = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
+    let (tenant,issuer,bytes): (String,String,Vec<u8>) = tx.query_row(
+        "SELECT tenant_id,issuer,public_key FROM active_trusted_key WHERE key_id=?1",
+        params![old], |r| Ok((r.get(0)?,r.get(1)?,r.get(2)?)))?;
+    let previous: [u8;32] = bytes.try_into().map_err(|_| rusqlite::Error::InvalidQuery)?;
+    if !anchor.authorized(&tenant,&issuer,key.as_bytes()).unwrap_or(false) {
+        return Err(rusqlite::Error::InvalidQuery);
+    }
     let inserted = tx.execute(
         "INSERT INTO trusted_key(key_id,issuer,tenant_id,public_key)
          SELECT ?1,issuer,tenant_id,?2 FROM active_trusted_key
@@ -20,6 +27,9 @@ pub(crate) fn rotate(db: &mut Connection, old: &str, new: &str,
         params![new, &key.as_bytes()[..], old])?;
     if inserted != 1 { return Err(rusqlite::Error::QueryReturnedNoRows); }
     tx.execute("INSERT INTO revoked_key(key_id,revoked_at) VALUES (?1,?2)", params![old,now])?;
+    // The anchor commits first. If the local commit fails, retry the same
+    // rotation. The old material stays denied even on a restored policy DB.
+    anchor.retire_scoped(&tenant,&issuer,&previous).map_err(|_| rusqlite::Error::InvalidQuery)?;
     tx.commit()
 }
 
@@ -33,15 +43,21 @@ mod tests {
         let a = SigningKey::from_bytes(&[7;32]).verifying_key();
         let b = SigningKey::from_bytes(&[8;32]).verifying_key();
         db.execute("INSERT INTO trusted_key VALUES ('a','issuer','tenant',?1)",params![&a.as_bytes()[..]]).unwrap();
-        assert!(rotate(&mut db,"a","b",&b,-1).is_err());
+        let anchor = crate::durable_anchor::DurableAnchor::open(std::path::Path::new(":memory:")).unwrap();
+        anchor.enroll_key("tenant","issuer",&a).unwrap();
+        assert!(rotate(&mut db,&anchor,"a","b",&b,1).is_err());
+        anchor.enroll_key("tenant","issuer",&b).unwrap();
+        assert!(rotate(&mut db,&anchor,"a","b",&b,-1).is_err());
         let count: i64 = db.query_row("SELECT count(*) FROM trusted_key",[],|r|r.get(0)).unwrap();
         assert_eq!(count,1);
-        rotate(&mut db,"a","b",&b,1).unwrap();
+        assert!(!anchor.is_revoked(a.as_bytes()).unwrap());
+        rotate(&mut db,&anchor,"a","b",&b,1).unwrap();
+        assert!(anchor.is_revoked(a.as_bytes()).unwrap());
         let active: (String,String,String) = db.query_row(
             "SELECT key_id,issuer,tenant_id FROM active_trusted_key",[],
             |r|Ok((r.get(0)?,r.get(1)?,r.get(2)?))).unwrap();
         assert_eq!(active,("b".into(),"issuer".into(),"tenant".into()));
-        assert!(rotate(&mut db,"a","c",&a,2).is_err());
+        assert!(rotate(&mut db,&anchor,"a","c",&a,2).is_err());
         assert!(db.execute("DELETE FROM revoked_key",[]).is_err());
         assert!(db.execute("UPDATE trusted_key SET tenant_id='other'",[]).is_err());
     }
@@ -102,7 +118,9 @@ mod persistent_verification_tests {
         assert!(verify_policy(&db,&anchor,"a","other","runtime",payload,&sig,now,&known).is_none());
         anchor.revoke_material(a.verifying_key().as_bytes()).unwrap();
         assert!(verify_policy(&db,&anchor,"a","tenant","runtime",payload,&sig,now,&known).is_none());
-        rotate(&mut db,"a","b",&b.verifying_key(),1).unwrap();
+        assert!(rotate(&mut db,&anchor,"a","b",&b.verifying_key(),1).is_err());
+        anchor.enroll_key("tenant","issuer",&b.verifying_key()).unwrap();
+        rotate(&mut db,&anchor,"a","b",&b.verifying_key(),1).unwrap();
         assert!(verify_policy(&db,&anchor,"a","tenant","runtime",payload,&sig,now,&known).is_none());
         assert!(verify_policy(&db,&anchor,"b","tenant","runtime",payload,&sig,now,&known).is_none());
         assert!(verify_policy(&db,&anchor,"b","tenant","runtime",payload,&b.sign(&msg).to_bytes(),now,&known).is_some());
@@ -118,9 +136,12 @@ mod key_alias_tests {
         let old=ed25519_dalek::SigningKey::from_bytes(&[11;32]).verifying_key();
         let new=ed25519_dalek::SigningKey::from_bytes(&[12;32]).verifying_key();
         db.execute("INSERT INTO trusted_key VALUES ('old','issuer','tenant',?1)",params![&old.as_bytes()[..]]).unwrap();
-        rotate(&mut db,"old","new",&new,1).unwrap();
+        let anchor = crate::durable_anchor::DurableAnchor::open(std::path::Path::new(":memory:")).unwrap();
+        anchor.enroll_key("tenant","issuer",&old).unwrap();
+        anchor.enroll_key("tenant","issuer",&new).unwrap();
+        rotate(&mut db,&anchor,"old","new",&new,1).unwrap();
         assert!(db.execute("INSERT INTO trusted_key VALUES ('alias','issuer','tenant',?1)",params![&old.as_bytes()[..]]).is_err());
-        assert!(rotate(&mut db,"new","alias",&old,2).is_err());
+        assert!(rotate(&mut db,&anchor,"new","alias",&old,2).is_err());
         assert_eq!(db.query_row("SELECT count(*) FROM active_trusted_key",[],|r|r.get::<_,i64>(0)).unwrap(),1);
     }
 }
