@@ -5,8 +5,9 @@ use ed25519_dalek::{Signature, VerifyingKey};
 const DOMAIN: &[u8] = b"atto.tenant-policy.v1\0";
 const MAX_PAYLOAD: usize = 65536;
 
-pub struct AuthenticatedPayload<'a> { bytes: &'a [u8] }
+pub struct AuthenticatedPayload<'a> { bytes: &'a [u8], signing_key: [u8;32] }
 impl<'a> AuthenticatedPayload<'a> {
+    pub fn signing_key(&self) -> [u8;32] { self.signing_key }
     pub fn bytes(&self) -> &'a [u8] { self.bytes }
 }
 
@@ -19,7 +20,7 @@ pub(crate) fn authenticate<'a>(key: &VerifyingKey, payload: &'a [u8],
     message.extend_from_slice(DOMAIN);
     message.extend_from_slice(payload);
     key.verify_strict(&message, &Signature::from_bytes(signature)).ok()?;
-    Some(AuthenticatedPayload { bytes: payload })
+    Some(AuthenticatedPayload { bytes: payload, signing_key: *key.as_bytes() })
 }
 
 #[cfg(test)]
