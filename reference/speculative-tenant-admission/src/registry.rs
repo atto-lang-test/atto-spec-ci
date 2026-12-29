@@ -29,3 +29,33 @@ impl Registry {
         validate(auth, tenant, &entry.issuer, audience, now, known)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use ed25519_dalek::{Signer, SigningKey};
+    const PAYLOAD: &[u8] = br#"{"version":1,"tenant_id":"a","trust_domain":"a","revision":2,"issuer":"authority","audience":"runtime","not_before":"2026-01-01T00:00:00Z","expires_at":"2027-01-01T00:00:00Z","isolation":"shared_process","required_guarantees":["bounds"],"native_ffi":"denied","timers":"restricted","cpu_sharing":"same_trust_domain","fallback":["separate_process"]}"#;
+    fn verify(reg: &Registry, id: &str, tenant: &str, key: &SigningKey) -> bool {
+        let mut msg = b"atto.tenant-policy.v1\0".to_vec();
+        msg.extend_from_slice(PAYLOAD);
+        reg.verify(id, tenant, "runtime", PAYLOAD, &key.sign(&msg).to_bytes(),
+            Some(time::OffsetDateTime::from_unix_timestamp(1780000000).unwrap()),
+            &BTreeSet::from(["bounds".to_string()])).is_some()
+    }
+    #[test] fn scope_and_revocation() {
+        let key = SigningKey::from_bytes(&[7;32]);
+        let other = SigningKey::from_bytes(&[8;32]);
+        let mut reg = Registry::new();
+        assert!(reg.register("k1".into(),key.verifying_key(),"authority".into(),"a".into()));
+        assert!(verify(&reg,"k1","a",&key));
+        assert!(!verify(&reg,"k1","b",&key));
+        assert!(!verify(&reg,"missing","a",&key));
+        assert!(!verify(&reg,"k1","a",&other));
+        assert!(!reg.register("k1".into(),other.verifying_key(),"authority".into(),"a".into()));
+        assert!(reg.revoke("k1"));
+        assert!(!verify(&reg,"k1","a",&key));
+        assert!(!reg.register("k1".into(),key.verifying_key(),"authority".into(),"a".into()));
+        assert!(reg.register("k2".into(),other.verifying_key(),"authority".into(),"a".into()));
+        assert!(verify(&reg,"k2","a",&other));
+    }
+}
