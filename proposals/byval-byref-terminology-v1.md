@@ -213,3 +213,51 @@ exercised the opt-in compiler path at commit
 rejections and equivalent IR for unused rebinding and explicit read
 borrowing. This evidence is limited to the field-read profile on Linux
 x86-64. General ownership checks and cross-backend parity remain open.
+
+## Parameter combinations and private writes
+
+The ABI request, access authority and binding reassignment are independent.
+For a reference-free Point with x = 4 and a distinct replacement with x = 17,
+the following are the v1 expectations.
+
+| Formal | Field write | Local replacement | Required direct ABI |
+|---|---|---|---|
+| `Point p` | rejected | rejected | no |
+| `rebind Point p` | rejected | allowed | no |
+| `mut Point p` | through the caller's mutable loan | rejected | no |
+| `rebind mut Point p` | through the current mutable loan | allowed with compatible authority | no |
+| `byval Point p` | rejected | rejected | yes |
+| `rebind byval Point p` | rejected | allowed with a compatible live loan | yes |
+| `mut byval Point p` | invalid v1 formal | invalid | invalid |
+| `rebind mut byval Point p` | invalid v1 formal | invalid | invalid |
+
+A conforming implementation rejects both orders of the conflicting
+modifiers in v1. An automatic choice of direct placement must preserve
+observable writes, identity and loan lifetimes. A fixed read loan may be
+forwarded but never returned as an escaping reference to local storage.
+
+```atto
+fnc choose_x(u64 flag, rebind byval Point p, byval Point next): u64 {
+    if flag eq 1 do
+        set p <- next;
+    fi
+    return p.x;
+}
+```
+
+The result is 17 for flag 1 and 4 for flag 4294967297. Neither Point
+changes. The latter guard catches accidental truncation to 32 bits.
+
+### Proposed extension for a future profile
+
+Reserve a decision on `mut byval T p` and `rebind mut byval T p` for
+a separately versioned extension. Under this proposal only a caller's
+explicit independent copy can initialize a private writable root. The
+callee may write its own fields, never write back to the argument, and
+never return an address into the private root. Reassignment would require
+another independent value, with the same lifetime checks. A read borrow,
+a mutable loan, or a shallow copy with shared writable backing cannot
+supply that authority. Exclude handles, references, identity and cleanup
+obligations. A future implementation must demonstrate that changing the
+private x from 4 to 5 leaves the original at 4, including on exceptional
+exit. Until then use the explicit local copy and mutable call shown above.
