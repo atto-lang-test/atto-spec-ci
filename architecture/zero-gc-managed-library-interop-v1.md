@@ -34,3 +34,19 @@ Analyze JVM bytecode/.NET IL allocation sites, escape paths, dispatch, exception
 - Differentially test eligible libraries against original behavior; measure throughput, latency, RSS and IPC overhead.
 
 Open research: supported runtime hooks, eligible library subset, region ABI, transformation soundness and qualification tooling. Human approval and cross-backend conformance required before promotion.
+
+## Dedicated research workstream: transparent allocator redirection
+
+Goal: reuse unchanged library source where possible, sharing AOT code while selecting an actor-owned allocation domain per logical invocation. This is a research proposal, not a capability of stock JVM or CLR.
+
+1. Explicit allocator injection: evaluate Netty ByteBufAllocator, Java FFM arenas, .NET MemoryPool<T>, ArrayPool<T>, and unmanaged MemoryManager<T> adapters. Pooling or off-heap buffers alone do not eliminate managed wrapper allocations; qualify all transitive paths.
+2. Allocation API adaptation: replace eligible factories and collection backing stores with actor-owned allocators; audit hidden allocation paths.
+3. AOT allocation lowering: analyze JVM new/newarray/anewarray/multianewarray and IL newobj/newarr/box (not all newobj operations allocate on the heap), plus reflection, runtime helpers and native calls. Transform object layouts, references, dispatch, identity, synchronization and exception semantics as required. Never substitute an arbitrary native pointer for a managed reference.
+4. Runtime allocator research: investigate modified JVM/CLR allocation paths and actor-local allocation domains, including fast paths, thread-local allocation buffers, runtime roots, barriers, metadata and runtime-generated objects. Stock runtimes do not expose a general per-actor managed heap replacement API. Evaluate maintenance and compatibility costs before selecting a fork.
+5. Ownership-aware AOT compatibility layer: lower a qualified closed-world subset of managed libraries into Atto-compatible representation and ownership MIR. Reject unresolved dynamic allocation paths; no interpreter or silent GC fallback.
+
+### Logical allocation context
+Proposed internal ABI fields: tenant/domain ID, actor ID, incarnation, arena/region handle, allocation budget and lifetime authority. The context follows logical invocations across suspension, resumption, worker migration, nested calls and callbacks; thread-local caching is only an optimization with verified installation/restoration. Concurrent invocations must not race allocator metadata. Allocation failure is explicit and cannot silently spill into the managed heap. Stale or foreign context must fail closed. Shared code and immutable metadata may have separately qualified lifetimes; mutable library globals must be isolated, explicitly owned, or rejected.
+
+### Reclamation and evidence
+A confined cyclic graph can be bulk-reclaimed without tracing its internal edges after external references, callbacks, pins and native resources are settled and physical quiescence is established. Long-lived actors require bounded subregions or individual reclamation. Test nested calls, worker migration, exceptions, cancellation, reentrancy, allocation exhaustion, cross-actor references, stale incarnations and runtime bootstrap. Instrument allocation sites and prove no hidden managed dependency, not merely no observed collection. Compare unchanged library behavior against transformed AOT behavior. Keep allocator injection, transformation and runtime-fork feasibility as separate qualification tracks.
