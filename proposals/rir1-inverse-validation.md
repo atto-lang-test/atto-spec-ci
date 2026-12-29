@@ -55,7 +55,7 @@ host toolchain. Never infer native executable equivalence from a source check.
 | 8. Inverses | Reverse and dualize the rows. Require typed callable reference and ordinary call tests for any eventual inverse intrinsic. |
 | 9. Certificates | INV1 covers inverse rows only. Bind future build receipts to the selected source, flags, target ABI, toolchain and exact artifact. |
 | 10. Kernel | Implement independent typed derivation replay for transformations, including negative premise, quota and unsupported-rule tests. Keep RUP evidence separately scoped. |
-| 11. C validation | Current standalone C checker compares both complete source artifacts. Wasm validation below is restricted to canonical modules. Machine code remains unchecked. |
+| 11. C validation | Current standalone C checker compares both complete source artifacts. Wasm validation below is restricted to canonical modules. Native checks cover only the RIR1 SysV code section below. |
 | 12. Parity | Test identical vectors across JS, LLVM, Forge, Java, .NET, WASM, Cranelift, Rust, embedded, GPU and HDL. Record unsupported lanes explicitly. |
 | 13. Storage | Start with allocation-free core permutations. For alloc collections bound history before writes and verify exact destruction on failures. Keep OS services in std and extended tooling out of Mini by default. |
 | 14. Actors | JS and native tests use existing logged scalar turns. Verify sealed write admission, incarnation fencing, idempotency, quota and cancellation before exposing guest recovery. |
@@ -104,7 +104,7 @@ return. The typed extractor refuses self-XOR, effects, other arithmetic and
 computed operands. The ordinary worker still compiles valid irreversible code.
 
 Reproduce with guest.sh at formal revision
-2c306d96bf481653a535b531847e82bec2cd8306. This checks an independently
+dcae77a70e9a2a18d8b24e330b8d928a101830d5. This checks an independently
 specified RIR and four complete native and Wasm states for one source example. A general
 Atto-to-RIR proof is still outstanding.
 
@@ -131,3 +131,40 @@ Wasm modules, Atto runtime integration, or source extraction in general.
 The separate C and ESM comparison still ends at source bytes. For all targets
 reject partial read errors and malformed, overflowing or signed decimal u64
 vectors at the qualification boundary.
+
+### RIR2 bounded modular profile
+
+This is a distinct draft profile. Preserve RIR1 byte-for-byte. The RIR2
+header is ASCII RIR2 WW NN followed by LF, with one space between fields.
+WW is 08, 16, 32 or 64. NN is 02 through 16. One through 256 rows follow.
+Each row consists of the RIR1 opcode, two decimal digits for the destination,
+two for the source, then LF. Indices are distinct and below NN. No other
+bytes are allowed. Every operation uses the same unsigned modular width.
+The certificate changes RIR2 to INV2, preserves both fields and emits the
+reverse dual rows. Exact canonical ESM is independently checked as well.
+
+The experimental typed lowerer accepts only trusted compiler records for
+initialized owned slots of one explicit modular type. Physical IDs must be
+a permutation of the slot indices. Names are unique. Require mutable
+destinations and two mutable slots for exchange. Copy primitive values
+to fresh private storage. This is a local disjointness check. It does not
+prove arbitrary pointers, nested borrows or lifetimes across suspension.
+No guest syntax change follows from the names used in the host records.
+
+### RIR1 native and replay extensions
+
+On Linux x86-64 SysV, forward and inverse take a private four-word buffer
+in RDI. Only RAX, RCX, flags and designated slots may change within a row.
+Use the shortest displacement, no padding and a single near return per body.
+The validator derives the inverse offset from the forward byte length. Verify
+the raw text and the final linked code section separately. The rest of the
+executable remains outside the proof. Offline artifacts use the externally
+selected profile and independently supplied IR documented in the formal
+experiment. A matching source identity and build provenance still need
+separate verification.
+
+Host scalar replay uses a fresh branch at a selected accepted version.
+Reapply each successful command with its original ID, expected version and
+arguments, checking every receipt. Preserve prior deduplication, undo/redo
+and quota behavior. Never publish a branch as the live actor. Reject invalid
+versions. This does not model external observations or remote rollback.
