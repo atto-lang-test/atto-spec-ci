@@ -25,10 +25,15 @@ A key is the exact `[package].name` of the dependency, quoted. A value takes one
 | `{ path = "../baz", version = "1.0.0" }` | The same, and its version must be `1.0.0` |
 | `"1.4.2"` | Exactly this version, found through [`.atto.lock`](#4-attolock) |
 | `{ version = "1.4.2" }` | The same as `"1.4.2"` |
+| `{ version = "1.4.2", source = "npm" }` | The same, from another [source](package-sources-and-authority-v1.md#2-naming-a-source-in-the-manifest) |
+| `{ version = "1.4.2", source = "npm", npm = "@foobar/http.client" }` | The same, when the npm name is not the usual one |
 
 - A version is `MAJOR.MINOR.PATCH`, in decimal without leading zeros. It is exact. Ranges such as `^1.4` are an error in v1.
 - Any other key or value type is an error. So is a duplicate key.
 - A package name is `@org.project.package`: always three components, separated by dots. Each component matches `[a-z0-9][a-z0-9_-]{0,63}`, so hyphens are allowed. Upper case is an error, so names cannot differ only by case. Names with one or two components are errors.
+- **No component of a Zed name contains a dot.** That holds for organizations, projects and packages, so `@org.project.package` always splits in one way.
+- Another package manager may allow dots in its names. A component with a dot is then written in single quotes and still counts as one: `@org.'project.1'.foo` is organization `org`, project `project.1`, package `foo`. This is legal only in a dependency whose `source` is not `zed`. Inside the quotes are two or more parts joined by single dots, at most 128 characters in all, and each part matches the pattern above. Quotes around a component without a dot are an error, so every name has one spelling.
+- A source or manifest that holds such a name puts it in a double-quoted string: `from pkg:corp "@org.'project.1'.foo"`. Folder names and web addresses leave the quotes out, because a slash already separates the components there.
 - The components are joined by dots because a slash always starts a [subpath](#6-from-package-to-file). `@org/project/package` is an error, not another spelling.
 - npm allows one slash in a name, so the same package is published there as `@org/project.package`. A package manager may accept that spelling on its command line. Manifests, locks and sources use only the dotted name.
 - There are no import aliases in the table. Use `as` in the import.
@@ -120,7 +125,7 @@ A lock proves that the files are the ones that were locked. It does not prove wh
 
 An import such as `import http as web from pkg '@acme.bar.baz';` is resolved in this order:
 
-1. Find `@acme.bar.baz` among the dependencies of the importing file's package.
+1. Find `@acme.bar.baz` among the dependencies of the importing file's package. The import must name the same source as the manifest; `pkg` means `pkg:zed`.
 2. Match `http` against the package's `[namespaces]`, or read `[exports]` for a subpath import. `default` follows the [default namespace rules](default-namespace-and-reexports-v1.md#3-declaring-the-default-namespace).
 3. Open that entry file under the dependency's **own** package root. Its relative and `+` imports, and its `[dependencies]`, are those of its own package.
 
@@ -137,10 +142,10 @@ An error names the package that asked, the package it asked for and the manifest
 | Code | When |
 | --- | --- |
 | `E_PACKAGE_MANIFEST` | Bad table, value, name, version or path |
-| `E_PACKAGE_UNDECLARED` | Import of a package that is not in `[dependencies]` |
+| `E_PACKAGE_UNDECLARED` | Import of a package that is not in `[dependencies]`, or from another source than the one declared |
 | `E_PACKAGE_MISSING` | No library manifest in the dependency's folder |
 | `E_PACKAGE_IDENTITY` | Name or version differs from the one declared |
-| `E_PACKAGE_CONFLICT` | Two folders for one name |
+| `E_PACKAGE_CONFLICT` | Two folders or two sources for one name |
 | `E_PACKAGE_CYCLE` | Packages depend on each other |
 | `E_PACKAGE_LOCK` | Lock missing, not canonical, out of date, different from the `.zpkg.lock` it names, not vendored, or without the version asked for |
 | `E_PACKAGE_DIGEST` | Files differ from `tree_sha256` |
@@ -149,7 +154,7 @@ An error names the package that asked, the package it asked for and the manifest
 ## 8. Not in v1
 
 - Version ranges and choosing versions. A later resolver may write the lock; it does not change how a compiler reads it.
-- Fetching, registries, signatures and [URL dependencies](static-imports-v2.md#4-url-dependencies).
+- Fetching, registries and signatures. [Package sources and authority v1](package-sources-and-authority-v1.md) says what zed-pkg must do there.
 - Optional, development-only and per-target dependencies.
 
 The `[namespace_dependencies]` table of the older `schema_version = "2"` profile is a separate legacy format and keeps its own rules.
