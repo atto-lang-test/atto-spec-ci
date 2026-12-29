@@ -62,3 +62,36 @@ mod tests {
         assert_eq!(a.read("t").unwrap(),Some(next));
     }
 }
+
+#[cfg(test)]
+mod persistence_tests {
+    use super::*;
+    #[test] fn restart_and_independent_connections() {
+        let dir=tempfile::tempdir().unwrap();
+        let path=dir.path().join("anchor.sqlite");
+        let old=Revision{number:1,digest:[1;32]};
+        let left=Revision{number:2,digest:[2;32]};
+        let right=Revision{number:2,digest:[3;32]};
+        {
+            let a=DurableAnchor::open(&path).unwrap();
+            a.enroll("tenant",old).unwrap();
+        }
+        let a=DurableAnchor::open(&path).unwrap();
+        let b=DurableAnchor::open(&path).unwrap();
+        assert_eq!(a.read("tenant").unwrap(),Some(old));
+        let barrier=std::sync::Barrier::new(2);
+        std::thread::scope(|s| {
+            let x=s.spawn(||{barrier.wait();a.advance("tenant",old,left)});
+            let y=s.spawn(||{barrier.wait();b.advance("tenant",old,right)});
+            let results=[x.join().unwrap(),y.join().unwrap()];
+            assert_eq!(results.iter().filter(|r|r.is_ok()).count(),1);
+            assert_eq!(results.iter().filter(|r|**r==Err(AnchorError::Conflict)).count(),1);
+        });
+        let winner=a.read("tenant").unwrap().unwrap();
+        assert!(winner==left || winner==right);
+        drop(a);drop(b);
+        let reopened=DurableAnchor::open(&path).unwrap();
+        assert_eq!(reopened.read("tenant").unwrap(),Some(winner));
+        assert_eq!(reopened.advance("tenant",winner,old),Err(AnchorError::Rejected));
+    }
+}
