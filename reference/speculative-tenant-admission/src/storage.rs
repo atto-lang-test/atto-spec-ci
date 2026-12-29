@@ -50,7 +50,7 @@ mod tests {
  
 /// A successful result is only a validated policy, not an admission lease.
 /// The database must independently be qualified against rollback.
-pub(crate) fn verify_policy(db: &Connection, id: &str, tenant: &str,
+pub(crate) fn verify_policy(db: &Connection, anchor: &crate::durable_anchor::DurableAnchor, id: &str, tenant: &str,
     audience: &str, payload: &[u8], signature: &[u8;64],
     now: Option<time::OffsetDateTime>, known: &std::collections::BTreeSet<String>)
     -> Option<crate::policy::ValidatedPolicy> {
@@ -58,6 +58,7 @@ pub(crate) fn verify_policy(db: &Connection, id: &str, tenant: &str,
         "SELECT issuer,public_key FROM active_trusted_key WHERE key_id=?1 AND tenant_id=?2",
         params![id,tenant], |r| Ok((r.get(0)?,r.get(1)?))).ok()?;
     let bytes: [u8;32] = bytes.try_into().ok()?;
+    if anchor.is_revoked(&bytes).ok()? { return None; }
     let key = ed25519_dalek::VerifyingKey::from_bytes(&bytes).ok()?;
     if key.is_weak() { return None; }
     let authenticated = crate::auth::authenticate(&key,payload,signature)?;
@@ -79,14 +80,17 @@ mod persistent_verification_tests {
         let mut msg = b"atto.tenant-policy.v1\0".to_vec();
         msg.extend_from_slice(payload);
         let sig = a.sign(&msg).to_bytes();
+        let anchor = crate::durable_anchor::DurableAnchor::open(std::path::Path::new(":memory:")).unwrap();
         let now = Some(time::OffsetDateTime::from_unix_timestamp(1780000000).unwrap());
         let known = std::collections::BTreeSet::from(["bounds".to_string()]);
-        assert!(verify_policy(&db,"a","tenant","runtime",payload,&sig,now,&known).is_some());
-        assert!(verify_policy(&db,"a","other","runtime",payload,&sig,now,&known).is_none());
+        assert!(verify_policy(&db,&anchor,"a","tenant","runtime",payload,&sig,now,&known).is_some());
+        assert!(verify_policy(&db,&anchor,"a","other","runtime",payload,&sig,now,&known).is_none());
+        anchor.revoke_material(a.verifying_key().as_bytes()).unwrap();
+        assert!(verify_policy(&db,&anchor,"a","tenant","runtime",payload,&sig,now,&known).is_none());
         rotate(&mut db,"a","b",&b.verifying_key(),1).unwrap();
-        assert!(verify_policy(&db,"a","tenant","runtime",payload,&sig,now,&known).is_none());
-        assert!(verify_policy(&db,"b","tenant","runtime",payload,&sig,now,&known).is_none());
-        assert!(verify_policy(&db,"b","tenant","runtime",payload,&b.sign(&msg).to_bytes(),now,&known).is_some());
+        assert!(verify_policy(&db,&anchor,"a","tenant","runtime",payload,&sig,now,&known).is_none());
+        assert!(verify_policy(&db,&anchor,"b","tenant","runtime",payload,&sig,now,&known).is_none());
+        assert!(verify_policy(&db,&anchor,"b","tenant","runtime",payload,&b.sign(&msg).to_bytes(),now,&known).is_some());
     }
 }
 
