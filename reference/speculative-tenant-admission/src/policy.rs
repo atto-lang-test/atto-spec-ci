@@ -24,8 +24,11 @@ struct Payload {
     native_ffi: Ffi, timers: Timers, cpu_sharing: CpuSharing,
     fallback: Vec<Topology>,
 }
-pub struct ValidatedPolicy { payload: Payload }
+pub struct ValidatedPolicy { payload: Payload, digest: [u8;32] }
 impl ValidatedPolicy {
+    pub fn revision_binding(&self) -> crate::revision::Revision {
+        crate::revision::Revision { number: self.payload.revision, digest: self.digest }
+    }
     pub fn revision(&self) -> u64 { self.payload.revision }
     pub fn tenant(&self) -> &str { &self.payload.tenant_id }
 }
@@ -53,7 +56,11 @@ pub(crate) fn validate(auth: AuthenticatedPayload<'_>, tenant: &str,
         p.fallback.iter().collect::<BTreeSet<_>>().len() != p.fallback.len() {
         return None;
     }
-    Some(ValidatedPolicy { payload: p })
+    use sha2::{Digest, Sha256};
+    let mut hash = Sha256::new();
+    hash.update(b"atto.tenant-policy.digest.v1\0");
+    hash.update(auth.bytes());
+    Some(ValidatedPolicy { payload: p, digest: hash.finalize().into() })
 }
 
 #[cfg(test)]
