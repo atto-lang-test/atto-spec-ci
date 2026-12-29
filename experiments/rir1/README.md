@@ -5,7 +5,7 @@ backend. From this directory, with Node 24, G++17 and GCC C11 plus UBSan, run
 
     node --jitless qualify.mjs /path/to/atto-source.js /path/to/atto-source.llvm
 
-Tested inputs are atto-source.js acaa383c97e1ec9642c278fd04d9688664445411 and
+Tested inputs are atto-source.js 00911c9f8f443d0dbdfb4e0432276d3e091f6018 and
 atto-source.llvm 8b93fc4c57a26c2e169b8feeecc4f6a24b4bdc45. Use trusted build
 tools and checkouts. The test runs the build tools themselves. No cross-repo
 credentials are required. Run the checker alone with
@@ -37,3 +37,16 @@ program covers every legal opcode/ordered operand pair. Each module also ran
 substitutes a coherent alternative certificate and both alternative renderings.
 The independent RIR must reject even though that pair would round-trip.
 Printed SHA-256 values identify RIR, certificate, C and ESM in that order.
+
+Run the typed XOR integration test separately from this directory with
+
+    sh guest.sh /path/to/atto-source.js /path/to/atto-source.llvm
+
+The JS checkout adds typed extraction and a worker execution test to the original
+differential emitter revision acaa383c97e1ec9642c278fd04d9688664445411.
+The checked region begins after initialization and ends before return.
+The hand-derived RIR for tests/rir1.atto is compared before validation. The
+signed worker return of -9223372036854775807 is the bit pattern
+9223372036854775809 at slot 3. The native driver tests all four slots after
+each call. This is one frontend example with signed XOR, not general proof
+of source lowering or independent parsing by the LLVM frontend.
