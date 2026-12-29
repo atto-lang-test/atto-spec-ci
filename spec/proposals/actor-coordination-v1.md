@@ -66,3 +66,19 @@ A provider additionally needs process kill/restart, stale renew and release,
 lost replies, partial notification, concurrent publication and minority
 partition tests. A three-node guest test must demonstrate actor suspension,
 worker progress, migration fencing and recovery on each claimed backend.
+
+### Bounded model
+
+Run from formal/ with a local TLA+ tools JAR.
+
+    java -cp "$TLA_JAR" tlc2.TLC -workers 1 -config ActorCoordination.cfg ActorCoordination.tla
+
+Three participants retain intents and vote independently. Recovery can replay
+any committed delivery. Crashes with preserved storage are stuttering steps.
+A separate writer can lag up to two ownership transfers. Transfer abstracts
+a successful authority decision. This model checks safety only and assumes
+durable linearizable steps. It does not model quorum formation, filesystem
+internals, scheduler progress or a shared atomic operation between the two
+protocols. As negative controls, remove the writer equality from Publish or
+weaken the vote requirement to two participants. Fenced or Unanimity should
+then fail respectively.
