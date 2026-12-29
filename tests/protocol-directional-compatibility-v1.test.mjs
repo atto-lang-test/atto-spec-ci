@@ -1,4 +1,4 @@
-import {compatibility} from '../src/compatibility.mjs';
+import {compatibility} from '../reference/protocol-registry/compatibility.mjs';
 function test_compatibility(check) {
  const fields=["a","b"],states=[null,{type:"bool",required:false},{type:"bool",required:true},{type:"string",required:false},{type:"string",required:true}];
  const schemas=states.flatMap(a=>states.map(b=>({version:1,fields:[a,b].flatMap((v,i)=>v?[{name:fields[i],...v}]:[])})));

@@ -1,4 +1,4 @@
-import {compatibility} from '../src/compatibility.mjs';
+import {compatibility} from '../reference/protocol-registry/compatibility.mjs';
 import assert from 'node:assert/strict';
 const states=[null,{type:"bool",required:false},{type:"bool",required:true},{type:"string",required:false},{type:"string",required:true}];
 const schemas=states.flatMap(a=>states.flatMap(b=>states.map(c=>({version:1,fields:[a,b,c].flatMap((v,i)=>v?[{name:["a","b","c"][i],...v}]:[])}))));
