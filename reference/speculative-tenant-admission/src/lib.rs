@@ -6,6 +6,7 @@ pub mod revision;
 pub mod auth;
 pub mod policy;
 pub mod registry;
+pub mod storage;
 use std::collections::BTreeSet;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd)]
