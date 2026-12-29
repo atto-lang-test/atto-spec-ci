@@ -55,3 +55,46 @@ pub(crate) fn validate(auth: AuthenticatedPayload<'_>, tenant: &str,
     }
     Some(ValidatedPolicy { payload: p })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::auth::authenticate;
+    use ed25519_dalek::{Signer, SigningKey};
+    const GOOD: &str = r#"{"version":1,"tenant_id":"a","trust_domain":"a","revision":2,"issuer":"authority","audience":"runtime","not_before":"2026-01-01T00:00:00Z","expires_at":"2027-01-01T00:00:00Z","isolation":"shared_process","required_guarantees":["bounds"],"native_ffi":"denied","timers":"restricted","cpu_sharing":"same_trust_domain","fallback":["separate_process"]}"#;
+    fn check(payload: &str, now: Option<time::OffsetDateTime>) -> bool {
+        let key = SigningKey::from_bytes(&[7;32]);
+        let mut msg = b"atto.tenant-policy.v1\0".to_vec();
+        msg.extend_from_slice(payload.as_bytes());
+        let sig = key.sign(&msg).to_bytes();
+        let auth = authenticate(&key.verifying_key(), payload.as_bytes(), &sig).unwrap();
+        validate(auth,"a","authority","runtime",now,&BTreeSet::from(["bounds".to_string()])).is_some()
+    }
+    fn now() -> Option<time::OffsetDateTime> {
+        Some(time::OffsetDateTime::from_unix_timestamp(1780000000).unwrap())
+    }
+    #[test] fn valid_signed_policy() { assert!(check(GOOD,now())); }
+    #[test] fn rejects_identity_and_revision_errors() {
+        for (a,b) in [(r#""tenant_id":"a""#,r#""tenant_id":"b""#),
+                      (r#""issuer":"authority""#,r#""issuer":"other""#),
+                      (r#""audience":"runtime""#,r#""audience":"other""#),
+                      (r#""revision":2"#,r#""revision":0"#),
+                      (r#""version":1"#,r#""version":2"#)] {
+            assert!(!check(&GOOD.replace(a,b),now()));
+        }
+    }
+    #[test] fn rejects_unknown_duplicate_and_downgrade() {
+        for (a,b) in [(r#""version":1"#,r#""version":1,"extra":true"#),
+                      (r#""version":1"#,r#""version":1,"version":1"#),
+                      (r#"["bounds"]"#,r#"["unknown"]"#),
+                      (r#"["bounds"]"#,r#"["bounds","bounds"]"#),
+                      (r#"["separate_process"]"#,r#"["shared_process"]"#)] {
+            assert!(!check(&GOOD.replace(a,b),now()));
+        }
+    }
+    #[test] fn rejects_uncertain_or_outside_time() {
+        assert!(!check(GOOD,None));
+        assert!(!check(GOOD,Some(time::OffsetDateTime::UNIX_EPOCH)));
+        assert!(!check(GOOD,Some(time::OffsetDateTime::from_unix_timestamp(1798761600).unwrap())));
+    }
+}
