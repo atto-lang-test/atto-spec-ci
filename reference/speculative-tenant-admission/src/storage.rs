@@ -89,3 +89,19 @@ mod persistent_verification_tests {
         assert!(verify_policy(&db,"b","tenant","runtime",payload,&b.sign(&msg).to_bytes(),now,&known).is_some());
     }
 }
+
+#[cfg(test)]
+mod key_alias_tests {
+    use super::*;
+    #[test] fn revoked_material_cannot_return_under_new_id() {
+        let mut db=Connection::open_in_memory().unwrap();
+        initialize(&db).unwrap();
+        let old=ed25519_dalek::SigningKey::from_bytes(&[11;32]).verifying_key();
+        let new=ed25519_dalek::SigningKey::from_bytes(&[12;32]).verifying_key();
+        db.execute("INSERT INTO trusted_key VALUES ('old','issuer','tenant',?1)",params![&old.as_bytes()[..]]).unwrap();
+        rotate(&mut db,"old","new",&new,1).unwrap();
+        assert!(db.execute("INSERT INTO trusted_key VALUES ('alias','issuer','tenant',?1)",params![&old.as_bytes()[..]]).is_err());
+        assert!(rotate(&mut db,"new","alias",&old,2).is_err());
+        assert_eq!(db.query_row("SELECT count(*) FROM active_trusted_key",[],|r|r.get::<_,i64>(0)).unwrap(),1);
+    }
+}
