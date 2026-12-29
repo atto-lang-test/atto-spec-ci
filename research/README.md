@@ -37,3 +37,17 @@ Engineering proposals reviewed 2026-12-29. These 18 selections from the precedin
 Each graph is a nonempty list of nodes rooted at index 0. A node is a tuple of globally unique backing allocation identity, scalar bytes and ordered local edge indices. One complete allocation per node. Instrumentation must supply trustworthy allocation identities including generation across actors and preserve the sender snapshot even after retirement. Local offsets alone are ambiguous. Compare corresponding nodes by edge position, allowing renumbering. Repeated references must remain repeated within a recipient. All live copies and the sender must have disjoint backing. Cycles exercise checker termination only where a copy plan permits cycles.
 
 This model cannot detect omitted edges, hidden shared storage, overlapping slices with misleading identities or fabricated observations. It does not authorize a send or check ACLs, reservation accounting or failure paths. Next, capture actual backing identities independently on each backend for optimized and unoptimized fanout. Include equal local offsets in distinct arenas and a deliberately shared nested buffer as controls. Record compiler and runtime revisions, flags, guest fixture hash, traces and exit codes in atto-platform-conformance. Keep unexecuted profiles separate. Then race cancellation against commit and verify cleanup and delivery counts.
+
+## Reproduce the bounded comparison and JavaScript host probe
+
+Run `python3 research/check_small_graphs.py` to compare the implementation with independent canonical labeling by root-preserving permutations. This enumerates 186,769 equal-size pairs with one to three reachable nodes, two ordered edges per node and equal payloads. It must accept exactly 877.
+
+For the optional Node probe, check out atto-source.js at `7250acbf0df32b5f93b0a8c3f772b11f10571b63` alongside this repository. From atto-spec run
+
+```sh
+python3 research/check_worker.py ../atto-source.js/src/worker-actor-copy.mjs
+```
+
+The probe checks the exact host helper bytes before loading them. A mismatch fails the run. Node 24.24.0 was used locally. The fixture invokes copyOwnedValue twice in one process. It checks a self-cycle, a repeated child, two overlapping views, independent ArrayBuffer identities and mutations in all three directions. The observer records object identities and explicit buffer edges. This is a fixed fixture for trusted objects. It does not observe engine-private physical storage. The two backing controls must pass after replacing just their aliased buffer, and the split-child control must have the expected expanded topology.
+
+This exercises a host helper only. Actual Worker dispatch, compiled Atto guests, remote messaging and sender retirement remain unverified.
