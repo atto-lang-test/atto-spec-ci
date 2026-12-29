@@ -46,3 +46,46 @@ mod tests {
         assert!(db.execute("UPDATE trusted_key SET tenant_id='other'",[]).is_err());
     }
 }
+
+ 
+/// A successful result is only a validated policy, not an admission lease.
+/// The database must independently be qualified against rollback.
+pub(crate) fn verify_policy(db: &Connection, id: &str, tenant: &str,
+    audience: &str, payload: &[u8], signature: &[u8;64],
+    now: Option<time::OffsetDateTime>, known: &std::collections::BTreeSet<String>)
+    -> Option<crate::policy::ValidatedPolicy> {
+    let (issuer, bytes): (String, Vec<u8>) = db.query_row(
+        "SELECT issuer,public_key FROM active_trusted_key WHERE key_id=?1 AND tenant_id=?2",
+        params![id,tenant], |r| Ok((r.get(0)?,r.get(1)?))).ok()?;
+    let bytes: [u8;32] = bytes.try_into().ok()?;
+    let key = ed25519_dalek::VerifyingKey::from_bytes(&bytes).ok()?;
+    if key.is_weak() { return None; }
+    let authenticated = crate::auth::authenticate(&key,payload,signature)?;
+    crate::policy::validate(authenticated,tenant,&issuer,audience,now,known)
+}
+
+#[cfg(test)]
+mod persistent_verification_tests {
+    use super::*;
+    use ed25519_dalek::{Signer, SigningKey};
+    #[test] fn revoked_key_cannot_validate_new_policy() {
+        let mut db = Connection::open_in_memory().unwrap();
+        initialize(&db).unwrap();
+        let a = SigningKey::from_bytes(&[7;32]);
+        let b = SigningKey::from_bytes(&[8;32]);
+        db.execute("INSERT INTO trusted_key VALUES ('a','issuer','tenant',?1)",
+            params![&a.verifying_key().as_bytes()[..]]).unwrap();
+        let payload = br#"{"version":1,"tenant_id":"tenant","trust_domain":"tenant","revision":2,"issuer":"issuer","audience":"runtime","not_before":"2026-01-01T00:00:00Z","expires_at":"2027-01-01T00:00:00Z","isolation":"shared_process","required_guarantees":["bounds"],"native_ffi":"denied","timers":"restricted","cpu_sharing":"same_trust_domain","fallback":["separate_process"]}"#;
+        let mut msg = b"atto.tenant-policy.v1\0".to_vec();
+        msg.extend_from_slice(payload);
+        let sig = a.sign(&msg).to_bytes();
+        let now = Some(time::OffsetDateTime::from_unix_timestamp(1780000000).unwrap());
+        let known = std::collections::BTreeSet::from(["bounds".to_string()]);
+        assert!(verify_policy(&db,"a","tenant","runtime",payload,&sig,now,&known).is_some());
+        assert!(verify_policy(&db,"a","other","runtime",payload,&sig,now,&known).is_none());
+        rotate(&mut db,"a","b",&b.verifying_key(),1).unwrap();
+        assert!(verify_policy(&db,"a","tenant","runtime",payload,&sig,now,&known).is_none());
+        assert!(verify_policy(&db,"b","tenant","runtime",payload,&sig,now,&known).is_none());
+        assert!(verify_policy(&db,"b","tenant","runtime",payload,&b.sign(&msg).to_bytes(),now,&known).is_some());
+    }
+}
