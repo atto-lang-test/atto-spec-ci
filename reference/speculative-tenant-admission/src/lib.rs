@@ -9,7 +9,8 @@ pub mod registry;
 pub mod storage;
 use std::collections::BTreeSet;
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, serde::Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum Topology { SharedProcess, SeparateProcess, DedicatedVm, DedicatedHost }
 
 #[derive(Debug)]

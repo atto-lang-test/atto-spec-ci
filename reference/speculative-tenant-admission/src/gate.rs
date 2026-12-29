@@ -76,7 +76,7 @@ mod tests {
         let key = ed25519_dalek::SigningKey::from_bytes(&[6;32]).verifying_key();
         a.enroll("a",Revision { number: 2, digest: [5;32] }).unwrap();
         a.enroll_key("a","issuer",&key).unwrap();
-        Binding { tenant: "a".into(), incarnation: 1, revision: 2,
+        Binding { topology: crate::Topology::SharedProcess, tenant: "a".into(), incarnation: 1, revision: 2,
             artifact: [3;32], hardware_epoch: 4, policy_digest: [5;32], signing_key: *key.as_bytes() }
     }
 
@@ -85,7 +85,7 @@ mod tests {
         let a = DurableAnchor::open(std::path::Path::new(":memory:")).unwrap();
         let b = enroll(&a);
         for now in [Some(4), None, Some(10)] {
-            let gate = Gate::new(Lease::issue(b.clone(),10),&a);
+            let gate = Gate::new(Lease::fixture(b.clone(),10),&a);
             let permit = gate.admit_current(&b,Some(5)).unwrap();
             assert!(!permit.checkpoint(&b,now));
             assert!(gate.admit_current(&b,Some(6)).is_none());
@@ -100,7 +100,7 @@ mod tests {
             let a = DurableAnchor::open(&path).unwrap();
             let b = enroll(&a);
             let admin = DurableAnchor::open(&path).unwrap();
-            let gate = Gate::new(Lease::issue(b.clone(),10),&a);
+            let gate = Gate::new(Lease::fixture(b.clone(),10),&a);
             let permit = gate.admit_current(&b,Some(1)).unwrap();
             assert!(permit.checkpoint(&b,Some(2)));
             if revoke {
@@ -121,7 +121,7 @@ mod tests {
     fn concurrent_cancellation_drains_all_permits() {
         let a = DurableAnchor::open(std::path::Path::new(":memory:")).unwrap();
         let b = enroll(&a);
-        let gate = Gate::new(Lease::issue(b.clone(),10),&a);
+        let gate = Gate::new(Lease::fixture(b.clone(),10),&a);
         let barrier = std::sync::Barrier::new(9);
         std::thread::scope(|s| {
             for _ in 0..8 {

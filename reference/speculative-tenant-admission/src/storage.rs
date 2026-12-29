@@ -106,6 +106,44 @@ mod persistent_verification_tests {
         assert!(current_policy(&db,&anchor,"a","tenant","runtime",payload,&sig,now,&known).is_none());
         anchor.enroll("tenant",validated.revision_binding()).unwrap();
         assert!(current_policy(&db,&anchor,"a","tenant","runtime",payload,&sig,now,&known).is_some());
+        use crate::{policy::{Placement,CpuReservation,HostAccess},Topology};
+        let mut shared = Placement {
+            topology: Topology::SharedProcess, artifact: [8;32], epoch: 9,
+            expires_at: 1780000020, guarantees: std::collections::BTreeSet::from(
+                [String::from("bounds"),String::from("host")]),
+            domain: "tenant".into(), cpu: CpuReservation::SameDomain,
+            native_code_denied: true, ffi: HostAccess::Denied, timers_restricted: true,
+        };
+        let mandatory = std::collections::BTreeSet::from([String::from("host")]);
+        let qualify = |records: &[Placement]| crate::lease::qualify(
+            &validated,&anchor,1,[8;32],now,u64::MAX,&mandatory,records);
+        let mut separate = shared.clone();
+        separate.topology = Topology::SeparateProcess;
+        separate.cpu = CpuReservation::ExclusiveCore;
+        assert!(qualify(&[shared.clone()]).is_some());
+        assert!(qualify(&[shared.clone(),shared.clone()]).is_none());
+        for i in 0..9 {
+            let mut bad = shared.clone();
+            match i {
+                0 => bad.domain = "other".into(),
+                1 => bad.native_code_denied = false,
+                2 => bad.ffi = HostAccess::QualifiedHostOnly,
+                3 => bad.timers_restricted = false,
+                4 => bad.artifact[0] ^= 1,
+                5 => bad.epoch = 0,
+                6 => bad.expires_at = 1780000000,
+                7 => { bad.guarantees.remove("host"); }
+                _ => { bad.guarantees.remove("bounds"); }
+            }
+            assert!(qualify(&[bad]).is_none());
+        }
+        shared.native_code_denied = false;
+        let (lease,binding) = qualify(&[shared,separate]).unwrap();
+        assert_eq!(binding.topology,Topology::SeparateProcess);
+        let gate = crate::gate::Gate::new(lease,&anchor);
+        let permit = gate.admit_current(&binding,Some(1780000001)).unwrap();
+        assert!(!permit.checkpoint(&binding,Some(1780000020)));
+        drop(permit);
         let altered = [payload.as_slice(), b" "].concat();
         let mut altered_msg = b"atto.tenant-policy.v1\0".to_vec();
         altered_msg.extend_from_slice(&altered);

@@ -200,7 +200,7 @@ impl DurableAnchor {
 fn binding_snapshot_rejects_revocation_and_stale_revision(){
     let a=DurableAnchor::open(std::path::Path::new(":memory:")).unwrap();
     let key=ed25519_dalek::SigningKey::from_bytes(&[3;32]).verifying_key();
-    let b=crate::lease::Binding{tenant:"a".into(),incarnation:1,revision:1,
+    let b=crate::lease::Binding{topology:crate::Topology::SharedProcess,tenant:"a".into(),incarnation:1,revision:1,
         policy_digest:[2;32],signing_key:*key.as_bytes(),artifact:[4;32],hardware_epoch:1};
     assert_eq!(a.check_binding(&b),Err(AnchorError::Rejected));
     let old=Revision{number:1,digest:[2;32]};

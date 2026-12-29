@@ -2,6 +2,7 @@
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Binding {
     pub tenant: String,
+    pub topology: crate::Topology,
     pub incarnation: u64,
     pub revision: u64,
     pub policy_digest: [u8;32],
@@ -17,8 +18,12 @@ pub struct Lease {
 }
 impl Lease {
     // Crate-internal: only a future trusted admission authority may issue.
-    pub(crate) fn issue(binding: Binding, expires_at: u64) -> Self {
+    fn issue(binding: Binding, expires_at: u64) -> Self {
         Self { binding, issued_at: 0, expires_at, revoked: false }
+    }
+    #[cfg(test)]
+    pub(crate) fn fixture(binding: Binding, expires_at: u64) -> Self {
+        Self::issue(binding,expires_at)
     }
     pub fn revoke(&mut self) { self.revoked = true; }
     // Caller must hold the same dispatch/revocation synchronization boundary
@@ -32,7 +37,7 @@ impl Lease {
 mod tests {
     use super::*;
     fn binding() -> Binding {
-        Binding { tenant: "a".into(), incarnation: 1, revision: 2,
+        Binding { topology: crate::Topology::SharedProcess, tenant: "a".into(), incarnation: 1, revision: 2,
                   artifact: [3;32], hardware_epoch: 4, policy_digest: [5;32], signing_key: [6;32] }
     }
     #[test] fn exact_binding_and_expiry() {
@@ -45,7 +50,7 @@ mod tests {
     #[test] fn all_binding_fields_are_fenced() {
         let b = binding();
         let l = Lease::issue(b.clone(), 10);
-        let mut variants = vec![b.clone(); 7];
+        let mut variants = vec![b.clone(); 8];
         variants[0].tenant = "b".into();
         variants[1].incarnation += 1;
         variants[2].revision += 1;
@@ -53,6 +58,7 @@ mod tests {
         variants[4].hardware_epoch += 1;
         variants[5].policy_digest[0] ^= 1;
         variants[6].signing_key[0] ^= 1;
+        variants[7].topology = crate::Topology::SeparateProcess;
         for v in variants { assert!(!l.permits(&v, Some(1))); }
     }
     #[test] fn revocation_is_terminal() {
@@ -65,7 +71,7 @@ mod tests {
 
 /// Constructs a candidate lease only. Hardware qualification and synchronized
 /// authority checks must precede use. All clock values are Unix seconds.
-pub(crate) fn from_policy(policy: &crate::policy::ValidatedPolicy,
+fn from_policy(policy: &crate::policy::ValidatedPolicy,
     incarnation:u64, artifact:[u8;32], hardware_epoch:u64,
     now:Option<time::OffsetDateTime>, requested_expiry:u64) -> Option<Lease> {
     let now=now?;
@@ -75,7 +81,7 @@ pub(crate) fn from_policy(policy: &crate::policy::ValidatedPolicy,
     if expires_at<=u64::try_from(now.unix_timestamp()).ok()? {return None;}
     let revision=policy.revision_binding();
     let mut lease = Lease::issue(Binding {
-        tenant:policy.tenant().to_owned(), incarnation, revision:revision.number,
+        topology: policy.primary(), tenant:policy.tenant().to_owned(), incarnation, revision:revision.number,
         policy_digest:revision.digest, signing_key:policy.signing_key(),
         artifact, hardware_epoch,
     },expires_at);
@@ -111,4 +117,21 @@ fn authenticated_lease_bounds() {
     assert!(from_policy(&policy,1,[3;32],4,None,u64::MAX).is_none());
     assert!(from_policy(&policy,1,[3;32],4,Some(time::OffsetDateTime::UNIX_EPOCH),u64::MAX).is_none());
     assert!(from_policy(&policy,1,[3;32],4,Some(time::OffsetDateTime::from_unix_timestamp(1798761601).unwrap()),u64::MAX).is_none());
+}
+
+pub(crate) fn qualify(policy: &crate::policy::ValidatedPolicy,
+    authority: &crate::durable_anchor::DurableAnchor, incarnation: u64, artifact: [u8;32],
+    now: Option<time::OffsetDateTime>, requested_expiry: u64,
+    mandatory: &std::collections::BTreeSet<String>, placements: &[crate::policy::Placement])
+    -> Option<(Lease, Binding)> {
+    if !authority.authorized(policy.tenant(),policy.issuer(),&policy.signing_key()).ok()? {
+        return None;
+    }
+    let selected = policy.select(&artifact,u64::try_from(now?.unix_timestamp()).ok()?,mandatory,placements)?;
+    let mut lease = from_policy(policy,incarnation,artifact,selected.epoch,now,
+        requested_expiry.min(selected.expires_at))?;
+    lease.binding.topology = selected.topology;
+    authority.fence(&lease.binding,None).ok()?;
+    let binding = lease.binding.clone();
+    Some((lease,binding))
 }

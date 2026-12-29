@@ -2,9 +2,7 @@ use crate::auth::AuthenticatedPayload;
 use serde::Deserialize;
 use std::collections::BTreeSet;
 
-#[derive(Deserialize, Debug, PartialEq, Eq, PartialOrd, Ord)]
-#[serde(rename_all = "snake_case")]
-enum Topology { SharedProcess, SeparateProcess, DedicatedVm, DedicatedHost }
+use crate::Topology;
 #[derive(Deserialize)]
 #[serde(rename_all = "snake_case")]
 enum Ffi { Denied, QualifiedHostOnly }
@@ -27,6 +25,8 @@ struct Payload {
 pub struct ValidatedPolicy { payload: Payload, digest: [u8;32], signing_key: [u8;32], start: time::OffsetDateTime, end: time::OffsetDateTime }
 impl ValidatedPolicy {
     pub(crate) fn validity(&self) -> (time::OffsetDateTime,time::OffsetDateTime) { (self.start,self.end) }
+    pub(crate) fn issuer(&self) -> &str { &self.payload.issuer }
+    pub(crate) fn primary(&self) -> Topology { self.payload.isolation }
     pub fn signing_key(&self) -> [u8;32] { self.signing_key }
     pub fn revision_binding(&self) -> crate::revision::Revision {
         crate::revision::Revision { number: self.payload.revision, digest: self.digest }
@@ -105,5 +105,56 @@ mod tests {
         assert!(!check(GOOD,None));
         assert!(!check(GOOD,Some(time::OffsetDateTime::UNIX_EPOCH)));
         assert!(!check(GOOD,Some(time::OffsetDateTime::from_unix_timestamp(1798761600).unwrap())));
+    }
+}
+
+/// Trusted verifier output for one reserved placement. A reservation epoch
+/// must change on affinity, co-residency, runtime or hardware changes.
+#[derive(Clone)]
+pub(crate) struct Placement {
+    pub topology: Topology,
+    pub artifact: [u8; 32],
+    pub epoch: u64,
+    pub expires_at: u64,
+    pub guarantees: BTreeSet<String>,
+    pub domain: String,
+    pub cpu: CpuReservation,
+    pub native_code_denied: bool,
+    pub ffi: HostAccess,
+    pub timers_restricted: bool,
+}
+
+#[derive(Clone, Copy)]
+pub(crate) enum CpuReservation { SameDomain, ExclusiveCore, ExclusiveHost }
+#[derive(Clone, Copy)]
+pub(crate) enum HostAccess { Denied, QualifiedHostOnly }
+
+impl ValidatedPolicy {
+    /// Select only a complete record. A process boundary by itself supplies
+    /// no implicit mitigation. Mandatory host requirements are additive.
+    pub(crate) fn select<'a>(&self, artifact: &[u8;32], now: u64,
+        mandatory: &BTreeSet<String>, placements: &'a [Placement]) -> Option<&'a Placement> {
+        let p = &self.payload;
+        if mandatory.is_empty() || mandatory.iter().any(|g| !crate::valid_guarantee(g)) {
+            return None;
+        }
+        for topology in std::iter::once(&p.isolation).chain(&p.fallback) {
+            let mut matches = placements.iter().filter(|e| e.topology == *topology);
+            let Some(e) = matches.next() else { continue };
+            if matches.next().is_some() || e.epoch == 0 || now >= e.expires_at ||
+                &e.artifact != artifact || e.domain != p.trust_domain || !e.native_code_denied ||
+                !mandatory.is_subset(&e.guarantees) ||
+                !p.required_guarantees.iter().all(|g| e.guarantees.contains(g)) ||
+                (matches!(p.native_ffi,Ffi::Denied) && !matches!(e.ffi,HostAccess::Denied)) ||
+                (matches!(p.timers,Timers::Restricted) && !e.timers_restricted) {
+                continue;
+            }
+            match (&p.cpu_sharing,e.cpu) {
+                (CpuSharing::SameTrustDomain,_) | (_,CpuReservation::ExclusiveHost) |
+                (CpuSharing::ExclusiveCore,CpuReservation::ExclusiveCore) => return Some(e),
+                _ => continue,
+            }
+        }
+        None
     }
 }
