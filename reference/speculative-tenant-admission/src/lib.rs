@@ -2,6 +2,7 @@
 //! NOT deserialized tenant claims. No cryptographic or hardware verification here.
 pub mod lease;
 pub mod gate;
+pub mod revision;
 use std::collections::BTreeSet;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd)]
