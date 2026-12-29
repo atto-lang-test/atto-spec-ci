@@ -1,4 +1,4 @@
-import {verify_graph} from '../src/verify.mjs';
+import {verify_graph} from '../reference/architecture-verifier/verify.mjs';
 function test_graph(verify) {
  const nodes=["A","B","C","D"];const components=nodes.map(id=>({id}));const pairs=nodes.flatMap(a=>nodes.filter(b=>b!==a).map(b=>[a,b]));
  let count=0;

@@ -1,9 +1,10 @@
-import {pathToFileURL} from 'node:url';
-import {resolve} from 'node:path';
+import {fileURLToPath,pathToFileURL} from 'node:url';
+import {dirname,resolve} from 'node:path';
 import assert from 'node:assert/strict';
-import {bind_architecture_verifier} from '../src/bound-evidence.mjs';
-if(process.argv.length!==3)throw Error('provide exact atto-arch/src/architecture.mjs path');
-const arch=await import(pathToFileURL(resolve(process.argv[2])).href);
+import {bind_architecture_verifier} from '../reference/architecture-verifier/bound-evidence.mjs';
+const defaultArchPath=resolve(dirname(fileURLToPath(import.meta.url)),'../reference/architecture-ir/architecture.mjs');
+const archArg=(process.argv.length===3&&!process.argv[2].startsWith('-'))?resolve(process.argv[2]):defaultArchPath;
+const arch=await import(pathToFileURL(archArg).href);
 const {issue,check}=bind_architecture_verifier(arch);
 const ids=['A','B','C','D'],digest='a'.repeat(64);
 const components=ids.map(id=>({id,implementation:digest,contract:digest,state:digest,placement:digest}));

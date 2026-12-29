@@ -1,6 +1,6 @@
-import {pathToFileURL} from 'node:url';
-import {resolve} from 'node:path';
-import {bind_architecture_verifier} from '../src/bound-evidence.mjs';
+import {fileURLToPath,pathToFileURL} from 'node:url';
+import {dirname,resolve} from 'node:path';
+import {bind_architecture_verifier} from '../reference/architecture-verifier/bound-evidence.mjs';
 function test_bound_verifier(bind,arch) {
  const h="a".repeat(64);
  const components=["A","B","C","D"].map(id=>({id,implementation:h,contract:h,state:h,placement:h}));
@@ -27,6 +27,7 @@ function test_bound_verifier(bind,arch) {
  rejects(()=>bind(null));
  return n;
 }
-if(process.argv.length!==3)throw Error('provide exact atto-arch/src/architecture.mjs path');
-const arch=await import(pathToFileURL(resolve(process.argv[2])).href);
+const defaultArchPath=resolve(dirname(fileURLToPath(import.meta.url)),'../reference/architecture-ir/architecture.mjs');
+const archArg=(process.argv.length===3&&!process.argv[2].startsWith('-'))?resolve(process.argv[2]):defaultArchPath;
+const arch=await import(pathToFileURL(archArg).href);
 console.log('Bound evidence integration assertions:',test_bound_verifier(bind_architecture_verifier,arch));

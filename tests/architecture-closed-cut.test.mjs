@@ -1,4 +1,4 @@
-import {closed_cut_certificate,check_closed_cut} from '../src/verify.mjs';
+import {closed_cut_certificate,check_closed_cut} from '../reference/architecture-verifier/verify.mjs';
 function test_closed_cut(generate,check) {
  const ids=["A","B","C","D"],components=ids.map(id=>({id})),pairs=ids.flatMap(a=>ids.filter(b=>b!==a).map(b=>[a,b]));
  let count=0;

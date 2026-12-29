@@ -1,4 +1,4 @@
-import {make_path_evidence,check_path_evidence} from '../src/path-evidence.mjs';
+import {make_path_evidence,check_path_evidence} from '../reference/architecture-verifier/path-evidence.mjs';
 const ids=['A','B','C','D'],components=ids.map(id=>({id}));
 const pairs=ids.flatMap(from=>ids.filter(to=>to!==from).map(to=>({from,to,kind:'communication'})));
 let count=0;
