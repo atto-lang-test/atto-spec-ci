@@ -70,3 +70,34 @@ mod tests {
         });
     }
 }
+
+impl Gate {
+    /// Reference snapshot admission. Authority changes after the query still
+    /// require coordinated dispatch fencing. Never expose this to guest code.
+    pub(crate) fn admit_current(&self, authority:&crate::durable_anchor::DurableAnchor,
+        binding:&Binding, trusted_now:Option<u64>)->Option<Permit<'_>> {
+        let mut state=self.state.lock().ok()?;
+        if !state.lease.permits(binding,trusted_now) {return None;}
+        if authority.check_binding(binding).is_err() {
+            state.lease.revoke();
+            return None;
+        }
+        state.active=state.active.checked_add(1)?;
+        Some(Permit{gate:self})
+    }
+}
+#[cfg(test)]
+#[test]
+fn authority_gate_closes_after_key_revocation(){
+    let authority=crate::durable_anchor::DurableAnchor::open(std::path::Path::new(":memory:")).unwrap();
+    let b=Binding{tenant:"a".into(),incarnation:1,revision:2,artifact:[3;32],
+        hardware_epoch:4,policy_digest:[5;32],signing_key:[6;32]};
+    authority.enroll("a",crate::revision::Revision{number:2,digest:[5;32]}).unwrap();
+    let gate=Gate::new(Lease::issue(b.clone(),10));
+    let permit=gate.admit_current(&authority,&b,Some(1)).unwrap();
+    authority.revoke_material(&b.signing_key).unwrap();
+    assert!(gate.admit_current(&authority,&b,Some(1)).is_none());
+    assert!(gate.admit(&b,Some(1)).is_none());
+    drop(permit);
+    gate.revoke_and_drain().unwrap();
+}
