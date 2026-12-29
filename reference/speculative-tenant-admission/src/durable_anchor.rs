@@ -13,7 +13,14 @@ impl DurableAnchor {
             tenant TEXT PRIMARY KEY NOT NULL,
             revision INTEGER NOT NULL CHECK(revision BETWEEN 1 AND 9007199254740991),
             digest BLOB NOT NULL CHECK(length(digest)=32)
-          ) STRICT;").map_err(unavailable)?;
+          ) STRICT;
+          CREATE TABLE IF NOT EXISTS revoked_material (
+            public_key BLOB PRIMARY KEY NOT NULL CHECK(length(public_key)=32)
+          ) STRICT;
+          CREATE TRIGGER IF NOT EXISTS revoked_material_no_delete BEFORE DELETE ON revoked_material
+          BEGIN SELECT RAISE(ABORT,'terminal revocation'); END;
+          CREATE TRIGGER IF NOT EXISTS revoked_material_no_update BEFORE UPDATE ON revoked_material
+          BEGIN SELECT RAISE(ABORT,'terminal revocation'); END;").map_err(unavailable)?;
         Ok(Self(Mutex::new(db)))
     }
     /// Explicit trusted administrative enrollment; never automatic on admission.
@@ -94,4 +101,37 @@ mod persistence_tests {
         assert_eq!(reopened.read("tenant").unwrap(),Some(winner));
         assert_eq!(reopened.advance("tenant",winner,old),Err(AnchorError::Rejected));
     }
+}
+
+impl DurableAnchor {
+    /// Trusted administrative operation; commit before local registry changes.
+    pub(crate) fn revoke_material(&self,key:&[u8;32])->Result<(),AnchorError>{
+        self.0.lock().map_err(|_|AnchorError::Unavailable)?.execute(
+            "INSERT INTO revoked_material VALUES (?1) ON CONFLICT(public_key) DO NOTHING",
+            params![&key[..]]).map_err(unavailable)?;
+        Ok(())
+    }
+    /// A negative result is only a snapshot, not a dispatch authorization.
+    pub(crate) fn is_revoked(&self,key:&[u8;32])->Result<bool,AnchorError>{
+        self.0.lock().map_err(|_|AnchorError::Unavailable)?.query_row(
+            "SELECT EXISTS(SELECT 1 FROM revoked_material WHERE public_key=?1)",
+            params![&key[..]],|r|r.get(0)).map_err(unavailable)
+    }
+}
+#[cfg(test)]
+#[test]
+fn revocation_survives_reopen() {
+    let dir=tempfile::tempdir().unwrap();
+    let path=dir.path().join("revocations.sqlite");
+    let key=[9;32];
+    {
+        let a=DurableAnchor::open(&path).unwrap();
+        assert!(!a.is_revoked(&key).unwrap());
+        a.revoke_material(&key).unwrap();
+        a.revoke_material(&key).unwrap();
+    }
+    let a=DurableAnchor::open(&path).unwrap();
+    assert!(a.is_revoked(&key).unwrap());
+    assert!(!a.is_revoked(&[8;32]).unwrap());
+    assert!(a.0.lock().unwrap().execute("DELETE FROM revoked_material",[]).is_err());
 }
