@@ -46,17 +46,44 @@ corp = "https://packages.corp.example/zed"
 - **A package from a named source never falls back to a public one.** If `corp` is unreachable or lacks the version, the install fails.
 - Only the root package's `[sources]` table is used. A dependency that needs a source the root does not define is an error that names both.
 
-`pkg:npm` uses npm to transport an Atto package. The package must hold `.atto.pkg.toml` with the dotted name; npm stores it as `@org/project.package`. It does not import JavaScript.
+`pkg:npm` uses npm to transport an Atto package. The package must hold `.atto.pkg.toml` with the dotted name; npm stores it as `@org/project.package`. An npm scope belongs to whoever holds it on npm, which may be someone else, or may not exist. In that case `npm = "@foobar/http.client"` in the dependency gives the exact npm name. The name in the downloaded manifest must still equal the key. It does not import JavaScript.
 
 ## 3. Who may publish
 
-- A publisher proves control of an organization name through a DNS record, or through an account at a provider such as GitHub. The registry records the provider's permanent account ID, not only the account name.
-- **A name never moves on its own.** When a domain expires, or an account is renamed or deleted, existing packages stay with their recorded owner. A new holder of the domain or account name gets nothing. A transfer needs an explicit, recorded action by the old owner or the registry's operators.
+### Organizations
+
+- The first component of a name is an organization. Names are first come, first served, and have [no dots](package-dependencies-v1.md#1-the-table).
+- A new organization is shown as unverified. Its owner can link a domain, a GitHub account, or both, as proof of who they are. **The proof is shown beside the name; it is never part of the name.** Owning `foobar.org` gives no right to an organization `foobar` that someone else already has.
+- A top-level domain such as `org`, `com` or `io` cannot be an organization. Otherwise `@org.foobar.http` would look like it came from `foobar.org`. The registry also reserves `atto`, `zed`, `core`, `alloc` and `std`.
+- Two names that differ only by `-` and `_` cannot both be registered, because both become the same Atto identifier. The same holds for projects in one organization and packages in one project.
+
+### Linking a domain
+
+1. `zed org claim foobar.org` prints a TXT record for `_zpkg.foobar.org`. Its value is random and belongs to this organization and this claim.
+2. The owner adds the record, then runs `zed org verify foobar.org`. The registry looks it up itself, through several resolvers. The claim expires after seven days without a match.
+3. The registry checks the record again before each publish. If the record is gone, new publishes stop until it is back or the owner unlinks the domain, which makes the organization unverified. If DNS does not answer, a successful check from the last 72 hours still counts.
+
+- Proof of `foobar.org` does not cover `eng.foobar.org`, or the reverse.
+- A name under which the public can register names, such as `co.uk` or `github.io`, cannot be linked. The Public Suffix List decides.
+
+### Linking a GitHub account
+
+- The owner signs in with GitHub, as the user or as an owner of the GitHub organization. The registry records the numeric account ID, so a new holder of an old login gets nothing.
+- When a package says that it comes from a GitHub repository, the manifest at the published commit must declare exactly that package name. The registry reads it from GitHub, with the numeric repository ID, and checks that the archive matches the commit. One repository may declare several packages.
+- The project name need not equal the repository name. A repository called `socket.io` declares a project name without a dot, such as `socket-io`.
+- **A repository is not an import path.** `pkg` never takes a repository URL, a branch or a folder. Code that no published package exports cannot be imported.
+
+### Ownership over time
+
+- **A name never moves on its own.** When a domain expires, or an account is renamed or deleted, the organization stays with its recorded owner, and published versions stay available. A transfer needs an explicit, recorded action by the old owner or the registry's operators.
 - An owner may let others publish below `@org.project`. The permission covers whole components: `@acme.net` does not include `@acme.network`.
 - Sharing an organization gives no access to another package's private declarations.
-- Two names that differ only by `-` and `_` cannot both be registered in one organization, because both become the same Atto identifier.
 - A private source sets its own rules and needs no domain.
 - Where the source code is hosted is separate. A public repository is optional.
+
+### Packages of other package managers
+
+zed-pkg also installs packages from npm, Cargo, pip, Maven and others. They keep the exact name their own manager uses, such as `lodash.get` or `org.apache.commons:commons-lang3`; Zed does not rename them or give them a Zed organization. Where zed-pkg writes such a name with dots between its levels, a level that itself contains a dot is in single quotes: `@'org.apache.commons'.commons-lang3`. They are not Atto packages, so an Atto `[dependencies]` table cannot list them.
 
 ## 4. What the lock records
 

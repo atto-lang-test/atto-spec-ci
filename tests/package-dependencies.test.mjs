@@ -10,19 +10,22 @@ const registry = JSON.parse(read('conformance/package-dependencies-v1.json'));
 const spec = read('language/package-dependencies-v1.md');
 const fail = (code, why = '') => { throw Object.assign(new Error(`${code}: ${why}`), { code }); };
 const COMPONENT = '[a-z0-9][a-z0-9_-]{0,63}';
-const NAME = new RegExp(`^@${COMPONENT}\\.${COMPONENT}\\.${COMPONENT}$`);
+const LEVEL = `(?:${COMPONENT}|'(?=[^']{1,128}')${COMPONENT}(?:\\.${COMPONENT})+')`;
+const NAME = new RegExp(`^@${LEVEL}\\.${LEVEL}\\.${LEVEL}$`);
+const npmName = (name) => name.replace('.', '/');
 const VERSION = /^(0|[1-9]\d{0,8})(\.(0|[1-9]\d{0,8})){2}$/;
 const sha256 = (text) => createHash('sha256').update(text).digest('hex');
 const byName = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 
 function dependency(name, value, sources = {}) {
   const table = typeof value === 'string' ? { version: value } : value;
-  if (!NAME.test(name)) fail('E_PACKAGE_MANIFEST', name);
+  if (!NAME.test(name) || (name.includes("'") && (table.source ?? 'zed') === 'zed')) fail('E_PACKAGE_MANIFEST', name);
   const keys = Object.keys(table);
-  if (!keys.length || keys.some((k) => !['path', 'version', 'source'].includes(k))) fail('E_PACKAGE_MANIFEST', keys.join());
+  if (!keys.length || keys.some((k) => !['path', 'version', 'source', 'npm'].includes(k))) fail('E_PACKAGE_MANIFEST', keys.join());
   if ('version' in table && !VERSION.test(table.version)) fail('E_PACKAGE_MANIFEST', table.version);
   if ('path' in table && !/^[A-Za-z0-9_.-]+(\/[A-Za-z0-9_.-]+)*$/.test(table.path)) fail('E_PACKAGE_MANIFEST', table.path);
   if ('source' in table && ('path' in table || !(['zed', 'npm'].includes(table.source) || Object.hasOwn(sources, table.source)))) fail('E_PACKAGE_MANIFEST', table.source);
+  if ('npm' in table && (table.source !== 'npm' || !/^@[a-z0-9][a-z0-9._-]*\/[a-z0-9][a-z0-9._-]*$/.test(table.npm))) fail('E_PACKAGE_MANIFEST', table.npm);
   return table;
 }
 
@@ -109,6 +112,13 @@ for (const c of registry.graphs) {
 for (const c of registry.imports) {
   test(`import: ${c.id}`, () => {
     assert.deepEqual(attempt(() => select(c)), c.error ? { error: c.error } : { value: c.file });
+  });
+}
+
+for (const c of registry.npmNames) {
+  test(`npm name: ${c.name}`, () => {
+    assert.match(c.name, NAME);
+    assert.equal(npmName(c.name), c.npm);
   });
 }
 

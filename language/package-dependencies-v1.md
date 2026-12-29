@@ -26,10 +26,14 @@ A key is the exact `[package].name` of the dependency, quoted. A value takes one
 | `"1.4.2"` | Exactly this version, found through [`.atto.lock`](#4-attolock) |
 | `{ version = "1.4.2" }` | The same as `"1.4.2"` |
 | `{ version = "1.4.2", source = "npm" }` | The same, from another [source](package-sources-and-authority-v1.md#2-naming-a-source-in-the-manifest) |
+| `{ version = "1.4.2", source = "npm", npm = "@foobar/http.client" }` | The same, when the npm name is not the usual one |
 
 - A version is `MAJOR.MINOR.PATCH`, in decimal without leading zeros. It is exact. Ranges such as `^1.4` are an error in v1.
 - Any other key or value type is an error. So is a duplicate key.
 - A package name is `@org.project.package`: always three components, separated by dots. Each component matches `[a-z0-9][a-z0-9_-]{0,63}`, so hyphens are allowed. Upper case is an error, so names cannot differ only by case. Names with one or two components are errors.
+- **No component of a Zed name contains a dot.** That holds for organizations, projects and packages, so `@org.project.package` always splits in one way.
+- Another package manager may allow dots in its names. A component with a dot is then written in single quotes and still counts as one: `@org.'project.1'.foo` is organization `org`, project `project.1`, package `foo`. This is legal only in a dependency whose `source` is not `zed`. Inside the quotes are two or more parts joined by single dots, at most 128 characters in all, and each part matches the pattern above. Quotes around a component without a dot are an error, so every name has one spelling.
+- A source or manifest that holds such a name puts it in a double-quoted string: `from pkg:corp "@org.'project.1'.foo"`. Folder names and web addresses leave the quotes out, because a slash already separates the components there.
 - The components are joined by dots because a slash always starts a [subpath](#6-from-package-to-file). `@org/project/package` is an error, not another spelling.
 - npm allows one slash in a name, so the same package is published there as `@org/project.package`. A package manager may accept that spelling on its command line. Manifests, locks and sources use only the dotted name.
 - There are no import aliases in the table. Use `as` in the import.
