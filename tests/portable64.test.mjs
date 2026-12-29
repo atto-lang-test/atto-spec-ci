@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {execFileSync} from "node:child_process";
 import {fileURLToPath} from "node:url";
-import {checkPortable64,portable64} from "../src/portable64.mjs";
+import {checkPortable64,checkNarrow,portable64} from "../src/portable64.mjs";
 import {loadProfiles} from "../src/load-registry.mjs";
 import {validateRegistry} from "../src/contract.mjs";
 
@@ -70,5 +70,42 @@ test("Clang validates reference layouts without running target code",{
     execFileSync(process.env.ATTO_CLANG,["-target",l.clangTriple,
       ...(cpu==="cortex_m4"?["-mcpu=cortex-m4"]:[]),
       "-ffreestanding","-std=c11","-Werror","-x","c","-fsyntax-only","-"],{input});
+  }
+});
+
+test("narrow probes cannot qualify compiler support or inject flags",()=>{
+  const doc=run("narrow");
+  for(const row of doc.targets){
+    assert.throws(()=>run("require",row.id,"atomic64"),/E_TARGET_REFERENCE/);
+    assert.throws(()=>run("describe",row.id),/unknown target/);
+  }
+  for(const change of [
+    d=>d.targets[0].pointerBits=8, d=>d.targets[1].i64AlignmentBytes=8,
+    d=>d.targets[0].cpuFlags.push("-march=native"), d=>d.guest="PASS",
+    d=>d.targets[1].atomic64=true, d=>d.targets.pop()
+  ]){
+    const altered=structuredClone(doc);
+    change(altered);
+    assert.throws(()=>checkNarrow(altered));
+  }
+});
+
+test("narrow probes emit actual little-endian ELF objects",{
+  skip:!process.env.ATTO_CLANG
+},()=>{
+  for(const t of run("narrow").targets){
+    const input=`
+      _Static_assert(__CHAR_BIT__ == 8, "byte");
+      _Static_assert(sizeof(int)*8 == ${t.intBits}, "int");
+      _Static_assert(sizeof(void*)*8 == ${t.pointerBits}, "pointer");
+      _Static_assert(_Alignof(void*) == ${t.pointerAlignmentBytes}, "pointer alignment");
+      _Static_assert(sizeof(long long)==8 && _Alignof(long long)==${t.i64AlignmentBytes}, "i64");
+      unsigned long long add(unsigned long long a, unsigned long long b){return a+b;}
+    `;
+    const elf=execFileSync(process.env.ATTO_CLANG,["-target",t.clangTriple,...t.cpuFlags,
+      "-ffreestanding","-std=c11","-Werror","-x","c","-c","-","-o","-"],{input});
+    assert.deepEqual([...elf.subarray(0,6)],[127,69,76,70,1,1]);
+    assert.equal(elf.readUInt16LE(16),1);
+    assert.equal(elf.readUInt16LE(18),t.elfMachine);
   }
 });

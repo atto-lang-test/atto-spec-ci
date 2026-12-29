@@ -59,6 +59,10 @@ export async function inspectTargets(action,args){
   const referenceOnly=ref.targets.map(t=>t.id);
   if(referenceOnly.some(id=>compilerTriples.includes(id))) throw Error("ambiguous target ID");
   for(const row of ref.targets) layout(row);
+  const narrow=checkNarrow(await readProfileFile(new URL("../architectures/narrow-v1.json",import.meta.url)));
+  if(narrow.targets.some(t=>compilerTriples.includes(t.id)||referenceOnly.includes(t.id)))
+    throw Error("ambiguous narrow target ID");
+  if(action==="narrow" && !args.length) return narrow;
   if(action==="list" && !args.length) return {compilerTriples,referenceOnly};
   if(action==="check" && !args.length)
     return {structuralCheck:"OK",compilerTriples:compilerTriples.length,referenceOnly:referenceOnly.length};
@@ -77,5 +81,19 @@ export async function inspectTargets(action,args){
       throw Error("E_TARGET_FEATURE: unknown feature " + feature);
     throw Error("E_TARGET_UNQUALIFIED: " + id + " " + feature + " " + layout(row)[feature]);
   }
-  throw Error("usage: targets list | targets describe <id> | targets check | targets require <reference-id> <atomic64|simd>");
+  throw Error("usage: targets narrow | targets list | targets describe <id> | targets check | targets require <reference-id> <atomic64|simd>");
+}
+
+// Separate ABI probes preserve the existing seven portable64 execution fixtures.
+export function checkNarrow(doc) {
+  const targets = [
+    ["avr-atmega328p", "avr", ["-mmcu=atmega328p"], 8, 1, 83],
+    ["msp430-small", "msp430-none-elf", [], 16, 2, 105]
+  ].map(([id, clangTriple, cpuFlags, gprBits, alignment, elfMachine]) => ({
+    id, clangTriple, cpuFlags, gprBits, pointerBits:16, intBits:16,
+    pointerAlignmentBytes:alignment, i64AlignmentBytes:alignment, elfMachine
+  }));
+  if (!isDeepStrictEqual(doc, {schema:"narrow-v1", guest:"NOT_EXECUTED", targets}))
+    throw Error("invalid narrow ABI probe contract");
+  return doc;
 }
