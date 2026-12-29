@@ -13,6 +13,7 @@ A **package** is a folder holding exactly one package manifest. Every source uni
 | Manifest | Package kind | Importable by other packages | Builds a runnable entry |
 | --- | --- | --- | --- |
 | `.atto.toml` | app / project | no | yes (`[entrypoints].main`) |
+| `.atto.app.toml` | the same as `.atto.toml`, under another name | no | yes (`[entrypoints].main`) |
 | `.atto.pkg.toml` | library / SDK | yes, through its pinned package interface | no |
 | `.atto.cli.toml` | CLI tool | no | yes, as a command (`[cli].name`) |
 | `.oreslangc.cfg.toml` | legacy (migration only) | as before | as before |
@@ -21,6 +22,8 @@ Rules:
 
 * **The file name is the package kind.** `[package].kind` is optional. If present it must equal `app`, `library` or `cli` to match the file name. A contradiction is an error.
 * Two or more manifests in one folder are ambiguous. The build fails and names every manifest found.
+* `.atto.app.toml` is an alias of `.atto.toml`: same content, same meaning. Both in one folder are two manifests, so they are an error too.
+* A library or CLI pins exact dependency versions. Only an app may use a range. See [package dependencies v1](package-dependencies-v1.md#exact-versions-and-ranges).
 * `[cli]` is valid only in `.atto.cli.toml`. `[cli].name`, when present, is a lowercase command name (`[a-z0-9][a-z0-9-]*`).
 * Modern manifests need `schema_version = "1"` or a validated `[package].name` (`[a-z0-9][a-z0-9-]*`).
 * All three kinds are packages: each owns its namespaces, package identity, `pub[pkg]` visibility and incremental cache domain. Being an app or a CLI does not make code exempt from the package rules. The only differences are importability and entry points.

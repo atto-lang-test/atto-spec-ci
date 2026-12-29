@@ -28,7 +28,7 @@ A key is the exact `[package].name` of the dependency, quoted. A value takes one
 | `{ version = "1.4.2", source = "npm" }` | The same, from another [source](package-sources-and-authority-v1.md#2-naming-a-source-in-the-manifest) |
 | `{ version = "1.4.2", source = "npm", npm = "@foobar/http.client" }` | The same, when the npm name is not the usual one |
 
-- A version is `MAJOR.MINOR.PATCH`, in decimal without leading zeros. It is exact. Ranges such as `^1.4` are an error in v1.
+- A version is `MAJOR.MINOR.PATCH`, in decimal without leading zeros. Written alone it means exactly that version. Only an app may write a range: see [exact versions and ranges](#exact-versions-and-ranges).
 - Any other key or value type is an error. So is a duplicate key.
 - A package name is `@org.project.package`: always three components, separated by dots. Each component matches `[a-z0-9][a-z0-9_-]{0,63}`, so hyphens are allowed. Upper case is an error, so names cannot differ only by case. Names with one or two components are errors.
 - **No component of a Zed name contains a dot.** That holds for organizations, projects and packages, so `@org.project.package` always splits in one way.
@@ -37,6 +37,43 @@ A key is the exact `[package].name` of the dependency, quoted. A value takes one
 - The components are joined by dots because a slash always starts a [subpath](#6-from-package-to-file). `@org/project/package` is an error, not another spelling.
 - npm allows one slash in a name, so the same package is published there as `@org/project.package`. A package manager may accept that spelling on its command line. Manifests, locks and sources use only the dotted name.
 - There are no import aliases in the table. Use `as` in the import.
+
+### Exact versions and ranges
+
+| Manifest | Versions in `[dependencies]` |
+| --- | --- |
+| `.atto.pkg.toml` | Exact only |
+| `.atto.cli.toml` | Exact only |
+| `.atto.toml`, or its alias `.atto.app.toml` | Exact, or a range |
+
+A package and a CLI are installed by other people, so what they use must not change without a new release of them. An app is the end of the chain: its lock fixes what it uses.
+
+A range has one of these forms, with all three numbers written out:
+
+| Range | Accepts |
+| --- | --- |
+| `^1.4.2` | From 1.4.2 up to, not including, 2.0.0. For `^0.4.2` the limit is 0.5.0, and for `^0.0.2` it is 0.0.3 |
+| `~1.4.2` | From 1.4.2 up to, not including, 1.5.0 |
+| `>=1.4.2 <3.0.0` | From the first up to, not including, the second |
+
+- `*`, `latest`, `1.4` and `1.x` are errors in every manifest.
+- A range in a package or CLI manifest is an error, both when it is published and when another project reads it.
+- A published package or CLI gives a version for every dependency. A path without a version works only during development.
+- A range is used when the lock is written, never by a build. A build uses the locked version and checks that it lies in the range. A new release changes nothing until someone runs `zed update`.
+- For a range, zed-pkg takes the version that packages in the graph pin, if they pin one and the range accepts it. Otherwise it takes the highest version that the range accepts.
+
+### When two packages disagree
+
+Two packages may pin different versions of a third one. The graph holds [one version of each name](#5-one-graph), so zed-pkg stops and names both packages and both versions. It never picks one silently. The app or CLI at the root can decide:
+
+```toml
+[overrides]
+"@acme.net.http" = "1.4.3"
+```
+
+- An override is one exact version. It replaces what every package in the graph asks for under that name.
+- Only the root manifest's `[overrides]` counts. The table is an error in `.atto.pkg.toml`, and so is an override for a name that is not in the graph.
+- `.zpkg.lock` records the override and the versions it replaced, and an install lists them.
 
 ## 2. Who may import what
 
@@ -109,7 +146,7 @@ Paths are relative to the package folder, use `/`, and contain only ASCII letter
 
 - Each package's `deps` must equal the `[dependencies]` in its own manifest.
 - A locked package cannot have path dependencies, because they would lie outside its digest.
-- Every version dependency reachable from the root, including through path dependencies, must be in the lock with that exact version. An entry that nothing reaches is an error. Both mean the lock is out of date.
+- Every version dependency reachable from the root, including through path dependencies, must be in the lock with that exact version, or with a version that the app's range accepts, or with the root's override. `deps` keeps the versions the package itself asks for. An entry that nothing reaches is an error. Both mean the lock is out of date.
 
 A lock proves that the files are the ones that were locked. It does not prove who wrote them; that needs a lock digest from a trusted channel.
 
@@ -153,7 +190,8 @@ An error names the package that asked, the package it asked for and the manifest
 
 ## 8. Not in v1
 
-- Version ranges and choosing versions. A later resolver may write the lock; it does not change how a compiler reads it.
+- Choosing versions in a compiler. zed-pkg does that when it writes the lock.
+- Two versions of one package in a build.
 - Fetching, registries and signatures. [Package sources and authority v1](package-sources-and-authority-v1.md) says what zed-pkg must do there.
 - Optional, development-only and per-target dependencies.
 
