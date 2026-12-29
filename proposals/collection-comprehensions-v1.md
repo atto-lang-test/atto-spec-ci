@@ -11,8 +11,43 @@ The projection-first form is withdrawn. A bare list element followed by
 `for` is a syntax error, including across newlines. Do not treat this form
 as an alias, a formatter target or a positive AOT fixture. Existing list
 literals, indexing, conditional expressions and iterator statements retain
-their meanings. The semantics below are implementation goals pending a
-replacement grammar.
+their meanings. The replacement below is a draft.
+
+## Qualified comprehension
+
+Use `std.comp` as a short alias of `std.comprehension`. Both names denote the
+same proposed intrinsic. Neither introduces a global keyword or an ordinary
+runtime callback. Both spellings accept these forms.
+
+```atto
+val List<int> squares = std.comp(for x in numbers, when x > 3, -> x * x);
+
+val List<int> other = std.comprehension!
+    for x in numbers,
+    when x > 3,
+    -> x * x;
+```
+
+```ebnf
+head = "std", ".", ("comp" | "comprehension") ;
+expression_form = head, "(", body, ")" ;
+local_initializer_form = head, "!", body, ";" ;
+body = generator, ",", { (generator | guard), "," }, "->", expression ;
+generator = "for", identifier, "in", expression ;
+guard = "when", expression ;
+```
+
+The bang must touch the member name. In this initial profile the bang
+form occupies a complete local initializer after `=`. Its semicolon belongs
+to the declaration. Use parentheses for nesting. The first token after
+the opening delimiter must be `for` to enter this grammar. Ordinary
+`std.comp(1, -> 2)` keeps its zero-argument lambda. Within the body only
+a clause boundary consumes the projection arrow. Nested calls and list
+literals own their internal commas. Require exactly one final projection,
+no trailing comma and no fat arrow. A guard applies to the bindings in
+scope at its position. Normalize aliases before type checking. Require
+resolution to the actual standard intrinsic before lowering. Shadowed
+names must never gain intrinsic privileges.
 
 Before adopting a spelling, show how the parser selects it using tokens
 alone, without type information, whitespace heuristics or speculative
