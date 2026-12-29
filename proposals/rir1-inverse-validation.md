@@ -84,3 +84,26 @@ Use [JS #1388](https://github.com/atto-lang/atto-source.js/pull/1388),
 The formal experiment README pins the inputs. Run both backend tests and the
 differential harness. Local evidence covers C and ESM on the host only.
 No full Atto program, distributed deployment or hardware has been certified.
+
+### Typed frontend example
+
+The JS worker extraction test uses existing int locals. The worker computes
+the signed projection while the validator sees unsigned bit patterns. With
+initial slots (7, INT64_MIN, 5, 3), the three assignments below lower to x01,
+x20 and x32 in that order.
+
+    a ^^= b;
+    c ^^= a;
+    d = d ^^ c;
+
+XOR commutes with projection to 64 bits and the signed result remains in range.
+The expected returned d is -9223372036854775807. The inverse restores all slots,
+including a, b and c that the return operation would discard. This is why the
+certificate covers the mutation region and excludes both initialization and
+return. The typed extractor refuses self-XOR, effects, other arithmetic and
+computed operands. The ordinary worker still compiles valid irreversible code.
+
+Reproduce with guest.sh at formal revision
+4846522a59b50312a05c6ac0cdf534b32e5ab3af. This checks an independently
+specified RIR and four complete native states for one source example. A general
+Atto-to-RIR proof is still outstanding.
