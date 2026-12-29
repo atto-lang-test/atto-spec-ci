@@ -5,13 +5,27 @@ Status: PROPOSAL; all compiler execution NOT_EXECUTED. Tracks #860 and atto-plat
 ## Reconciliation
 Reuse inline-collection-literals-v1, unit-tuple-record-v3, collection-storage-contract-v1, current ownership and lifetime contracts, and chapter 23 pull/push collections. Preserve existing List identity; persistent versus growable List remains unresolved in the storage contract. Do not infer a new representation. Map entries use =>, not identifier-colon Record fields. Set and lazy-generator syntax remain separate follow-ups.
 
-## Candidate grammar
-```ebnf
-list_comprehension = "[", expression, generator, { generator | guard }, "]" ;
-generator = "for", binding, "in", expression ;
-guard = "if", expression ;
-```
-Binding initially a single identifier. Clause delimiters are contextual at the current nesting level; ordinary literals, nested expressions and existing conditional syntax retain their grammar. No trailing comma or mixed literal/comprehension entries in v1. Formatter round-trip must preserve AST and evaluation order. Map form is a follow-up using key => value projection.
+## Syntax decision
+
+The projection-first form is withdrawn. A bare list element followed by
+`for` is a syntax error, including across newlines. Do not treat this form
+as an alias, a formatter target or a positive AOT fixture. Existing list
+literals, indexing, conditional expressions and iterator statements retain
+their meanings. The semantics below are implementation goals pending a
+replacement grammar.
+
+Before adopting a spelling, show how the parser selects it using tokens
+alone, without type information, whitespace heuristics or speculative
+execution. Check nested expressions, ordinary list and array literals,
+indexing, conditional expressions, loop scopes, function types, lambdas,
+map entries and generator boundaries. Test strict and compatibility modes
+and require parse–format–parse equivalence for every admitted form.
+
+Compile through the normal checked AOT pipeline. A rejected program must
+produce no executable. For positive cases run the emitted guest without
+source access or interpreter fallback and compare with an explicit loop,
+including side effects and cleanup. Parser acceptance alone proves neither
+guest execution nor grammar uniqueness.
 
 ## Typed semantics
 Evaluate each source exactly once per activation of its enclosing clauses, obtain its iterator once, then advance in source order. Each generator binds a fresh lexical variable; its own source is evaluated in the preceding scope. Each guard requires bool and runs only when preceding clauses succeed. Projection runs once per accepted tuple. No implicit parallelism, sorting, deduplication, cloning, or truthiness. Infer element type statically, even when zero elements are produced; contextual type must be compatible. Reject unresolved types. Preserve existing collection identity and expected-type rules.
