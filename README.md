@@ -41,6 +41,8 @@ Define normative syntax and semantics; document actor isolation, effects, owners
 
 ## Language contracts
 
+- [Grouped `impl` methods for classes and structs](language/grouped-impl-receivers-v1.md) — proposed receiver syntax, unchanged nominal and structural checks. Guest execution unverified.
+
 - [Stateful actors and elastic process memory v1](architecture/stateful-large-heaps-v1.md): owner-directed TARGET; preserves 4 GiB private actor heaps, enables large capability-checked external regions and 108 GiB aggregate guest-memory qualification; NOT_EXECUTED.
 - [Actor language host and language-neutral API/ABI v1](language/actor-language-host-abi-v1.md) and [Actor extension negotiation and checkpoint interchange v1](language/actor-extension-negotiation-v1.md): candidate contracts for embedded language-host runtimes, synchronous 10-bit extension negotiation (`polyglot`, `proxy`, `hotload`, `durable`), upgrade admission, and foreign-language actors across [atto-actor-abi.c](https://github.com/atto-lang/atto-actor-abi.c), [atto-polyglot-actors](https://github.com/atto-lang/atto-polyglot-actors), and [atto-proxy-workers](https://github.com/atto-lang/atto-proxy-workers); no backend certification.
 
