@@ -10,7 +10,8 @@ impl Registry {
     pub(crate) fn register(&mut self, id: String, key: VerifyingKey,
         issuer: String, tenant: String) -> bool {
         if id.is_empty() || issuer.is_empty() || tenant.is_empty() ||
-           key.is_weak() || self.keys.contains_key(&id) { return false; }
+           key.is_weak() || self.keys.contains_key(&id) ||
+           self.keys.values().any(|entry| entry.key.as_bytes() == key.as_bytes()) { return false; }
         self.keys.insert(id, Entry { key, issuer, tenant, revoked: false });
         true
     }
@@ -52,7 +53,9 @@ mod tests {
         assert!(!verify(&reg,"missing","a",&key));
         assert!(!verify(&reg,"k1","a",&other));
         assert!(!reg.register("k1".into(),other.verifying_key(),"authority".into(),"a".into()));
+        assert!(!reg.register("alias".into(),key.verifying_key(),"authority".into(),"b".into()));
         assert!(reg.revoke("k1"));
+        assert!(!reg.register("alias".into(),key.verifying_key(),"authority".into(),"a".into()));
         assert!(!verify(&reg,"k1","a",&key));
         assert!(!reg.register("k1".into(),key.verifying_key(),"authority".into(),"a".into()));
         assert!(reg.register("k2".into(),other.verifying_key(),"authority".into(),"a".into()));
