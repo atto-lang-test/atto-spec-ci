@@ -30,7 +30,7 @@ A key is the exact `[package].name` of the dependency, quoted. A value takes one
 
 - A version is `MAJOR.MINOR.PATCH`, in decimal without leading zeros. Written alone it means exactly that version. Only an app may write a range: see [exact versions and ranges](#exact-versions-and-ranges).
 - Any other key or value type is an error. So is a duplicate key.
-- A package name is `@org.project.package`: always three components, separated by dots. Each component matches `[a-z0-9][a-z0-9_-]{0,63}`, so hyphens are allowed. Upper case is an error, so names cannot differ only by case. Names with one or two components are errors.
+- A package name is `@org.project.package`: always three components, separated by dots. Each component matches `[a-z0-9][a-z0-9_-]{0,63}`, so hyphens and underscores are both allowed: `@acme.net.http-cli` and `@acme.net.http_cli` are valid names. The registry holds [only one of the two](package-sources-and-authority-v1.md). Upper case is an error, so names cannot differ only by case. Names with one or two components are errors.
 - **No component of a Zed name contains a dot.** That holds for organizations, projects and packages, so `@org.project.package` always splits in one way.
 - Another package manager may allow dots in its names. A component with a dot is then written in single quotes and still counts as one: `@org.'project.1'.foo` is organization `org`, project `project.1`, package `foo`. This is legal only in a dependency whose `source` is not `zed`. Inside the quotes are two or more parts joined by single dots, at most 128 characters in all, and each part matches the pattern above. Quotes around a component without a dot are an error, so every name has one spelling.
 - A source or manifest that holds such a name puts it in a double-quoted string: `from pkg:corp "@org.'project.1'.foo"`. Folder names and web addresses leave the quotes out, because a slash already separates the components there.
@@ -44,9 +44,10 @@ A key is the exact `[package].name` of the dependency, quoted. A value takes one
 | --- | --- |
 | `.atto.pkg.toml` | Exact only |
 | `.atto.cli.toml` | Exact only |
+| `.atto.daemon.toml` | Exact only |
 | `.atto.toml`, or its alias `.atto.app.toml` | Exact, or a range |
 
-A package and a CLI are installed by other people, so what they use must not change without a new release of them. An app is the end of the chain: its lock fixes what it uses.
+Packages, CLIs and daemons are installed by other people, so what they use must not change without a new release of them. An app is the end of the chain: its lock fixes what it uses.
 
 A range has one of these forms, with all three numbers written out:
 
@@ -57,14 +58,14 @@ A range has one of these forms, with all three numbers written out:
 | `>=1.4.2 <3.0.0` | From the first up to, not including, the second |
 
 - `*`, `latest`, `1.4` and `1.x` are errors in every manifest.
-- A range in a package or CLI manifest is an error, both when it is published and when another project reads it.
-- A published package or CLI gives a version for every dependency. A path without a version works only during development.
+- A range in a package, CLI or daemon manifest is an error, both when it is published and when another project reads it.
+- A published package, CLI or daemon gives a version for every dependency. A path without a version works only during development.
 - A range is used when the lock is written, never by a build. A build uses the locked version and checks that it lies in the range. A new release changes nothing until someone runs `zed update`.
 - For a range, zed-pkg takes the version that packages in the graph pin, if they pin one and the range accepts it. Otherwise it takes the highest version that the range accepts.
 
 ### When two packages disagree
 
-Two packages may pin different versions of a third one. The graph holds [one version of each name](#5-one-graph), so zed-pkg stops and names both packages and both versions. It never picks one silently. The app or CLI at the root can decide:
+Two packages may pin different versions of a third one. The graph holds [one version of each name](#5-one-graph), so zed-pkg stops and names both packages and both versions. It never picks one silently. The app, CLI or daemon at the root can decide:
 
 ```toml
 [overrides]
@@ -79,7 +80,7 @@ Two packages may pin different versions of a third one. The graph holds [one ver
 
 - A file may import a package only if **its own package** lists it in `[dependencies]`. A dependency of a dependency is not visible.
 - A package cannot depend on itself. Files of one package use file imports.
-- The dependency folder must hold `.atto.pkg.toml`, and its `[package].name` must equal the key. A different name is an error, never a rename. App and CLI packages cannot be dependencies.
+- The dependency folder must hold `.atto.pkg.toml`, and its `[package].name` must equal the key. A different name is an error, never a rename. App, CLI and daemon packages cannot be dependencies.
 - An undeclared package is an error. A compiler MUST NOT look for it in search paths, a home folder, a registry or a folder with a similar name. [`ATTO_PATH`](atto-path-v1.md) can supply a declared package that has no lock entry, never an undeclared one.
 - `core`, `alloc` and `std` are not packages. They need no entry, and an entry cannot replace them.
 
@@ -127,7 +128,7 @@ zed-pkg is the package manager for AttoLang, and `.zpkg.lock` is the lock it use
 ### Reading the lock
 
 - A lock is accepted only in canonical form: packages sorted by name, `deps` sorted and separated by commas, fixed key order, LF line endings.
-- `root` must equal the root package's name and version.
+- `root` must equal the root package's name and version. For [several packages in one folder](several-packages-in-one-folder-v1.md#4-locks-builds-and-releases) it lists all of them.
 - `vendor:<folder>` is relative to the root package and follows the path rules above, without `..`.
 - `registry:` names a package that has not been vendored. Compiling never fetches it: the build fails and asks for the package to be vendored first.
 - `tree_sha256` is checked before any file of the package is parsed. It covers **every** file below the folder, so an added file is a mismatch too. A symlink or special file there is an error.

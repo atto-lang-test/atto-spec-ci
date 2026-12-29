@@ -275,7 +275,7 @@ Acceptance tests must prove both allowed and denied binding paths for every form
 
 ## 3. Packages, manifests and subpaths
 
-New registry publication identity: `@org.project.package`. All three components are required, separated by dots; the [name rules](package-dependencies-v1.md#1-the-table) allow hyphens. `@org` is an organization scope, project is a product/project family and package is the independently versioned unit. A slash starts a public exported subpath, never another inferred package root or a folder. One- and two-component names, and the earlier `@org/project/package` spelling, are errors. The `pkg` keyword selects the external resolver.
+New registry publication identity: `@org.project.package`. All three components are required, separated by dots; the [name rules](package-dependencies-v1.md#1-the-table) allow hyphens and underscores. `@org` is an organization scope, project is a product/project family and package is the independently versioned unit. A slash starts a public exported subpath, never another inferred package root or a folder. One- and two-component names, and the earlier `@org/project/package` spelling, are errors. The `pkg` keyword selects the external resolver.
 
 ```atto
 import pkg '@atto-lang.network.http';
