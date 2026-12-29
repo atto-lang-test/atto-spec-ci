@@ -119,3 +119,23 @@ This covers 12,288 observations. It establishes no unbounded proof.
 The compiled scalar callback fixture and the native graph are intermediate
 evidence. To count a guest case the Atto program must itself construct and
 operate the signal through the relevant public API.
+
+## Canonical hosted signal guest
+
+Use [reactive-main.atto](../conformance/reactive-main.atto) unchanged. Both
+Computed and Effect receive zero-argument lambdas written with `|| ->`.
+The update transform receives one argument with `|n| ->`. In these positions
+reject `() ->` and incorrect arities before producing an artifact.
+
+The observable result comes from the destination cell. The initial effect
+writes 20. Setting the source to 20 publishes 40. Incrementing it by one
+publishes 42. Running the hosted program must return 42. Do not infer
+full generic signal support from this integer case.
+
+The [variant matrix](../conformance/reactive-variants-v1.json) consists of
+independent changes to the original fixture. Apply each pair once in order.
+Every search string must occur exactly once. Reject the test setup on an
+ambiguous or missing match. For rejection cases require a compiler diagnostic
+and no output artifact. For positive cases execute a fresh artifact and
+compare the result. Record backend, compiler revision, fixture and build
+mode separately from this target registry. A skipped case has no verdict.
