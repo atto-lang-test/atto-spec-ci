@@ -1,0 +1,64 @@
+//! Separate database reference, not protection against rollback of both stores.
+use crate::{anchor::{Anchor,AnchorError},revision::{Revision,compare,Verdict}};
+use rusqlite::{Connection,params,OptionalExtension,TransactionBehavior};
+use std::sync::Mutex;
+pub struct DurableAnchor(Mutex<Connection>);
+fn unavailable(_:rusqlite::Error)->AnchorError { AnchorError::Unavailable }
+impl DurableAnchor {
+    /// Host must provision an independent storage and recovery domain.
+    pub fn open(path:&std::path::Path)->Result<Self,AnchorError> {
+        let db=Connection::open(path).map_err(unavailable)?;
+        db.execute_batch("PRAGMA synchronous=FULL;
+          CREATE TABLE IF NOT EXISTS anchor (
+            tenant TEXT PRIMARY KEY NOT NULL,
+            revision INTEGER NOT NULL CHECK(revision BETWEEN 1 AND 9007199254740991),
+            digest BLOB NOT NULL CHECK(length(digest)=32)
+          ) STRICT;").map_err(unavailable)?;
+        Ok(Self(Mutex::new(db)))
+    }
+    /// Explicit trusted administrative enrollment; never automatic on admission.
+    pub(crate) fn enroll(&self,tenant:&str,revision:Revision)->Result<(),AnchorError>{
+        if tenant.is_empty() || revision.number==0 || revision.number>9_007_199_254_740_991 {
+            return Err(AnchorError::Rejected);
+        }
+        self.0.lock().map_err(|_|AnchorError::Unavailable)?.execute(
+            "INSERT INTO anchor VALUES (?1,?2,?3)",
+            params![tenant,revision.number,&revision.digest[..]]).map_err(unavailable)?;
+        Ok(())
+    }
+}
+impl Anchor for DurableAnchor {
+    fn read(&self,tenant:&str)->Result<Option<Revision>,AnchorError>{
+        let db=self.0.lock().map_err(|_|AnchorError::Unavailable)?;
+        let row:Option<(u64,Vec<u8>)>=db.query_row(
+            "SELECT revision,digest FROM anchor WHERE tenant=?1",params![tenant],
+            |r|Ok((r.get(0)?,r.get(1)?))).optional().map_err(unavailable)?;
+        row.map(|(number,digest)|Ok(Revision{number,digest:digest.try_into().map_err(|_|AnchorError::Unavailable)?})).transpose()
+    }
+    fn advance(&self,tenant:&str,expected:Revision,next:Revision)->Result<(),AnchorError>{
+        if compare(Some(expected),next)!=Verdict::Advance {return Err(AnchorError::Rejected);}
+        let mut db=self.0.lock().map_err(|_|AnchorError::Unavailable)?;
+        let tx=db.transaction_with_behavior(TransactionBehavior::Immediate).map_err(unavailable)?;
+        let count=tx.execute("UPDATE anchor SET revision=?1,digest=?2
+            WHERE tenant=?3 AND revision=?4 AND digest=?5",
+            params![next.number,&next.digest[..],tenant,expected.number,&expected.digest[..]]).map_err(unavailable)?;
+        if count!=1{return Err(AnchorError::Conflict);}
+        tx.commit().map_err(unavailable)
+    }
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test] fn cas_rejects_stale_and_missing() {
+        let a=DurableAnchor::open(std::path::Path::new(":memory:")).unwrap();
+        let old=Revision{number:1,digest:[1;32]};
+        let next=Revision{number:2,digest:[2;32]};
+        assert_eq!(a.read("t").unwrap(),None);
+        a.enroll("t",old).unwrap();
+        assert!(a.enroll("t",old).is_err());
+        a.advance("t",old,next).unwrap();
+        assert_eq!(a.advance("t",old,next),Err(AnchorError::Conflict));
+        assert_eq!(a.advance("t",next,old),Err(AnchorError::Rejected));
+        assert_eq!(a.read("t").unwrap(),Some(next));
+    }
+}
