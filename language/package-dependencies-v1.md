@@ -1,0 +1,159 @@
+# Package dependencies v1
+
+**Status: TARGET, 2026-12-26.** This document says how a package names the packages it uses, and how a compiler turns `pkg '@acme.bar.baz'` into a folder. It completes [static imports v2, section 3](static-imports-v2.md#3-packages-manifests-and-subpaths), which defines the import forms but not where a package comes from. [Default namespaces and re-exports v1](default-namespace-and-reexports-v1.md) decides what the package publishes, and [import path resolution v1](import-path-resolution-v1.md) covers files inside one package.
+
+The goal is that **the same sources, manifests and lock always select the same packages**, on every platform, without a network.
+
+## 1. The table
+
+```toml
+# .atto.pkg.toml of the importing package
+[package]
+name = "@acme.bar.app"
+version = "1.0.0"
+
+[dependencies]
+"@acme.bar.baz" = { path = "../baz" }
+"@acme.net.http" = "1.4.2"
+```
+
+A key is the exact `[package].name` of the dependency, quoted. A value takes one of these forms:
+
+| Value | Meaning |
+| --- | --- |
+| `{ path = "../baz" }` | The package in that folder, as it is now |
+| `{ path = "../baz", version = "1.0.0" }` | The same, and its version must be `1.0.0` |
+| `"1.4.2"` | Exactly this version, found through [`.atto.lock`](#4-attolock) |
+| `{ version = "1.4.2" }` | The same as `"1.4.2"` |
+
+- A version is `MAJOR.MINOR.PATCH`, in decimal without leading zeros. It is exact. Ranges such as `^1.4` are an error in v1.
+- Any other key or value type is an error. So is a duplicate key.
+- A package name is `@org.project.package`: always three components, separated by dots. Each component matches `[a-z0-9][a-z0-9_-]{0,63}`, so hyphens are allowed. Upper case is an error, so names cannot differ only by case. Names with one or two components are errors.
+- The components are joined by dots because a slash always starts a [subpath](#6-from-package-to-file). `@org/project/package` is an error, not another spelling.
+- npm allows one slash in a name, so the same package is published there as `@org/project.package`. A package manager may accept that spelling on its command line. Manifests, locks and sources use only the dotted name.
+- There are no import aliases in the table. Use `as` in the import.
+
+## 2. Who may import what
+
+- A file may import a package only if **its own package** lists it in `[dependencies]`. A dependency of a dependency is not visible.
+- A package cannot depend on itself. Files of one package use file imports.
+- The dependency folder must hold `.atto.pkg.toml`, and its `[package].name` must equal the key. A different name is an error, never a rename. App and CLI packages cannot be dependencies.
+- An undeclared package is an error. A compiler MUST NOT look for it in search paths, environment variables, a home folder, a registry or a folder with a similar name.
+- `core`, `alloc` and `std` are not packages. They need no entry, and an entry cannot replace them.
+
+## 3. Path dependencies
+
+- The path is relative to the folder of the manifest that contains it. It uses `/`, and it may start with `./` or `../`. Absolute paths, drive letters, `~`, backslashes and `${NAME}` are errors.
+- `..` folds as text, letter case is exact, and no folder named by the path may be a symlink. These are the rules of [import path resolution v1](import-path-resolution-v1.md).
+- The folder may lie outside the importing package. This is the only way a build reads another folder, and the manifest shows it.
+- A path dependency is read as it is now. It is not in the lock and has no digest. Use it for packages developed together.
+
+## 4. `.atto.lock`
+
+Version dependencies are resolved only through `.atto.lock`, next to the manifest of the **root package**: the package that owns the entry file. Locks inside dependencies are ignored.
+
+The format is the canonical form that atto-source.rs already defines (`docs/dependency-lock-v1.md`):
+
+```toml
+# .atto.lock v1: generated from .zpkg.lock; do not edit by hand
+[lock]
+version = "1"
+root = "@acme.bar.app@1.0.0"
+offline = "true"
+uses = ".zpkg.lock"
+uses_sha256 = "<64 lowercase hex digits>"
+
+[[package]]
+name = "@acme.net.http"
+version = "1.4.2"
+source = "vendor:vendor/acme-net-http"
+tree_sha256 = "<64 lowercase hex digits>"
+deps = ""
+```
+
+This document changes three things in that format. The file name starts with a dot. `[lock]` may name the package manager's lock (see below). And names have three components: an identity `name@version` is therefore split at its **last** `@`, and a registry source is `registry:@org.project.package`.
+
+### The package manager's lock
+
+zed-pkg is the package manager for AttoLang, and `.zpkg.lock` is the lock it uses. It alone decides versions. `.atto.lock` is generated from it and tells the compiler which folder holds each package.
+
+- `uses` is `.zpkg.lock`, the file next to `.atto.lock`. `uses_sha256` is the SHA-256 of that file's bytes. Both are present, or neither is.
+- When they are present, the compiler checks that the file exists and has that digest. It does not need to parse it.
+- When a `.zpkg.lock` lies next to a `.atto.lock` that does not name it, the lock is out of date.
+- Leave both out only for a project that vendors its packages without a package manager.
+
+### Reading the lock
+
+- A lock is accepted only in canonical form: packages sorted by name, `deps` sorted and separated by commas, fixed key order, LF line endings.
+- `root` must equal the root package's name and version.
+- `vendor:<folder>` is relative to the root package and follows the path rules above, without `..`.
+- `registry:` names a package that has not been vendored. Compiling never fetches it: the build fails and asks for the package to be vendored first.
+- `tree_sha256` is checked before any file of the package is parsed. It covers **every** file below the folder, so an added file is a mismatch too. A symlink or special file there is an error.
+
+### Tree digest
+
+SHA-256 over these bytes, with files sorted by path:
+
+1. `atto-dependency-tree-v1` and one zero byte;
+2. the number of files, as 8 bytes, little-endian;
+3. for each file: the length of its path in 8 bytes, little-endian; the path; and the 32-byte SHA-256 of its content.
+
+Paths are relative to the package folder, use `/`, and contain only ASCII letters, digits, `_`, `-` and `.`. The conformance file holds a test vector.
+
+### The lock matches the manifests
+
+- Each package's `deps` must equal the `[dependencies]` in its own manifest.
+- A locked package cannot have path dependencies, because they would lie outside its digest.
+- Every version dependency reachable from the root, including through path dependencies, must be in the lock with that exact version. An entry that nothing reaches is an error. Both mean the lock is out of date.
+
+A lock proves that the files are the ones that were locked. It does not prove who wrote them; that needs a lock digest from a trusted channel.
+
+## 5. One graph
+
+- The whole graph is checked before any source is parsed, including dependencies that no import uses.
+- A name has one version and one folder in the whole graph. Two versions, or two folders for one name, are an error that names both sides. A compiler never picks one.
+- Cycles between packages are an error.
+- Order in the table, in the lock and on disk never changes the result.
+- A compiler may limit the graph. It MUST support at least 64 packages.
+
+## 6. From package to file
+
+An import such as `import http as web from pkg '@acme.bar.baz';` is resolved in this order:
+
+1. Find `@acme.bar.baz` among the dependencies of the importing file's package.
+2. Match `http` against the package's `[namespaces]`, or read `[exports]` for a subpath import. `default` follows the [default namespace rules](default-namespace-and-reexports-v1.md#3-declaring-the-default-namespace).
+3. Open that entry file under the dependency's **own** package root. Its relative and `+` imports, and its `[dependencies]`, are those of its own package.
+
+The source names the package up to the first slash. Whatever follows is the subpath: `pkg '@acme.bar.baz/net/http'` is subpath `net/http`. A subpath is a key of `[exports]`, never a folder. A folder or file that the package does not list cannot be imported, even when it exists.
+
+Only `pub` declarations and `export pub ... from` re-exports are reachable. `pub[pkg]` and private declarations are not, even when both packages share an organization.
+
+A type keeps the identity of the package that declares it. Two packages that declare the same namespace and type names have different types.
+
+## 7. Diagnostics
+
+An error names the package that asked, the package it asked for and the manifest or lock line to change. These codes are recommended:
+
+| Code | When |
+| --- | --- |
+| `E_PACKAGE_MANIFEST` | Bad table, value, name, version or path |
+| `E_PACKAGE_UNDECLARED` | Import of a package that is not in `[dependencies]` |
+| `E_PACKAGE_MISSING` | No library manifest in the dependency's folder |
+| `E_PACKAGE_IDENTITY` | Name or version differs from the one declared |
+| `E_PACKAGE_CONFLICT` | Two folders for one name |
+| `E_PACKAGE_CYCLE` | Packages depend on each other |
+| `E_PACKAGE_LOCK` | Lock missing, not canonical, out of date, different from the `.zpkg.lock` it names, not vendored, or without the version asked for |
+| `E_PACKAGE_DIGEST` | Files differ from `tree_sha256` |
+| `E_PACKAGE_NAMESPACE` | No such namespace, subpath or default namespace |
+
+## 8. Not in v1
+
+- Version ranges and choosing versions. A later resolver may write the lock; it does not change how a compiler reads it.
+- Fetching, registries, signatures and [URL dependencies](static-imports-v2.md#4-url-dependencies).
+- Optional, development-only and per-target dependencies.
+
+The `[namespace_dependencies]` table of the older `schema_version = "2"` profile is a separate legacy format and keeps its own rules.
+
+## 9. Evidence
+
+[conformance/package-dependencies-v1.json](../conformance/package-dependencies-v1.json) lists graph, lock and selection cases. `tests/package-dependencies.test.mjs` runs them through a small reference resolver. That shows the rules are consistent; it is not compiler evidence. Compiler evidence comes from the import matrix in atto-compilers-parity-testing (`fixtures/import-matrix-v1`).

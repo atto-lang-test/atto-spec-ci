@@ -25,7 +25,7 @@ test('static imports v2 documents namespace default, ns synonym, module kind and
     'import namespace services from "https://github.com/services1/services";',
     'import namespace myio from "https://github.com/my/io";',
     'import * as io from std.io;',
-    'import * as p from pkg \'@org/project/package\';',
+    'import * as p from pkg \'@org.project.package\';',
     'binds the entire public export view/tree of the resolved source under `x`',
     'nested namespaces are preserved, never flattened',
     'The quoted string is the canonical form for every file-path source',

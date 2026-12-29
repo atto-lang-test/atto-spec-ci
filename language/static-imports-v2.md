@@ -8,6 +8,8 @@
 
 **Clarification (2026-12-25):** [import path resolution v1](import-path-resolution-v1.md) defines which file a relative or project-root source names on every platform.
 
+**Clarification (2026-12-26):** [package dependencies v1](package-dependencies-v1.md) defines the `[dependencies]` table and the lock that `pkg` imports use.
+
 This amendment supersedes conflicting import grammar, selector, binding and collision rules in [unified static imports v1](unified-static-imports-v1.md), [core/alloc/std v1](core-alloc-std-libraries-v1.md) and [file/module constants v1](file-module-const-v1.md). Unchanged: public visibility, package isolation, library layering, target admission, initialization, source-file header rules and capability checks. Rationale: standard recognizable names for humans, documentation and AI training; aliases only when useful; no JavaScript-style star alias required.
 
 ## 1. Resolver domains
@@ -29,15 +31,15 @@ import namespace collections from 'alloc.collections';
 These are independent examples, not repeated declarations in one unit. Canonical user-facing identities are dotted, without `pkg`. A known old registered `atto.std/http`, `std/http` or `std/http.atto` selector can be supported as a compatibility spelling only if it resolves to the same compiler-owned unit. Do not revive `ores.*`, or guess that a different unit (e.g. num versus math) is an alias. A missing registered identity fails closed; these examples specify syntax, not availability of every unit. Existing layer, allocator and target gates remain in force. Built-in namespace view is independent of whether its implementation uses file-root declarations or a declared module; preserve public ABI via a registered export table. `import module` still selects actual public module declarations.
 
 ```atto
-import namespace http from pkg '@std/network/http';
-import namespace math from pkg '@core/math/math';
-import namespace collections from pkg '@alloc/data/collections';
-import namespace std.http from pkg '@std/network/http';
-import namespace core.math from pkg '@core/math/math';
-import namespace alloc.collections from pkg '@alloc/data/collections';
+import namespace http from pkg '@std.network.http';
+import namespace math from pkg '@core.math.math';
+import namespace collections from pkg '@alloc.data.collections';
+import namespace std.http from pkg '@std.network.http';
+import namespace core.math from pkg '@core.math.math';
+import namespace alloc.collections from pkg '@alloc.data.collections';
 ```
 
-The external names and dotted lexical bindings are allowed even if they resemble built-ins. Trust is attached only to authenticated resolved identity, never lexical spelling. Earlier two-component examples such as `@std/http` are legacy compatibility candidates, not canonical new publication names. `pkg 'std.http'` is external if admitted by the legacy registry; it must never resolve to the builtin. Quoted relative paths (`./utils.atto`, `../utils.atto`) select local files. Project-root sources begin with `+` and are written as a quoted string (`"+src/common"`); the unquoted form (`+src/common`) is legacy compatibility only and never canonical in new code. They resolve only within the governed project/package root, and a legacy `+/` spelling is admitted only where separately compatibility-gated. An absolute `https://...` string directly after `from` selects the URL dependency domain and is equivalent to the same URL written after `pkg`. No fallback among domains; no filesystem search for an unknown built-in, registry fallback for missing local file or reinterpretation of failed URL imports.
+The external names and dotted lexical bindings are allowed even if they resemble built-ins. Trust is attached only to authenticated resolved identity, never lexical spelling. Two-component names such as `@std/http` are errors. `pkg 'std.http'` is external if admitted by the legacy registry; it must never resolve to the builtin. Quoted relative paths (`./utils.atto`, `../utils.atto`) select local files. Project-root sources begin with `+` and are written as a quoted string (`"+src/common"`); the unquoted form (`+src/common`) is legacy compatibility only and never canonical in new code. They resolve only within the governed project/package root, and a legacy `+/` spelling is admitted only where separately compatibility-gated. An absolute `https://...` string directly after `from` selects the URL dependency domain and is equivalent to the same URL written after `pkg`. No fallback among domains; no filesystem search for an unknown built-in, registry fallback for missing local file or reinterpretation of failed URL imports.
 
 ## 2. Syntax and binding
 
@@ -83,7 +85,7 @@ import fnc sleep, now from std.time;
 import const PI from core.math;
 import module http, http3 from std.http;
 import class Path from std.fs;
-import actor Worker from pkg '@acme/jobs/worker';
+import actor Worker from pkg '@acme.jobs.worker';
 import enum Status from std.http;
 import trait Readable from core.io;
 import interface Writable from core.io;
@@ -128,37 +130,37 @@ Atto keeps Go-style static string import paths while retaining Atto's `from` cla
 
 ```atto
 import * as io from std.io;                    // io = one unit's public export view
-import * as p from pkg '@org/project/package'; // p = package-root public export tree
+import * as p from pkg '@org.project.package'; // p = package-root public export tree
 ```
 
-For `std.io`, `io` (or any other alias) denotes that single library unit's public exports (`io.member`). For a package root that exposes several public namespaces, `p` denotes the package-root tree (`p.namespace.member`, with root declarations at `p.member` if exported); nested namespaces are preserved, never flattened. A package subpath or selected namespace binds only that namespace's view. Star-as is compatibility syntax; canonical equivalents are aliasing a single unit or namespace (`import namespace io as x from std.io;`) and the package-root postfix alias (`import pkg '@org/project/package' as x;`).
+For `std.io`, `io` (or any other alias) denotes that single library unit's public exports (`io.member`). For a package root that exposes several public namespaces, `p` denotes the package-root tree (`p.namespace.member`, with root declarations at `p.member` if exported); nested namespaces are preserved, never flattened. A package subpath or selected namespace binds only that namespace's view. Star-as is compatibility syntax; canonical equivalents are aliasing a single unit or namespace (`import namespace io as x from std.io;`) and the package-root postfix alias (`import pkg '@org.project.package' as x;`).
 
 ### 2.1 Mixed-kind selectors with explicit delimited groups
 
 An outer pair of parentheses or square brackets may introduce a heterogeneous selection list. An outer delimiter is not required when every top-level item specifies its kind. Same-kind groups may use either kind-first spelling, such as `class (C, D)` or `class [C, D]`, or the earlier kind-inside spelling, such as `(class C, D)` or `[class C, D]`. Parentheses and square brackets are interchangeable at each grouping position independently; each opening delimiter must match its own closing delimiter. All are static syntax, not runtime tuple, array, call or destructuring expressions.
 
 ```atto
-import class (C, D), fnc (f, g), module m, namespace (z) from pkg '@a/b/c';
+import class (C, D), fnc (f, g), module m, namespace (z) from pkg '@a.b.c';
 import
     class [C, D as Data],
     fnc [f as fetch, g],
     module (m, n),
     namespace (z)
-from pkg '@a/b/c';
-import ([class C, D], fnc [f, g], module m, namespace [z]) from pkg '@a/b/c';
-import (class C, fnc f, (module x, y, z)) from pkg '@foo/bar/baz';
-import [class C, fnc f, (module x, y, z)] from pkg '@foo/bar/baz';
-import (class (C, D), fnc (f, g), module m, namespace (z)) from pkg '@a/b/c';
-import class C, fnc f, module m from pkg '@a/b/c';
+from pkg '@a.b.c';
+import ([class C, D], fnc [f, g], module m, namespace [z]) from pkg '@a.b.c';
+import (class C, fnc f, (module x, y, z)) from pkg '@foo.bar.baz';
+import [class C, fnc f, (module x, y, z)] from pkg '@foo.bar.baz';
+import (class (C, D), fnc (f, g), module m, namespace (z)) from pkg '@a.b.c';
+import class C, fnc f, module m from pkg '@a.b.c';
 ```
 
 The first example selects two classes, two functions, one module and one namespace. It is equivalent to:
 
 ```atto
-import class C, D from pkg '@a/b/c';
-import fnc f, g from pkg '@a/b/c';
-import module m from pkg '@a/b/c';
-import namespace z from pkg '@a/b/c';
+import class C, D from pkg '@a.b.c';
+import fnc f, g from pkg '@a.b.c';
+import module m from pkg '@a.b.c';
+import namespace z from pkg '@a.b.c';
 ```
 
 Every mixed-list item is either a kind-qualified single selector or an explicitly delimited same-kind group. Kind inheritance is confined to the group and never crosses a top-level comma. All group spellings permit a single selector: `namespace (z)`, `namespace [z]`, `(namespace z)` and `[namespace z]` introduce exactly the same binding as `namespace z`. Empty groups, kind changes within a group, further inner nesting, missing kinds, mismatched delimiters and leading/double commas are errors. A single trailing comma is allowed in an outer delimited list only; no trailing comma inside a same-kind group or an undelimited list.
@@ -230,7 +232,7 @@ import self.utils;          // current namespace
 The contextual roots pkg, self, parent and super are namespace paths only in this import grammar; pkg followed by a string remains the external dependency selector. [Namespace modes v2](namespace-modes-v2.md#relative-namespace-references-proposed-parent-spelling) defines tagged named/derived, folder and file-local parent anchors. Parent and super are equivalent, repeatable leading ancestor components. Resolve only through the pinned logical graph, not a filesystem walk or implicit aggregation; a file-local source may navigate through its verified containing-folder anchor but never gains membership. Pathless virtual units cannot ascend. Reject traversal above package root, absent targets and unauthorized visibility. Do not modify pkg:: / imports:: callable lookup or treat a group self leaf as a lexical self root.
 
 ```atto
-import pkg '@atto-lang/network/http';
+import pkg '@atto-lang.network.http';
 import http.HttpClient;
 import atto_lang.network.http.{HttpRequest, HttpResponse};
 ```
@@ -271,13 +273,13 @@ Acceptance tests must prove both allowed and denied binding paths for every form
 
 ## 3. Packages, manifests and subpaths
 
-New registry publication identity: `@org/project/package`. Each component is a nonempty registry-validated name. `@org` is an organization scope, project is a product/project family and package is the independently versioned unit. Additional slash components denote a public exported subpath, never another inferred package root. Existing unscoped or two-component identities may retain edition-gated legacy resolution; no silent identity migration. The `pkg` keyword selects the external resolver.
+New registry publication identity: `@org.project.package`. All three components are required, separated by dots; the [name rules](package-dependencies-v1.md#1-the-table) allow hyphens. `@org` is an organization scope, project is a product/project family and package is the independently versioned unit. A slash starts a public exported subpath, never another inferred package root or a folder. One- and two-component names, and the earlier `@org/project/package` spelling, are errors. The `pkg` keyword selects the external resolver.
 
 ```atto
-import pkg '@atto-lang/network/http';
-import pkg '@atto-lang/network/websocket';
-import pkg '@canonical/cloud/telemetry';
-import pkg '@acme/database/postgres';
+import pkg '@atto-lang.network.http';
+import pkg '@atto-lang.network.websocket';
+import pkg '@canonical.cloud.telemetry';
+import pkg '@acme.database.postgres';
 ```
 
 These bind public static package trees, naturally accessible as http, websocket, telemetry and postgres, respectively, when unambiguous. No exports are flattened into the lexical scope; no package object is allocated. A package can expose root functions/types and multiple public namespaces.
@@ -285,9 +287,9 @@ These bind public static package trees, naturally accessible as http, websocket,
 Preferred namespace import selects an exported namespace by name from the package manifest, independent of physical source layout:
 
 ```atto
-import namespace c from pkg '@org/project/package';
-import namespace http, http3, c from pkg '@org/project/package';
-import namespace c from pkg '@org/project/package/a/b/c';
+import namespace c from pkg '@org.project.package';
+import namespace http, http3, c from pkg '@org.project.package';
+import namespace c from pkg '@org.project.package/a/b/c';
 ```
 
 ### 3.1 Namespace manifest contract
@@ -296,7 +298,7 @@ The package root contains `.atto.pkg.toml`. Keep the existing `[package]` name/v
 
 ```toml
 [package]
-name = "@org/project/package"
+name = "@org.project.package"
 version = "1.0.0"
 
 [namespaces]
@@ -314,14 +316,14 @@ http3 = "src/network/protocols/http3/namespace.atto"
 - `[exports]` maps a quoted public slash subpath to a declared namespace key, not a filesystem path. Multiple subpaths may intentionally refer to the same namespace identity. Dangling targets, duplicate keys/tables, invalid/reserved identifiers, traversal, symlink escapes, hidden/internal paths and undeclared subpaths fail closed. A manifest is metadata, not authority to access private members or compiler-owned capabilities.
 - Manifest resolution is independent of working directory, import order, and incidental layout. The package identity and version, manifest bytes, and every reachable original source file must be pinned by the authenticated lock for frozen dependency compilation. A transformed source edge never substitutes for checking the original source digest.
 - Resolve public namespace by exact selector first; for a dotted requested binding, a final-component match is permitted only if unique in the manifest. If no selector exists, fail; a selector never falls back to the package basename. `default as name` selects the package's default namespace, declared by the reserved `default` key ([rules](default-namespace-and-reexports-v1.md#3-declaring-the-default-namespace)). An explicitly exported subpath or direct source supplies one static namespace view and may be bound under any valid requested name. Other renaming uses `as`. Never silently select another namespace or invent exports.
-- Shorthand namespace selection: `import http from pkg '@org/project/package/network/http';`, `import namespace http from pkg '@org/project/package/network/http';` and `import ns http from pkg '@org/project/package/network/http';` must select the identical namespace when authenticated manifest metadata unambiguously declares that export as a namespace. The same rule applies to a package-root namespace selector and homogeneous lists (e.g. `import http, http3, c from pkg '@org/project/package';`, where omitted kind defaults to namespace). Never infer a non-namespace kind from a filename, directory name or member usage. Because namespace is the default kind, an unkinded selection always means namespace; selecting any other kind requires an explicit kind such as `module`. A namespace-only backend must not guess the kind of any unrepresented export.
-- Candidate Rust host resolver profile (backend verification tracked separately): bounded strict TOML subset (8 KiB, up to 64 namespace and 64 subpath entries, ASCII strings, no escapes/arrays/inline tables); natural or qualified namespace selections, explicit or shorthand, including homogeneous comma lists within the selected local package and its explicit subpaths. Scoped names require three components; existing unscoped manifests remain supported. A root selector first matches the exact manifest key, then (only for dotted selectors) a unique final component; a subpath selects its declared canonical namespace independently of the local binding. An explicit `as` alias replaces the requested binding. Examples:
+- Shorthand namespace selection: `import http from pkg '@org.project.package/network/http';`, `import namespace http from pkg '@org.project.package/network/http';` and `import ns http from pkg '@org.project.package/network/http';` must select the identical namespace when authenticated manifest metadata unambiguously declares that export as a namespace. The same rule applies to a package-root namespace selector and homogeneous lists (e.g. `import http, http3, c from pkg '@org.project.package';`, where omitted kind defaults to namespace). Never infer a non-namespace kind from a filename, directory name or member usage. Because namespace is the default kind, an unkinded selection always means namespace; selecting any other kind requires an explicit kind such as `module`. A namespace-only backend must not guess the kind of any unrepresented export.
+- Candidate Rust host resolver profile (backend verification tracked separately): bounded strict TOML subset (8 KiB, up to 64 namespace and 64 subpath entries, ASCII strings, no escapes/arrays/inline tables); natural or qualified namespace selections, explicit or shorthand, including homogeneous comma lists within the selected local package and its explicit subpaths. Names require three components. A root selector first matches the exact manifest key, then (only for dotted selectors) a unique final component; a subpath selects its declared canonical namespace independently of the local binding. An explicit `as` alias replaces the requested binding. Examples:
 
 ```atto
-import http as web from pkg '@org/project/package';
-import namespace http as api.v1 from pkg '@org/project/package/network/http';
-import network.http from pkg '@org/project/package';
-import network.tools from pkg '@org/project/package';
+import http as web from pkg '@org.project.package';
+import namespace http as api.v1 from pkg '@org.project.package/network/http';
+import network.http from pkg '@org.project.package';
+import network.tools from pkg '@org.project.package';
 ```
 
 The candidate guest linker lowers direct namespace calls to canonical source-owned identities; aliases and synthetic prefixes are not values. It conservatively rejects local shadowing, object-member lookalikes, duplicate/overlapping bindings, multiple providers with the same leaf, and mixing non-natural manifest bindings with legacy import clauses. These are implementation limitations, not general language prohibitions. Root-tree imports, other declaration kinds, external package acquisition and dependency graph linking need further backend support and must reject unsupported forms rather than downgrade to local lookup.
@@ -353,7 +355,7 @@ These are syntax examples, not fetch permissions or evidence that a host serves 
 For an unaliased registry package, generate candidate bindings for every valid suffix of the three logical components, with the leading @ removed and ASCII hyphen mapped to underscore in source identifiers only. Never change the underlying identity or case-fold. A candidate containing an invalid/reserved identifier is not usable; require an explicit alias if none are usable. Example:
 
 ```atto
-import pkg '@atto-lang/network/http';
+import pkg '@atto-lang.network.http';
 
 http.get(url);
 network.http.get(url);
@@ -363,8 +365,8 @@ atto_lang.network.http.get(url);
 All refer to the same export identity. The following pair of imports is valid:
 
 ```atto
-import pkg '@atto-lang/network/http';
-import pkg '@acme/network/http';
+import pkg '@atto-lang.network.http';
+import pkg '@acme.network.http';
 
 atto_lang.network.http.get(url); // valid
 acme.network.http.get(url);      // valid
@@ -375,8 +377,8 @@ acme.network.http.get(url);      // valid
 If projects differ, network.http and cloud.http can disambiguate. Do not eagerly reject overlapping automatic candidates just because they exist; diagnose an ambiguous use. Detect normalization collisions (atto-lang versus atto_lang) even at full qualification; require explicit aliases if the requested path remains ambiguous. Do not use import order, argument types, overload matching, available member names or successful resolution of a longer expression to pick among ambiguous package prefixes.
 
 ```atto
-import pkg '@org/project/package' as p;
-import pkg '@org/project/package' as org.package;
+import pkg '@org.project.package' as p;
+import pkg '@org.project.package' as org.package;
 ```
 
 Each explicit alias is an exact qualified binding, replacing automatic suffix candidates for that import. An alias does not change dependency identity. Duplicate exact explicit aliases or a non-namespace prefix obstructing an explicit qualified alias are declaration errors. Qualified paths may share a prefix if their bindings can coexist; synthetic prefix nodes are not runtime objects. Detect exact-path and member-prefix overlaps instead of silently selecting a longest or shortest match; if different viable public bindings would interpret the same reference, report ambiguity. For unaliased builtin short namespace imports, register the natural short and canonical dotted path; explicit qualified binding registers only that path; custom alias registers the exact alias. An explicit selective namespace from a package binds its selected namespace at the requested local path, not all package suffixes.
@@ -394,13 +396,13 @@ Equal-tier distinct candidates are ambiguous; never fall back to a lower tier on
 | Imports | http | network.http | std.http |
 | --- | --- | --- | --- |
 | none | builtin | unresolved | builtin |
-| @atto-lang/network/http | external | external | builtin |
+| @atto-lang.network.http | external | external | builtin |
 | both Atto and Acme network/http | ambiguous | ambiguous | builtin |
 | both plus explicit import namespace http from std.http | ambiguous | ambiguous | builtin |
 
 ```atto
-import pkg '@atto-lang/network/http';
-import pkg '@acme/network/http';
+import pkg '@atto-lang.network.http';
+import pkg '@acme.network.http';
 
 std.http.get(url);               // official, if admitted
 atto_lang.network.http.get(url); // external Atto
@@ -410,7 +412,7 @@ acme.network.http.get(url);      // external Acme
 Qualified lexical bindings resembling built-ins remain legal:
 
 ```atto
-import namespace std.http from pkg '@std/network/http';
+import namespace std.http from pkg '@std.network.http';
 ```
 
 Here std.http is the external binding, shadowing an implicit builtin only; its identity is still external. To access the official unit simultaneously, give it a distinct explicit alias, e.g. `import namespace http as official_http from std.http;`. The right-hand source resolves in the builtin domain independently of lexical shadowing. If the official std.http is explicitly admitted under the same qualified name, report a collision/ambiguous reference rather than choose a winner. No import grants network, filesystem, allocator or privileged intrinsic rights. Compiler-owned privileged operations must check authenticated symbol identity and target/capability policy.
@@ -418,8 +420,8 @@ Here std.http is the external binding, shadowing an implicit builtin only; its i
 ## 7. Compile-time namespace aliases
 
 ```atto
-import pkg '@atto-lang/network/http';
-import pkg '@acme/network/http';
+import pkg '@atto-lang.network.http';
+import pkg '@acme.network.http';
 
 define alias atto_http = atto_lang.network.http;
 define alias acme_http = acme.network.http;

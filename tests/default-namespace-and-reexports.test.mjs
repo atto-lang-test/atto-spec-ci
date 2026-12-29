@@ -63,7 +63,7 @@ function parseFile(path, source) {
 
 function buildPackage(pkg, packageName) {
   const files = new Map(Object.entries(pkg.files).map(([p, s]) => [p, parseFile(p, s)]));
-  const rootName = packageName.split('/').at(-1).replaceAll('-', '_');
+  const rootName = packageName.split('.').at(-1).replaceAll('-', '_');
   const scopeOf = (file) => (file.header === rootName ? ROOT : file.header);
   const scopes = new Map([...files].map(([path, file]) => [path, scopeOf(file)]));
 
