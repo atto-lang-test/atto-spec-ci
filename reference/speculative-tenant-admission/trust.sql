@@ -4,15 +4,15 @@ CREATE TABLE trusted_key (
     key_id TEXT PRIMARY KEY NOT NULL CHECK(length(key_id) BETWEEN 1 AND 128),
     issuer TEXT NOT NULL CHECK(length(issuer) > 0),
     tenant_id TEXT NOT NULL CHECK(length(tenant_id) BETWEEN 1 AND 128),
-    public_key BLOB NOT NULL CHECK(length(public_key) = 32)
+    public_key BLOB NOT NULL UNIQUE CHECK(length(public_key) = 32)
 ) STRICT;
 CREATE TABLE revoked_key (
     key_id TEXT PRIMARY KEY NOT NULL REFERENCES trusted_key(key_id),
     revoked_at INTEGER NOT NULL CHECK(revoked_at >= 0)
 ) STRICT;
 CREATE TRIGGER key_no_replace BEFORE INSERT ON trusted_key
-WHEN EXISTS (SELECT 1 FROM trusted_key WHERE key_id = NEW.key_id)
-BEGIN SELECT RAISE(ABORT, 'key identifier already used'); END;
+WHEN EXISTS (SELECT 1 FROM trusted_key WHERE key_id = NEW.key_id OR public_key = NEW.public_key)
+BEGIN SELECT RAISE(ABORT, 'key identifier or material already used'); END;
 CREATE TRIGGER key_no_update BEFORE UPDATE ON trusted_key
 BEGIN SELECT RAISE(ABORT, 'immutable key'); END;
 CREATE TRIGGER key_no_delete BEFORE DELETE ON trusted_key
