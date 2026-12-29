@@ -79,3 +79,32 @@ pub(crate) fn from_policy(policy: &crate::policy::ValidatedPolicy,
         artifact, hardware_epoch,
     },expires_at))
 }
+
+#[cfg(test)]
+#[test]
+fn authenticated_lease_bounds() {
+    use ed25519_dalek::{Signer,SigningKey};
+    let key=SigningKey::from_bytes(&[17;32]);
+    let payload=br#"{"version":1,"tenant_id":"a","trust_domain":"a","revision":2,"issuer":"authority","audience":"runtime","not_before":"2026-01-01T00:00:00Z","expires_at":"2027-01-01T00:00:00.500Z","isolation":"shared_process","required_guarantees":["bounds"],"native_ffi":"denied","timers":"restricted","cpu_sharing":"same_trust_domain","fallback":["separate_process"]}"#;
+    let mut msg=b"atto.tenant-policy.v1\0".to_vec();
+    msg.extend_from_slice(payload);
+    let auth=crate::auth::authenticate(&key.verifying_key(),payload,&key.sign(&msg).to_bytes()).unwrap();
+    let now=Some(time::OffsetDateTime::from_unix_timestamp(1780000000).unwrap());
+    let policy=crate::policy::validate(auth,"a","authority","runtime",now,
+        &std::collections::BTreeSet::from(["bounds".to_owned()])).unwrap();
+    let lease=from_policy(&policy,1,[3;32],4,now,u64::MAX).unwrap();
+    assert_eq!(lease.binding.tenant,"a");
+    assert_eq!(lease.binding.revision,2);
+    assert_eq!(lease.binding.policy_digest,policy.revision_binding().digest);
+    assert_eq!(lease.binding.signing_key,*key.verifying_key().as_bytes());
+    assert_eq!(lease.expires_at,1798761600);
+    assert!(lease.permits(&lease.binding,Some(1798761599)));
+    assert!(!lease.permits(&lease.binding,Some(1798761600)));
+    assert_eq!(from_policy(&policy,1,[3;32],4,now,1780000001).unwrap().expires_at,1780000001);
+    assert!(from_policy(&policy,1,[3;32],4,now,1780000000).is_none());
+    assert!(from_policy(&policy,0,[3;32],4,now,u64::MAX).is_none());
+    assert!(from_policy(&policy,1,[3;32],0,now,u64::MAX).is_none());
+    assert!(from_policy(&policy,1,[3;32],4,None,u64::MAX).is_none());
+    assert!(from_policy(&policy,1,[3;32],4,Some(time::OffsetDateTime::UNIX_EPOCH),u64::MAX).is_none());
+    assert!(from_policy(&policy,1,[3;32],4,Some(time::OffsetDateTime::from_unix_timestamp(1798761601).unwrap()),u64::MAX).is_none());
+}
