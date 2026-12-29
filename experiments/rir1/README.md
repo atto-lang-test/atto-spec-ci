@@ -5,8 +5,8 @@ backend. From this directory, with Node 24, G++17 and GCC C11 plus UBSan, run
 
     node --jitless qualify.mjs /path/to/atto-source.js /path/to/atto-source.llvm
 
-Tested inputs are atto-source.js 00911c9f8f443d0dbdfb4e0432276d3e091f6018 and
-atto-source.llvm 8b93fc4c57a26c2e169b8feeecc4f6a24b4bdc45. Use trusted build
+Tested inputs are atto-source.js 31b3c9abf6e27553c055ba681111cd9ece10a5a8 and
+atto-source.llvm 2091ba8e284f1a622637187ce4fa14c71663a59c. Use trusted build
 tools and checkouts. The test runs the build tools themselves. No cross-repo
 credentials are required. Run the checker alone with
 
@@ -27,12 +27,12 @@ gives both round trips. This reasoning assumes exclusive disjoint ordinary
 storage, initialized uint64_t[4] on the tested C target or a private four-entry
 BigUint64Array with trusted JS intrinsics. Inputs have to satisfy this ABI.
 This is a syntactic proof rule for a restricted IR. Trust includes the checker,
-its build and host semantics. The final binary, full Atto frontend, CPU and JS
+its build and host semantics. The native machine binary, full Atto frontend, CPU and JS
 engine remain outside the proof boundary. The existing RUP experiment is separate.
 
 Local run covered four programs (2, 4, 48 and 256 steps), 1,024 deterministic
-vectors each, both composition orders and 621 invalid bundles. The 48-row
-program covers every legal opcode/ordered operand pair. Each module also ran
+vectors each, both composition orders and 627 invalid bundles. The 48-row
+program covers every legal opcode/ordered operand pair. Each ESM module also ran
 10,000 forward then 10,000 inverse calls on one state. The wrong-program test
 substitutes a coherent alternative certificate and both alternative renderings.
 The independent RIR must reject even though that pair would round-trip.
@@ -50,3 +50,28 @@ signed worker return of -9223372036854775807 is the bit pattern
 9223372036854775809 at slot 3. The native driver tests all four slots after
 each call. This is one frontend example with signed XOR, not general proof
 of source lowering or independent parsing by the LLVM frontend.
+
+## Canonical Wasm executable check
+
+    cc -std=c11 -O2 -Wall -Wextra -Werror check-wasm.c -o check-wasm
+    ./check-wasm step.rir step.wasm
+
+This separate validator reads an independently supplied RIR and checks every
+byte of a restricted module including both functions, section and body sizes,
+ABI, operand order and end of file. One type accepts and returns four i64
+values. Functions 0 and 1 are forward and inverse. No imports, start function,
+custom sections, linear memory, globals or additional locals are admitted.
+For exchange, the two reads precede either write. For arithmetic, Wasm i64
+wraps naturally. Each emitted body is at most 2,058 bytes, so even the largest
+code section uses two unsigned LEB128 length bytes. Noncanonical encodings
+are rejected. Only exit zero accepts. Check and run the same immutable bytes.
+
+The differential harness covers 136 negative Wasm cases including a bit flip
+at every byte offset of the 133-byte fixture, truncation, an extra custom
+section and a valid module for a different source. It compares all four
+intermediate states per vector against native C. Both drivers require four
+canonical unsigned decimal u64 fields with LF. The guest script checks the
+typed XOR fixture through the same Wasm path. Node executes Wasm in a child
+with WebAssembly enabled. Only the JS parent uses --jitless. The checker
+does not validate a Wasm engine's machine code, certify sealed AOT or qualify
+the separate Atto Wasm runtime.

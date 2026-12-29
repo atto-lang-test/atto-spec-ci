@@ -30,3 +30,14 @@ cat > "$d/want" <<'STATES'
 7 9223372036854775808 5 3
 STATES
 cmp "$d/want" "$d/states"
+node --input-type=module - "$1" "$d/from-frontend" > "$d/body.wasm" <<'JS'
+import {readFileSync} from 'node:fs';
+import {pathToFileURL} from 'node:url';
+import {resolve} from 'node:path';
+const {emitWasm}=await import(pathToFileURL(resolve(process.argv[2],'src/rir1-wasm.mjs')));
+process.stdout.write(emitWasm(readFileSync(process.argv[3])));
+JS
+gcc -std=c11 -Wall -Wextra -Werror -O2 check-wasm.c -o "$d/check-wasm"
+"$d/check-wasm" "$d/intended" "$d/body.wasm"
+printf '7 9223372036854775808 5 3\n' | node wasm-driver.mjs "$d/body.wasm" > "$d/wasm-states"
+cmp "$d/want" "$d/wasm-states"
