@@ -15,18 +15,22 @@ const VERSION = /^(0|[1-9]\d{0,8})(\.(0|[1-9]\d{0,8})){2}$/;
 const sha256 = (text) => createHash('sha256').update(text).digest('hex');
 const byName = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 
-function dependency(name, value) {
+function dependency(name, value, sources = {}) {
   const table = typeof value === 'string' ? { version: value } : value;
   if (!NAME.test(name)) fail('E_PACKAGE_MANIFEST', name);
   const keys = Object.keys(table);
-  if (!keys.length || keys.some((k) => !['path', 'version'].includes(k))) fail('E_PACKAGE_MANIFEST', keys.join());
+  if (!keys.length || keys.some((k) => !['path', 'version', 'source'].includes(k))) fail('E_PACKAGE_MANIFEST', keys.join());
   if ('version' in table && !VERSION.test(table.version)) fail('E_PACKAGE_MANIFEST', table.version);
   if ('path' in table && !/^[A-Za-z0-9_.-]+(\/[A-Za-z0-9_.-]+)*$/.test(table.path)) fail('E_PACKAGE_MANIFEST', table.path);
+  if ('source' in table && ('path' in table || !(['zed', 'npm'].includes(table.source) || Object.hasOwn(sources, table.source)))) fail('E_PACKAGE_MANIFEST', table.source);
   return table;
 }
 
 /** Returns package names, dependencies first. */
 function graph(c) {
+  for (const [key, url] of Object.entries(c.sources ?? {})) {
+    if (['zed', 'npm'].includes(key) || !/^[a-z][a-z0-9-]{0,31}$/.test(key) || !/^https:\/\/[^\s@?#\\]+$/.test(url)) fail('E_PACKAGE_MANIFEST', key);
+  }
   const root = c.packages[registry.root], rootId = `${root.name}@${root.version}`;
   const locked = new Map((c.lock?.packages ?? []).map((p) => [p.name, p]));
   if (c.lock && c.lock.root !== rootId) fail('E_PACKAGE_LOCK', c.lock.root);
@@ -37,18 +41,18 @@ function graph(c) {
   }
   const chosen = new Map(), used = new Set(), order = [], open = new Set();
 
-  const visit = (folder, name, version, entry) => {
+  const visit = (folder, name, version, entry, source) => {
     const known = chosen.get(name);
-    if (known && (known.folder !== folder || (version && known.version !== version))) fail('E_PACKAGE_CONFLICT', name);
+    if (known && (known.source !== source || known.folder !== folder || (version && known.version !== version))) fail('E_PACKAGE_CONFLICT', name);
     if (open.has(name)) fail('E_PACKAGE_CYCLE', name);
     if (known) return;
     const found = c.packages[folder];
     if (!found) fail('E_PACKAGE_MISSING', folder);
     if (entry?.digestMatches === false) fail('E_PACKAGE_DIGEST', name);
     if (found.name !== name || (version && found.version !== version)) fail('E_PACKAGE_IDENTITY', found.name);
-    chosen.set(name, { folder, version: found.version });
+    chosen.set(name, { folder, version: found.version, source });
     open.add(name);
-    const wanted = Object.entries(found.dependencies).map(([n, v]) => [n, dependency(n, v)]).sort((a, b) => byName(a[0], b[0]));
+    const wanted = Object.entries(found.dependencies).map(([n, v]) => [n, dependency(n, v, c.sources)]).sort((a, b) => byName(a[0], b[0]));
     if (entry) {
       if (wanted.some(([, t]) => 'path' in t)) fail('E_PACKAGE_LOCK', 'path in a locked package');
       if (wanted.map(([n, t]) => `${n}@${t.version}`).join() !== entry.deps.join()) fail('E_PACKAGE_LOCK', 'deps');
@@ -60,7 +64,7 @@ function graph(c) {
       const vendor = /^vendor:([A-Za-z0-9_.-]+(?:\/[A-Za-z0-9_.-]+)*)$/.exec(pin.source);
       if (!vendor || vendor[1].split('/').some((s) => /^\.\.?$/.test(s))) fail('E_PACKAGE_LOCK', pin.source);
       used.add(n);
-      visit(posix.join(registry.root, vendor[1]), n, t.version, pin);
+      visit(posix.join(registry.root, vendor[1]), n, t.version, pin, t.source ?? 'zed');
     }
     open.delete(name);
     order.push(name);
@@ -74,7 +78,7 @@ function select(c) {
   const { exports, dependencies } = registry.importTable;
   const namespaces = c.namespaces ?? registry.importTable.namespaces;
   const [name, ...rest] = c.source.split('/'), subpath = rest.join('/');
-  if (!dependencies.includes(name)) fail('E_PACKAGE_UNDECLARED', name);
+  if ((c.from ?? 'zed') !== (dependencies[name] ?? '')) fail('E_PACKAGE_UNDECLARED', name);
   let key = c.selector;
   if (subpath) {
     if (key === 'default' || !Object.hasOwn(exports, subpath)) fail('E_PACKAGE_NAMESPACE', subpath);

@@ -10,6 +10,8 @@
 
 **Clarification (2026-12-26):** [package dependencies v1](package-dependencies-v1.md) defines the `[dependencies]` table and the lock that `pkg` imports use.
 
+**Amendment (2026-12-29):** package names are `@org.project.package`, with dots. [Package sources and authority v1](package-sources-and-authority-v1.md) adds `pkg:zed`, `pkg:npm`, named sources, `path` and `www`. [Import selectors v1](import-selectors-v1.md) proposes aliased wildcards and plural kinds. Target syntax, NOT_EXECUTED.
+
 This amendment supersedes conflicting import grammar, selector, binding and collision rules in [unified static imports v1](unified-static-imports-v1.md), [core/alloc/std v1](core-alloc-std-libraries-v1.md) and [file/module constants v1](file-module-const-v1.md). Unchanged: public visibility, package isolation, library layering, target admission, initialization, source-file header rules and capability checks. Rationale: standard recognizable names for humans, documentation and AI training; aliases only when useful; no JavaScript-style star alias required.
 
 ## 1. Resolver domains
