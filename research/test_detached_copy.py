@@ -90,6 +90,15 @@ class DetachedCopy(unittest.TestCase):
         self.assertFalse(detached([("a", b"", ()), ("b", b"", ())],
                                   [("c", b"", ()), ("d", b"", ())]))
 
+    def test_each_recipient_must_be_complete(self):
+        for bad in [
+            tuple(sample("b")),
+            sample("b") + [("extra", b"", ())],
+            sample("b")[:2] + [("b2", b"corrupt", ())],
+            sample("b")[:2] + [("b2", b"x", (0,))],
+        ]:
+            self.assertFalse(detached(sample("s"), sample("a"), bad))
+
     def test_deep_chain(self):
         def chain(p):
             return [(p+str(i), b"", (i+1,) if i < 4999 else ()) for i in range(5000)]
