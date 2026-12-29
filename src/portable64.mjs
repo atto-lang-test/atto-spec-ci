@@ -30,6 +30,26 @@ export async function portable64() {
   return checkPortable64(await readProfileFile(new URL("../architectures/portable64-v1.json",import.meta.url)));
 }
 
+// These describe C layouts under the exact probe triples, not feature grants.
+// In particular ordinary alignment cannot establish atomicity or SIMD support.
+const layouts = new Map([
+  ["amd64-linux", ["x86_64-linux-gnu", 8]],
+  ["aarch64-freestanding-none", ["aarch64-none-elf", 8]],
+  ["thumb-freestanding-eabi", ["thumbv7em-none-eabi", 8]],
+  ["x86-freestanding-none", ["i386-none-elf", 4]],
+  ["riscv32-freestanding-none", ["riscv32-none-elf", 8]],
+  ["riscv64-freestanding-none", ["riscv64-none-elf", 8]],
+  ["wasm32-freestanding", ["wasm32-unknown-unknown", 8]],
+]);
+
+function layout(row) {
+  const entry = layouts.get(row.id);
+  if (!entry) throw Error("E_TARGET_LAYOUT: unknown reference " + row.id);
+  const [clangTriple, i64AlignmentBytes] = entry;
+  return {clangTriple, endian:"little", pointerAlignmentBytes:row.pointer_bits / 8,
+    i64AlignmentBytes, simd:"unqualified", atomic64:row.atomic64};
+}
+
 export async function inspectTargets(action,args){
   const ref=await portable64();
   const machines=await readProfileFile(new URL("../architectures/v1.json",import.meta.url));
@@ -38,6 +58,7 @@ export async function inspectTargets(action,args){
   const compilerTriples=machines.targets.map(t=>t.triple);
   const referenceOnly=ref.targets.map(t=>t.id);
   if(referenceOnly.some(id=>compilerTriples.includes(id))) throw Error("ambiguous target ID");
+  for(const row of ref.targets) layout(row);
   if(action==="list" && !args.length) return {compilerTriples,referenceOnly};
   if(action==="check" && !args.length)
     return {structuralCheck:"OK",compilerTriples:compilerTriples.length,referenceOnly:referenceOnly.length};
@@ -45,8 +66,16 @@ export async function inspectTargets(action,args){
     const machine=machines.targets.find(t=>t.triple===args[0]);
     const row=ref.targets.find(t=>t.id===args[0]);
     if(machine) return {kind:"compiler",target:machine};
-    if(row) return {kind:"referenceOnly",guest:ref.guest,target:row,reference:ref.reference};
+    if(row) return {kind:"referenceOnly",guest:ref.guest,target:row,layout:layout(row),reference:ref.reference};
     throw Error("unknown target "+args[0]);
   }
-  throw Error("usage: targets list | targets describe <id> | targets check");
+  if(action==="require" && args.length===2){
+    const [id,feature]=args;
+    const row=ref.targets.find(t=>t.id===id);
+    if(!row) throw Error("E_TARGET_REFERENCE: unknown reference target " + id);
+    if(feature!=="simd" && feature!=="atomic64")
+      throw Error("E_TARGET_FEATURE: unknown feature " + feature);
+    throw Error("E_TARGET_UNQUALIFIED: " + id + " " + feature + " " + layout(row)[feature]);
+  }
+  throw Error("usage: targets list | targets describe <id> | targets check | targets require <reference-id> <atomic64|simd>");
 }

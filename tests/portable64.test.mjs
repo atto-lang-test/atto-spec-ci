@@ -38,3 +38,37 @@ test("reject incomplete, duplicate, forged and internally inconsistent targets",
     assert.throws(()=>checkPortable64(doc));
   }
 });
+
+test("reference layouts are distinct from optional execution features",async()=>{
+  for(const {id,pointer_bits,atomic64} of (await portable64()).targets){
+    const {layout}=run("describe",id);
+    assert.equal(layout.endian,"little");
+    assert.equal(layout.pointerAlignmentBytes,pointer_bits/8);
+    assert.equal(layout.i64AlignmentBytes,id==="x86-freestanding-none"?4:8);
+    assert.equal(layout.atomic64,atomic64);
+    for(const feature of ["atomic64","simd"]){
+      assert.throws(()=>run("require",id,feature),e=>e.status===2 &&
+        e.stderr.toString().includes("E_TARGET_UNQUALIFIED: "+id+" "+feature+" "+layout[feature]));
+    }
+  }
+  assert.throws(()=>run("require","amd64-linux","unknown"),/E_TARGET_FEATURE/);
+  assert.throws(()=>run("require","missing","simd"),/E_TARGET_REFERENCE/);
+});
+
+test("Clang validates reference layouts without running target code",{
+  skip:!process.env.ATTO_CLANG
+},async()=>{
+  for(const {id,pointer_bits,cpu} of (await portable64()).targets){
+    const {layout:l}=run("describe",id);
+    const input = [
+      "_Static_assert(__BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__, \"endian\");",
+      "_Static_assert(sizeof(void*) * __CHAR_BIT__ == "+pointer_bits+", \"pointer bits\");",
+      "_Static_assert(_Alignof(void*) == "+l.pointerAlignmentBytes+", \"pointer alignment\");",
+      "_Static_assert(sizeof(long long) * __CHAR_BIT__ == 64, \"integer bits\");",
+      "_Static_assert(_Alignof(long long) == "+l.i64AlignmentBytes+", \"i64 alignment\");"
+    ].join("\n");
+    execFileSync(process.env.ATTO_CLANG,["-target",l.clangTriple,
+      ...(cpu==="cortex_m4"?["-mcpu=cortex-m4"]:[]),
+      "-ffreestanding","-std=c11","-Werror","-x","c","-fsyntax-only","-"],{input});
+  }
+});
