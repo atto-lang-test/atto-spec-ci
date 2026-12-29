@@ -4,14 +4,15 @@ use crate::lease::{Binding, Lease};
 use std::sync::{Condvar, Mutex};
 
 struct State { lease: Lease, active: usize }
-pub struct Gate { state: Mutex<State>, drained: Condvar }
-pub struct Permit<'a> { gate: &'a Gate }
+pub struct Gate<'a> { state: Mutex<State>, drained: Condvar, authority: &'a crate::durable_anchor::DurableAnchor }
+pub struct Permit<'a, 'authority> { gate: &'a Gate<'authority> }
 
-impl Gate {
-    pub(crate) fn new(lease: Lease) -> Self {
-        Self { state: Mutex::new(State { lease, active: 0 }), drained: Condvar::new() }
+impl<'authority> Gate<'authority> {
+    pub(crate) fn new(lease: Lease, authority: &'authority crate::durable_anchor::DurableAnchor) -> Self {
+        Self { state: Mutex::new(State { lease, active: 0 }), drained: Condvar::new(), authority }
     }
-    pub fn admit(&self, binding: &Binding, trusted_now: Option<u64>) -> Option<Permit<'_>> {
+    #[cfg(test)]
+    fn admit_unchecked(&self, binding: &Binding, trusted_now: Option<u64>) -> Option<Permit<'_, 'authority>> {
         let mut state = self.state.lock().ok()?;
         if !state.lease.permits(binding, trusted_now) { return None; }
         state.active = state.active.checked_add(1)?;
@@ -28,7 +29,7 @@ impl Gate {
         Ok(())
     }
 }
-impl Drop for Permit<'_> {
+impl Drop for Permit<'_, '_> {
     fn drop(&mut self) {
         // On poison the gate stays closed; wake waiters so they report failure.
         let mut state = match self.gate.state.lock() {
@@ -49,21 +50,23 @@ mod tests {
     }
     #[test] fn closed_after_revocation() {
         let b = binding();
-        let gate = Gate::new(Lease::issue(b.clone(), 10));
-        assert!(gate.admit(&b, Some(1)).is_some());
+        let authority = crate::durable_anchor::DurableAnchor::open(std::path::Path::new(":memory:")).unwrap();
+        let gate = Gate::new(Lease::issue(b.clone(), 10), &authority);
+        assert!(gate.admit_unchecked(&b, Some(1)).is_some());
         gate.revoke_and_drain().unwrap();
-        assert!(gate.admit(&b, Some(1)).is_none());
+        assert!(gate.admit_unchecked(&b, Some(1)).is_none());
     }
     #[test] fn drain_waits_for_active_permit() {
         let b = binding();
-        let gate = Gate::new(Lease::issue(b.clone(), 10));
-        let permit = gate.admit(&b, Some(1)).unwrap();
+        let authority = crate::durable_anchor::DurableAnchor::open(std::path::Path::new(":memory:")).unwrap();
+        let gate = Gate::new(Lease::issue(b.clone(), 10), &authority);
+        let permit = gate.admit_unchecked(&b, Some(1)).unwrap();
         std::thread::scope(|s| {
             let (tx, rx) = std::sync::mpsc::channel();
             let g = &gate;
             s.spawn(move || { tx.send(g.revoke_and_drain()).unwrap(); });
             // Observe revocation under the same lock, without timing assumptions.
-            while gate.admit(&b, Some(1)).is_some() { std::thread::yield_now(); }
+            while gate.admit_unchecked(&b, Some(1)).is_some() { std::thread::yield_now(); }
             assert!(rx.try_recv().is_err());
             drop(permit);
             assert_eq!(rx.recv().unwrap(), Ok(()));
@@ -71,14 +74,14 @@ mod tests {
     }
 }
 
-impl Gate {
+impl<'authority> Gate<'authority> {
     /// Reference snapshot admission. Authority changes after the query still
     /// require coordinated dispatch fencing. Never expose this to guest code.
-    pub(crate) fn admit_current(&self, authority:&crate::durable_anchor::DurableAnchor,
-        binding:&Binding, trusted_now:Option<u64>)->Option<Permit<'_>> {
+    pub(crate) fn admit_current(&self,
+        binding:&Binding, trusted_now:Option<u64>)->Option<Permit<'_, 'authority>> {
         let mut state=self.state.lock().ok()?;
         if !state.lease.permits(binding,trusted_now) {return None;}
-        if authority.check_binding(binding).is_err() {
+        if self.authority.check_binding(binding).is_err() {
             state.lease.revoke();
             return None;
         }
@@ -93,11 +96,11 @@ fn authority_gate_closes_after_key_revocation(){
     let b=Binding{tenant:"a".into(),incarnation:1,revision:2,artifact:[3;32],
         hardware_epoch:4,policy_digest:[5;32],signing_key:[6;32]};
     authority.enroll("a",crate::revision::Revision{number:2,digest:[5;32]}).unwrap();
-    let gate=Gate::new(Lease::issue(b.clone(),10));
-    let permit=gate.admit_current(&authority,&b,Some(1)).unwrap();
+    let gate=Gate::new(Lease::issue(b.clone(),10),&authority);
+    let permit=gate.admit_current(&b,Some(1)).unwrap();
     authority.revoke_material(&b.signing_key).unwrap();
-    assert!(gate.admit_current(&authority,&b,Some(1)).is_none());
-    assert!(gate.admit(&b,Some(1)).is_none());
+    assert!(gate.admit_current(&b,Some(1)).is_none());
+    assert!(gate.admit_current(&b,Some(1)).is_none());
     drop(permit);
     gate.revoke_and_drain().unwrap();
 }
