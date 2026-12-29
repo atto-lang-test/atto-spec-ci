@@ -1,0 +1,86 @@
+# Reversible computation from state transition to independent checking
+
+Draft extension of [inverse contracts](foundations-reversible-computation-v1.md).
+Only the host experiments below have local evidence. No new guest spelling,
+effect, CLI option, proof level or backend support is ratified here.
+
+## Profile RIR1
+
+A program maps four initialized, distinct, exclusively owned u64 slots to four
+slots in the same order. Each slot ranges over Z/(2^64). All inputs are legal.
+No I/O, shared memory, branches, traps, allocations, user callbacks, implicit
+rounding or nondeterminism are available inside a region. Its state is 32 bytes.
+Instruction storage and temporaries are separate from retained execution history.
+A certificate is per program and independent of the input.
+
+Binary grammar uses literal ASCII and LF only, with no trailing data. Source
+starts with RIR1 LF, certificate with INV1 LF. Each has 1 through 256 rows of
+exactly four bytes, opcode, destination digit, source digit, LF. Digits range
+from 0 through 3 and must differ. Invalid rows reject the complete region before
+publication. No fallback, normalization, unchecked narrowing or prefix acceptance.
+
+| Row | Transition | Cancellation rule |
+| --- | --- | --- |
+| aij | Add slot j into i modulo 2^64 | sij |
+| sij | Subtract j from i modulo 2^64 | aij |
+| xij | XOR j into i | xij |
+| wij | Exchange i and j | wij |
+
+Only exchange changes j. All unnamed slots are preserved. Inverse rows appear in
+reverse order with identical operand positions. Cancellation follows for each
+row by the group law or exchange involution, then for any program by removing
+the adjacent final row and its inverse until the list is empty. This establishes
+both compositions. A compiler cannot silently replace checked integers with
+this modular profile. In particular a checked debit requires its own error
+semantics and cannot rely on wraparound.
+
+The validator receives independently selected source bytes, certificate and
+both complete emitted sources. Any mismatch, unknown operation, unconsumed
+input, resource exhaustion or failed check denies validation. This includes
+a coherent pair for a different program. Admit only immutable checked bytes.
+An exact source comparison assumes the declared language ABI and a trusted
+host toolchain. Never infer native executable equivalence from a source check.
+
+## Implementation and release obligations
+
+| Work | Current boundary and next acceptance test |
+| --- | --- |
+| 1. Inverse contracts | RIR1 total. For partial domains check forward and inverse preconditions and prove image closure. |
+| 2. Numeric profiles | Modular u64 only. Reject implicit float, checked or saturating conversions. Qualify deterministic reductions, fixed point, exact and bounded-error profiles separately. |
+| 3. Effects | Route reversible, logged, checkpointed, replayable, compensatable and deterministic requests through the typed annotation registry. Reject contradictory or unsupported effects before code generation. |
+| 4. Oracle | Independent host evaluator in qualification only. Never dispatch guest execution to an interpreter. |
+| 5. IR | Two standalone emitters. Require typed HIR and MIR origin spans, numeric profile and exact operation mapping for production. |
+| 6. Information loss | Reject erased values, ambiguous control paths and missing branch witnesses. Require explicit bounded logging outside the exact profile. |
+| 7. Ownership | Prove disjoint exclusive lifetime across the whole region. Reject overlap through slices, captured aliases, shared backing, suspension or invalidated borrows. |
+| 8. Inverses | Reverse and dualize the rows. Require typed callable reference and ordinary call tests for any eventual inverse intrinsic. |
+| 9. Certificates | INV1 covers inverse rows only. Bind future build receipts to the selected source, flags, target ABI, toolchain and exact artifact. |
+| 10. Kernel | Implement independent typed derivation replay for transformations, including negative premise, quota and unsupported-rule tests. Keep RUP evidence separately scoped. |
+| 11. C validation | Current standalone C checker compares both complete source artifacts. Require independent binary decoding and refinement before binary claims. |
+| 12. Parity | Test identical vectors across JS, LLVM, Forge, Java, .NET, WASM, Cranelift, Rust, embedded, GPU and HDL. Record unsupported lanes explicitly. |
+| 13. Storage | Start with allocation-free core permutations. For alloc collections bound history before writes and verify exact destruction on failures. Keep OS services in std and extended tooling out of Mini by default. |
+| 14. Actors | JS and native tests use existing logged scalar turns. Verify sealed write admission, incarnation fencing, idempotency, quota and cancellation before exposing guest recovery. |
+| 15. Debugger | Reconstruct an isolated branch from a stable checkpoint plus ordered events. Suppress publication and demonstrate that live actor state and messages remain unchanged. |
+| 16. Transactions | Undo only private tentative changes. Test simultaneous failures, durable decisions, fenced recovery, duplicate outbox delivery and crash boundaries under existing Theatre and consensus protocols. |
+| 17. Simulation | Test 10,000-step restoration independently of accuracy, conservation, dimensional consistency and error bounds against trusted data. |
+| 18. AD | Reconstruct coupling activations from preserved state and pinned parameters. Compare gradients to an independent baseline and account separately for activations, parameters, scratch, checkpoints, RNG and recomputation. |
+| 19. Devices | Validate static kernels against the host oracle and actual device execution. Require netlist simulation, ancilla cleanup and target resource bounds. |
+| 20. Specialist targets | Optional only. Require declared numerical tolerance for approximate encrypted inference and circuit-level resource and simulator checks for quantum targets. Neither inherits bit-exact certification. |
+
+## Durable boundary
+
+Follow [event sourcing](../architecture/event-sourced-actors-v1.md). Replay is
+side-effect free. A local inverse may discard an unpublished candidate. A
+published event remains in the journal. Model compensation as a separate
+authorized event. Never rewind a Proxy observer, committed transaction,
+supervisor epoch, lease, idempotency receipt or delivered message by restoring
+local bytes. A debugger works from a private copy. Never grant write authority
+through a proof certificate.
+
+## Reproduction
+
+Use [JS #1388](https://github.com/atto-lang/atto-source.js/pull/1388),
+[native #2544](https://github.com/atto-lang/atto-source.llvm/pull/2544) and
+[formal #166](https://github.com/atto-lang/atto-formal-verification/pull/166).
+The formal experiment README pins the inputs. Run both backend tests and the
+differential harness. Local evidence covers C and ESM on the host only.
+No full Atto program, distributed deployment or hardware has been certified.
