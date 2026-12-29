@@ -3,6 +3,7 @@
 pub mod lease;
 pub mod gate;
 pub mod revision;
+pub mod auth;
 use std::collections::BTreeSet;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd)]
