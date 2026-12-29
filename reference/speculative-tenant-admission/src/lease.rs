@@ -61,3 +61,21 @@ mod tests {
         assert!(!l.permits(&b, Some(1)));
     }
 }
+
+/// Constructs a candidate lease only. Hardware qualification and synchronized
+/// authority checks must precede use. All clock values are Unix seconds.
+pub(crate) fn from_policy(policy: &crate::policy::ValidatedPolicy,
+    incarnation:u64, artifact:[u8;32], hardware_epoch:u64,
+    now:Option<time::OffsetDateTime>, requested_expiry:u64) -> Option<Lease> {
+    let now=now?;
+    let (start,end)=policy.validity();
+    if now<start || now>=end || incarnation==0 || hardware_epoch==0 {return None;}
+    let expires_at=requested_expiry.min(u64::try_from(end.unix_timestamp()).ok()?);
+    if expires_at<=u64::try_from(now.unix_timestamp()).ok()? {return None;}
+    let revision=policy.revision_binding();
+    Some(Lease::issue(Binding {
+        tenant:policy.tenant().to_owned(), incarnation, revision:revision.number,
+        policy_digest:revision.digest, signing_key:policy.signing_key(),
+        artifact, hardware_epoch,
+    },expires_at))
+}
