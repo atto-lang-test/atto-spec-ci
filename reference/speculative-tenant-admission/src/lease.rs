@@ -4,6 +4,8 @@ pub struct Binding {
     pub tenant: String,
     pub incarnation: u64,
     pub revision: u64,
+    pub policy_digest: [u8;32],
+    pub signing_key: [u8;32],
     pub artifact: [u8; 32],
     pub hardware_epoch: u64,
 }
@@ -30,7 +32,7 @@ mod tests {
     use super::*;
     fn binding() -> Binding {
         Binding { tenant: "a".into(), incarnation: 1, revision: 2,
-                  artifact: [3;32], hardware_epoch: 4 }
+                  artifact: [3;32], hardware_epoch: 4, policy_digest: [5;32], signing_key: [6;32] }
     }
     #[test] fn exact_binding_and_expiry() {
         let b = binding();
@@ -42,12 +44,14 @@ mod tests {
     #[test] fn all_binding_fields_are_fenced() {
         let b = binding();
         let l = Lease::issue(b.clone(), 10);
-        let mut variants = vec![b.clone(); 5];
+        let mut variants = vec![b.clone(); 7];
         variants[0].tenant = "b".into();
         variants[1].incarnation += 1;
         variants[2].revision += 1;
         variants[3].artifact[0] ^= 1;
         variants[4].hardware_epoch += 1;
+        variants[5].policy_digest[0] ^= 1;
+        variants[6].signing_key[0] ^= 1;
         for v in variants { assert!(!l.permits(&v, Some(1))); }
     }
     #[test] fn revocation_is_terminal() {
