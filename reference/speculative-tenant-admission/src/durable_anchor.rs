@@ -135,3 +135,36 @@ fn revocation_survives_reopen() {
     assert!(!a.is_revoked(&[8;32]).unwrap());
     assert!(a.0.lock().unwrap().execute("DELETE FROM revoked_material",[]).is_err());
 }
+
+impl DurableAnchor {
+    /// One SQLite statement observes revision and revocation in the same snapshot.
+    /// This is not a distributed dispatch fence.
+    pub(crate) fn check_binding(&self,binding:&crate::lease::Binding)->Result<(),AnchorError>{
+        let db=self.0.lock().map_err(|_|AnchorError::Unavailable)?;
+        let current:bool=db.query_row(
+            "SELECT EXISTS(SELECT 1 FROM anchor WHERE tenant=?1 AND revision=?2 AND digest=?3)
+             AND NOT EXISTS(SELECT 1 FROM revoked_material WHERE public_key=?4)",
+            params![binding.tenant,binding.revision,&binding.policy_digest[..],&binding.signing_key[..]],
+            |r|r.get(0)).map_err(unavailable)?;
+        if current {Ok(())} else {Err(AnchorError::Rejected)}
+    }
+}
+#[cfg(test)]
+#[test]
+fn binding_snapshot_rejects_revocation_and_stale_revision(){
+    let a=DurableAnchor::open(std::path::Path::new(":memory:")).unwrap();
+    let b=crate::lease::Binding{tenant:"a".into(),incarnation:1,revision:1,
+        policy_digest:[2;32],signing_key:[3;32],artifact:[4;32],hardware_epoch:1};
+    assert_eq!(a.check_binding(&b),Err(AnchorError::Rejected));
+    let old=Revision{number:1,digest:[2;32]};
+    a.enroll("a",old).unwrap();
+    assert_eq!(a.check_binding(&b),Ok(()));
+    let mut wrong=b.clone(); wrong.policy_digest=[9;32];
+    assert_eq!(a.check_binding(&wrong),Err(AnchorError::Rejected));
+    a.advance("a",old,Revision{number:2,digest:[5;32]}).unwrap();
+    assert_eq!(a.check_binding(&b),Err(AnchorError::Rejected));
+    let mut next=b; next.revision=2; next.policy_digest=[5;32];
+    assert_eq!(a.check_binding(&next),Ok(()));
+    a.revoke_material(&next.signing_key).unwrap();
+    assert_eq!(a.check_binding(&next),Err(AnchorError::Rejected));
+}
