@@ -83,3 +83,48 @@ for bug,limit_value,ops in [('early',1,[call]),('repeat',1,[pub,call,done,call])
         rules,end = trace(limit_value,ops,variant)
         bad = end.drops==1 if bug=='replay' else end.starts==(2 if bug=='repeat' else 1)
         check(bug+(' mutant' if variant else ' protected'),sat if variant else unsat,*rules,bad)
+
+# Refinement for a one-shot async producer. Phase 0 idle, 1 pending,
+# 2 observed success, 3 failed/cancelled. The consumer is activation-local.
+# Event IDs are supplied by trusted lowering. 4 schedules, 5 succeeds,
+# 6 fails/cancels. A raw publish (0) cannot bypass the adapter.
+phase, following, epoch, source = [Int(x) for x in ('phase','following','epoch','source')]
+
+def adapter(before,after,event,origin,bug=''):
+    own = Or(origin == epoch, bug == 'foreign')
+    schedule = And(own, event == 4, before == 0)
+    success = And(own, event == 5, before == 1)
+    failure = And(own, event == 6, before == 1)
+    publish = Or(success, And(schedule,bug == 'schedule'), And(failure,bug == 'failure'))
+    return (after == If(schedule,1,If(success,2,If(failure,3,before))),
+            If(publish,0,If(event == 0,-1,event)))
+
+def linked(s,p):
+    return And(inv(s), p >= 0, p <= 3, s.ready == (p == 2))
+
+change, action = adapter(phase,following,op,source)
+refinement = [linked(a,phase),change,step(a,b,action,token)]
+check('producer base',unsat,init(a),phase==0,Not(linked(a,phase)))
+check('producer induction',unsat,*refinement,Not(linked(b,following)))
+check('only prior observed success authorizes entry',unsat,*refinement,
+      b.starts>a.starts,phase!=2)
+check('foreign completion cannot publish',unsat,*refinement,
+      source!=epoch,Not(a.ready),b.ready)
+
+def producer_trace(events,bug=''):
+    s = State('initial')
+    p = Int('initial_phase')
+    constraints = [init(s),limit==1,p==0,epoch==1]
+    for i,(event,origin) in enumerate(events):
+        t = State('producer'+str(i))
+        q = Int('phase'+str(i))
+        relation,action = adapter(p,q,event,origin,bug)
+        constraints.extend([relation,step(s,t,action,0)])
+        s,p = t,q
+    return constraints+[s.starts==1]
+
+check('successful await admits',sat,*producer_trace([(4,1),(5,1),(1,1)]))
+for bug,middle in [('schedule',[]),('failure',[(6,1)]),('foreign',[(5,2)])]:
+    events = [(4,1),*middle,(1,1)]
+    check(bug+' protected',unsat,*producer_trace(events))
+    check(bug+' mutant',sat,*producer_trace(events,bug))
