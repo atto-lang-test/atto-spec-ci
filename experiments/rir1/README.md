@@ -141,3 +141,35 @@ The guest script also compares the five-slot typed XOR fixture against
 an independent RIR2 byte sequence before checking both the inverse and ESM.
 Only 64-bit signed integer XOR is extracted. No proof of general Atto
 lowering is implied by this example.
+
+## Composite RIR2 and direct LLVM lowering
+
+For this section use atto-source.js 30e1e9552a331ed55acc9037d1e8a3908a24e11c and
+atto-source.llvm abea2484a36a15d5a5e453c9d18bc249902904e0. Run in this directory on
+Linux x86-64 with Node 24, GCC/G++ and libLLVM-19.
+
+    node --jitless guarded-rir2.test.mjs /path/to/atto-source.js
+    node --jitless check-rir2-llvm.test.mjs /path/to/atto-source.llvm
+    node --jitless native-rir2.test.mjs /path/to/atto-source.js /path/to/atto-source.llvm
+
+Run node --jitless --test tests/rir2*.test.mjs in the JS checkout as well.
+Layout paths and repeat counts are trusted compiler inputs subject to structural
+checks. The guarded acceptance fixture fixes independent expected rows for
+both branches, checks each inverse and ESM, and compares the complete dispatch
+wrapper for a single known immutable guard. It rejects six altered artifacts.
+This is a fixture, not general translation validation of the source frontend.
+
+The separate C validator takes the intended RIR2 file and emitted .ll file.
+Only exit zero accepts. It rederives all instruction text for both directions
+before the host test adapter parses, verifies and compiles that IR. Trust still
+includes the assembler, LLVM, linker, execution host and private test files.
+The RIR1 raw text verifier does not apply to LLVM-generated RIR2 machine code.
+
+The native test covers 60 programs (all widths and slot counts) with 128
+vectors per program. It compares forward results with a modular arithmetic
+model and compares all four states in both composition orders with ESM. A
+17-byte prefix places native words at deliberately unaligned addresses.
+Sentinels check writes outside the active packed array after each step.
+All 7,680 pairs passed locally. The LLVM validator suite accepted 9 valid
+cases, rejected 35 malformed or mismatched inputs and checked 2 operational
+failures. These results cover straight-line RIR2 only.
