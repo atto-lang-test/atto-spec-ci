@@ -235,6 +235,8 @@ Define normative syntax and semantics; document actor isolation, effects, owners
 
 - [Checked int.parse Result v1](language/int-parse-result-v1.md): signed-i64 parsing to Result<int,Error> with deterministic bounded ASCII admission; target-only until compiled-guest evidence.
 
+- [Virtual hardware v1](proposals/virtual-hardware-v1.md): draft device declarations, typed ports, and simultaneous state updates for a single-clock software simulation target.
+
 - [Keyword roles and syntax highlighting taxonomy](spec/23-keyword-taxonomy-and-highlighting.md) records proposed editor metadata and links the documented lexer inventory.
 
 - [Bitwise operators and directional streams v1](language/bitwise-and-stream-operators-v1.md): int-only `& | ^^ ~`, statement-return `^`, checked triple shifts `<<< >>> ashr`, and typed I/O `<< >>`; target semantics, not backend parity.
