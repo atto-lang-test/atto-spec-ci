@@ -410,20 +410,33 @@ function parseHardwareSourceProfile(source, indexRootOnly) {
   const symbols=new Map(params.map(p=>[p.name,p.width]));
   function primary(depth){
     if(depth>MAX_DEPTH)fail('HDL_DEPTH',peek(),'expression nesting limit');
-    if(peek().value==='if'){
+    if(['if','unless','ifnot'].includes(peek().value)){
+      // Every admitted operation is total and combinational. Check all
+      // prefixes, including width and depth, before dropping unused wires.
+      function armValue(){
+        for(let prefixes=0;;prefixes++){
+          const at=peek(),ends=()=>['elif','else','fi'].includes(peek().value);
+          if(ends())fail('HDL_SYNTAX',at,'missing final arm expression');
+          const value=expression(depth+1);
+          if(![',',';'].includes(peek().value))return value;
+          if(take().value===';' && ends())return value;
+          if(prefixes>=32||++expressionNodes>MAX_EXPR_NODES)fail('HDL_EXPR_LIMIT',at,'arm prefix limit');
+          enforceStructuralExpressionDepth(value);
+        }
+      }
       const arms=[];
-      while(peek().value===(arms.length?'elif':'if')){
-        const at=take();
+      while(!arms.length||peek().value==='elif'){
+        const at=take(),negated=at.value==='unless'||at.value==='ifnot';
         if(arms.length>=17||++expressionNodes>MAX_EXPR_NODES)fail('HDL_EXPR_LIMIT',at,'conditional too complex');
         const left=expression(depth+1),invert=peek().value==='neq';
         expect(invert?'neq':'eq');
         const right=expression(depth+1);
         if(left.width!==right.width)fail('HDL_MISMATCH',at,'comparison widths differ');
         expect('then');
-        arms.push({at,left,right,invert,value:expression(depth+1)});
+        arms.push({at,left,right,invert:invert!==negated,value:armValue()});
       }
       expect('else');
-      let tail=expression(depth+1);
+      let tail=armValue();
       expect('fi');
       for(const {at,left,right,invert,value} of arms.reverse()){
         if(value.width!==tail.width)fail('HDL_MISMATCH',at,'branch widths differ');
