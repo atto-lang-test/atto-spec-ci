@@ -42,8 +42,10 @@ fnc compute(int value): int {
 ```ebnf
 export_decl = "export", export_visibility, [ export_kind ], identifier, ";" ;
 export_visibility = "pub", [ "[", "pkg", "]" ] ;
-export_kind = "class" | "fnc" | "actor" | "enum" | "module" ;
+export_kind = "class" | "fnc" | "actor" | "enum" | "module" | "const" ;
 ```
+
+The `const` export kind targets existing unconditional value constants; preserve visibility, explicit-private rejection and alias identity. See [constant imports](constant-imports-v1.md).
 
 Named module exports obey the [namespace and module visibility contract](namespaced-exports-v1.md). `use namespace Name;` is a file identity header, not an exportable target; a public module does not implicitly publish its private members. Module-aware linker conformance is a **target**, not browser-backend proof.
 
@@ -70,7 +72,8 @@ declaration can be unambiguously resolved.
 5. Functions with several valid arity overloads export the full overload set
    under that name. Arity and type checking still happen at call sites.
 6. Export names must refer to declarations in the owning compilation module
-   scope. Imported symbols are not implicitly re-exported. Namespaces must
+   scope. Imported symbols are not implicitly re-exported; an explicit
+   `export pub <kind> name from "...";` is a [re-export](default-namespace-and-reexports-v1.md#5-re-exports). Namespaces must
    not grant visibility into unrelated namespaces by unqualified name lookup.
 7. Identical source exports resolving to the **same owner, local declaration,
    external name, kind and effective visibility** are idempotent: they yield

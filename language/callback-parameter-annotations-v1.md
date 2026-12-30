@@ -1,0 +1,186 @@
+# Callback parameter annotations
+
+This is the callback contract profile of [unified annotations](unified-annotations-attributes-v1.md).
+The names below describe static contracts. Backend coverage must be reported
+per feature. The first Rust/Wasm implementation covers private, closed
+specializations with named scalar targets.
+
+## Reading the two uses of @
+
+In a formal parameter list, an annotation precedes the callable type.
+In a statement, the existing [const shorthand](../spec/27-implicit-const-and-const-mut.md)
+still introduces a binding. Whitespace does not select the meaning.
+An annotation name is not a globally reserved identifier.
+
+```atto
+fnc apply(@once @noescape Fnc<int,int> callback, int x): int {
+    int @once = 1;
+    return callback(x) + once;
+}
+fnc double_value(int n): int { return n * 2; }
+pub fnc main(): int { return apply(double_value, 21); }
+```
+
+This returns 43. The parameter requires one call. The local named
+`once` holds the integer 1. `int @ once = 1;` is equivalent. A bare `@once = 1;` lacks the required type.
+Use `const once = 1;` when that makes a nearby contract easier to read.
+
+## Counts per activation
+
+| Parameter annotation | Minimum successes | Maximum starts |
+| --- | ---: | ---: |
+| `@never` | 0 | 0 |
+| `@optional` | 0 | 1 |
+| `@once` | 1 | 1 |
+| `@many` | 0 | unbounded |
+| `@some` | 1 | unbounded |
+| `@exactly(n)` | n | n |
+| `@at_most(n)` | 0 | n |
+| `@at_least(n)` | n | unbounded |
+| `@between(lo,hi)` | lo | hi |
+
+Use at most one count annotation per parameter. The default permits zero
+or more calls. Bounds are nonnegative integer literals through 4294967295,
+with lo no greater than hi. Use `@never` for exact zero. Empty, conflicting,
+duplicate and unknown annotations are errors. A start spends permission
+before body entry even if the body fails. Minimum successes are required
+on every successful return, including an implicit void return.
+
+## Ordering and joint outcomes
+
+`@after(a)` on b requires prior successful completion of a before each
+start of b in this activation. `@before(b)` on a describes the same edge.
+An edge does not require either callback to run. Use a count to impose that
+obligation. Arguments are evaluated before call entry. A dependency on an
+unknown parameter or on the same parameter is invalid.
+
+```atto
+fnc process(@once Fnc prepare, @once @after(prepare) Fnc execute): void {
+    prepare!;
+    execute!;
+}
+```
+
+`@exactly_one_of(a,b)` attaches to a function and accepts two or more
+distinct callback parameter names. Across the group at most one invocation
+may start, and one must have succeeded on a successful return. Check the
+group sum on each path before joining branches. Summing per-member minima
+after a join loses the distinction between two alternatives and no calls.
+
+```atto
+@exactly_one_of(success, failure)
+fnc choose(@optional Fnc success, @optional Fnc failure, int x): int {
+    if x < 10 { return success(x); } else { return failure(x); }
+}
+```
+
+`@noescape` prohibits retaining the parameter beyond its scope. `@serial`
+prohibits overlapping calls. `@nonreentrant` prohibits recursive entry.
+Keep public contracts in compiler interface metadata when supported.
+Erasure requires a proof at the relevant boundary. This profile needs no
+runtime reflection.
+
+## First Rust/Wasm profile
+
+One private braced function per source, with up to eight leading callback
+parameters. Bare `Fnc` admits static zero-argument int or void and unary
+int-to-int targets. Explicit `Fnc<int,int>` requires the unary signature.
+Pass a named leaf function or its explicit `::ref`. The local extension also
+accepts a nonescaping `val` expression lambda in `main` with zero or one
+integer parameter. It may capture preceding integer literals bound by
+`val offset = 1;`, `const offset = 1;` or `int @offset = 1;`. Bodies support a
+restricted synchronous scalar subset, branches and explicit returns.
+At the start of the annotated function, up to eight fixed local aliases
+may refer to a callback parameter or an earlier alias. Every direct call
+through an alias counts against the original parameter in this activation.
+Order edges and joint outcomes use that same identity.
+
+```atto
+fnc apply(@once Fnc<int,int> callback, int x): int {
+    val forward = callback::ref;
+    if x < 0 { return forward(0); }
+    return callback(x);
+}
+fnc twice(int n): int { return n * 2; }
+pub fnc main(): int { return apply(twice, 21); }
+```
+
+Both paths call the callback once. Changing the last expression to
+`forward(callback(x))` must produce `E_CALLBACK_MAX`. An alias cannot
+escape, be reassigned or shadow another binding. Supplying the same
+target for two distinct parameter roles remains unsupported.
+
+A local lambda can receive an integer read from a caller's shared loan.
+For example, `apply(double::ref, loan.value)` evaluates the field read
+in the caller. The normal ownership checks still apply to that read.
+A local lambda whose body refers to the loan itself cannot be lifted
+into a scalar callback. This rule does not admit borrowed callback types
+or extend loan lifetimes.
+
+### Counted loops in the Rust/Wasm profile
+
+The checker follows each normal continuation of a counted loop. Every
+iteration shares the enclosing activation's callback counts, ordering
+prerequisites and terminal outcomes. Check a return inside the loop at
+that exit. Only paths that reach the update enter the next iteration.
+A skipped body contributes zero calls. The compiler still validates its
+syntax and types.
+
+```atto
+fnc visit(@exactly(3) Fnc<int,int> callback, int x): int {
+    val forward = callback::ref;
+    for (let i = 0; i < 3; i++) {
+        val y = forward(i);
+    }
+    return x;
+}
+fnc twice(int n): int { return n * 2; }
+pub fnc main(): int { return visit(twice, 21); }
+```
+
+Changing the upper bound to 2 leaves the minimum unmet. Changing it to
+4 exceeds the maximum on the fourth call. A trap inside a callback
+terminates that path before its next iteration.
+
+The implementation accepts a fresh mutable integer counter, a nonnegative
+literal start, a strict less-than test, and a unit increment. A literal
+upper bound permits up to 64 iterations per loop. Nested loops share
+one analysis budget of 100,000 block and expression visits per template.
+Exhaustion rejects the program with `E_CALLBACK_PROFILE`. These limits
+bound compiler work. The emitted program retains the loops.
+
+### Variable upper bounds
+
+A distinct integer variable can supply the exclusive upper bound.
+The checker considers zero iterations and each possible continuation.
+A callback that can repeat on the back edge has no proven finite upper
+bound. The checker repeats the body analysis with that bound widened,
+checking every early return separately. It must show that the resulting
+counts still fit the assumed interval. A return ends the activation and
+cannot start a second iteration.
+
+```atto
+fnc first_or_default(@once Fnc<int,int> callback, int count): int {
+    val forward = callback::ref;
+    for (let i = 0; i < count; i++) {
+        if i < 1 { return forward(count); }
+    }
+    return callback(1);
+}
+fnc twice(int n): int { return n * 2; }
+pub fnc main(): int { return first_or_default(twice, 21); }
+```
+
+This returns 42. A count of zero takes the fallback and returns 2.
+Replacing the early return with `val y = forward(count);` spends the
+same permission on a repeatable path and fails with `E_CALLBACK_MAX`.
+A prerequisite invoked only inside a variable-bound loop cannot prove
+an `@after` obligation following the loop. It might never have run.
+
+Counter mutation, arbitrary bound expressions, break and continue are
+outside this profile. Branches are checked conservatively without inferring
+relationships between the induction variable and a branch condition.
+
+General escaping closures, recursion, indirect calls, suspension, handlers,
+aliased roles, public interface export and arbitrary user attributes
+are outside this profile. Other backends and Mini require separate tests.

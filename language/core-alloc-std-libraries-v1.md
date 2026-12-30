@@ -1,5 +1,7 @@
 # core, alloc and std libraries: imports, layering and platforms (v1)
 
+> **2026-11-24 v2 target:** [Static imports v2](static-imports-v2.md) supersedes conflicting selector and binding rules for the v2 profile; preserve historical v1 admission until migration is implemented. Library layering, visibility, initialization, source identity and capability constraints remain unchanged. No backend parity implied.
+
 **Status: NORMATIVE (finalized 2026-11-22).** This document settles how the
 compiler-owned libraries are named, imported and layered. It supersedes the
 competing library-selector addenda in `unified-static-imports-v1.md`
@@ -116,6 +118,7 @@ checked and trap on overflow; the helpers below report overflow as values.
   `min(a,b)`, `max(a,b)`, `clamp(v,lo,hi)`, `checked_add(a,b): Option<int>`,
   `checked_sub(a,b): Option<int>`, `saturating_add(a,b)`,
   `saturating_sub(a,b)`, `pow(base,exp)` (traps on overflow).
+* `core/bool`: `And`, `Or`, `Xor` — compiler-bound named Boolean reductions, automatically available through the core prelude. Scalar calls require at least two `bool` operands; a single `Array<bool>` argument uses the read-only reduction contract. No hidden allocation, scheduler, host I/O or `std` dependency. The canonical binding, evaluation order, empty-array identities, shadowing and supported-profile rules are defined in [Canonical Boolean operators](../docs/CANONICAL_BOOLEAN_OPERATORS_V1.md). Explicit unit exports must resolve to the same intrinsic identity, not an eager scalar wrapper.
 * `core/cmp`: `compare(a,b)` → -1/0/1, `between(v,lo,hi): bool`,
   `min3(a,b,c)`, `max3(a,b,c)`.
 * `core/option`: `is_some(o)`, `is_none(o)`, `unwrap_or(o,d)`, `or(a,b)`,
@@ -128,15 +131,40 @@ checked and trap on overflow; the helpers below report overflow as values.
 * `alloc/arena`: bump placement over an explicit `(used, capacity)` cursor:
   `place(used,cap,size,align): Option<int>`, `advance(used,cap,size,align)`,
   `remaining(used,cap)`, `reset()`.
+  `remaining` returns zero if either argument is negative or `used >= cap`;
+  otherwise it returns `cap - used`. It is total over signed 64-bit inputs:
+  invalid cursors never increase available capacity or cause arithmetic overflow.
 * `alloc/vec`: owned `Array<int>` buffers: `sum_range(start,count)`
   (count clamped to 0..8 in v1), `replace_middle(a,b,c,replacement)`.
 * `std/io`: `write_int(v)`, `write_str(s)`, `write_line(s)`.
 * `std/path`: `separator_code()`, `list_separator_code()`,
   `is_separator_code(c)`, `is_windows()`, `join(parent, child): string`.
 
-Backends may implement a unit in different source (each `atto-source.*`
-repository owns its own `.atto` files, written in the subset that backend
-lowers), but public names, types and results are the parity boundary.
+### Shared source and target variants
+
+Portable implementations of built-in units can be maintained once in
+[`atto-common-source/stdlib`](https://github.com/atto-lang/atto-common-source/tree/main/stdlib).
+Each `atto-source.*` repository owns its shipped source selection and may
+adopt shared units independently. Pin the selected upstream commit and
+source hashes, and include the selected source in the compiler's offline
+build. The compiler's normal library registry assigns the unit identity
+and selects the target profile. The source distribution layout has no
+effect on import spelling or resolution.
+
+An implementation may combine shared Atto definitions with backend-local
+definitions or bind them to compiler primitives and runtime adapters.
+Where a profile needs a different implementation, select it explicitly and
+record the reason. For every admitted profile, public signatures and
+observable behavior follow the same contract, including ownership,
+effects, error behavior and documented platform distinctions. Keep
+freestanding `core`, explicit allocator admission for `alloc`, and hosted
+capability admission for `std` at the compiler boundary.
+
+Conformance receipts identify the compiler revision, target profile and
+effective library sources. Record the upstream library revision and hash
+for shared sources, and identify any backend-specific inputs. Source
+identity and byte checks establish provenance. Compiler and guest runs
+establish executable conformance.
 
 ## 6. Conformance
 

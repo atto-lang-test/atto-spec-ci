@@ -4,7 +4,7 @@
 
 Labels used here:
 
-- **TARGET (decided):** the language owner decided this on 2026-11-03 or 2026-11-04.
+- **TARGET (decided):** the language owner decided this on 2026-11-03 or 2026-11-04, unless another date is given.
 - **TARGET:** carried over from an earlier chapter or contract.
 - **PROPOSED:** a recommended design that has not been confirmed.
 
@@ -26,7 +26,8 @@ Every failure ends exactly one of these domains. A failure must never take down 
 | --- | --- | --- |
 | `throw` not caught, `raise` not recovered | Actor | Restart |
 | `panic`, including `unwrap()` on `None` | Actor | Restart |
-| Integer overflow | Actor | Restart |
+| Checked integer overflow or division by zero, caught by `trap!` / `catch` | Expression / callable | Typed error; no actor restart |
+| Unhandled checked arithmetic failure | Actor | Supervised failure after ordinary throw/raise escalation |
 | Stack exhaustion | Actor | Restart |
 | Guest trap or out-of-bounds access | Actor | Restart |
 | Turn deadline exceeded | Actor | Restart |
@@ -34,7 +35,7 @@ Every failure ends exactly one of these domains. A failure must never take down 
 | Access outside the tenant's memory | Tenant VM | The tenant stops, with no restart, because the boundary itself failed |
 | Runtime bug, VM corruption, OS kill | Process | No recovery is promised |
 
-That an actor's failure restarts the actor, including on stack exhaustion and integer overflow, is **TARGET (decided)**, because one untrusted actor must not end hundreds or thousands of siblings. The exact class of each other row is **PROPOSED**. A backend that cannot contain an actor-level failure must not run untrusted actors directly on that path.
+That an actor's failure restarts the actor, including on stack exhaustion and unhandled integer overflow, is **TARGET (decided)**, because one untrusted actor must not end hundreds or thousands of siblings. The exact class of each other row is **PROPOSED**. A backend that cannot contain an actor-level failure must not run untrusted actors directly on that path.
 
 ## Stacks
 
@@ -110,7 +111,15 @@ Effects outside the language runtime, such as a network call already made, canno
 - Each supervisor has a restart budget, with backoff between attempts. The starting numbers are 3 restarts in 10 seconds and a 10 ms backoff that doubles. They have not been measured.
 - Restart work is charged to the tenant's CPU budget, so a crash loop cannot starve other tenants.
 
-The budget is essential, because stored state can itself cause the crash, and reloading it would otherwise loop forever.
+**TARGET (decided 2026-12-25):** each supervisor also has a memory limit in bytes, under the tenant's overall limit.
+
+- It covers the supervisor's whole subtree, so memory under a nested supervisor counts toward every supervisor above it.
+- It counts live incarnations and dead ones whose memory has not been released yet, including quarantined memory.
+- A spawn or restart that would pass either limit is refused and charges nothing.
+
+This stops one crash-looping subtree from using up its siblings' memory. It is separate from the restart budget, which counts attempts. No default size has been chosen.
+
+The restart budget is essential, because stored state can itself cause the crash, and reloading it would otherwise loop forever.
 
 **TARGET (decided):** a reference from `spawn` addresses the actor instance and resolves to its current incarnation, so a restart never strands its callers. Once the instance has ended, a send through the reference fails as `TERMINATED`, and it never reaches a later instance in the same slot. A handle bound to one incarnation may be added if a feature needs one.
 
