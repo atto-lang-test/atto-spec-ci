@@ -206,6 +206,14 @@ is accepted. A standalone `lt! a;` is a lifetime declaration only in a grammar
 scope that permits lifetime parameters; a runtime statement cannot manufacture
 a valid lifetime.
 
+A binder requires a lifetime identifier. Reject both `lt!(line, result);`
+and `lt! (line, result);` in a function body, including their `lifetime!`
+aliases. Whitespace before `(` cannot turn an argument list into a binder.
+Do not dispatch these forms to macro expansion or rewrite them during
+formatting. [Macro invocations](../language/macro-invocation-expand-bang-v1.md)
+use `expand! macro_name(...)`. For a borrowed return, infer the lifetime
+where possible or connect input and result types with `lt=a` in the signature.
+
 The lifetime parameter namespace is separate from type/value parameters.
 A missing lifetime argument introduces an inference variable; an explicitly
 named lifetime never manufactures validity. If an exported return borrow
