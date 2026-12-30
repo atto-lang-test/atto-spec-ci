@@ -9,3 +9,17 @@ References: https://docs.aws.amazon.com/AmazonS3/latest/userguide/conditional-wr
 Acceptance: crash at each publication boundary; lost acknowledgments; stale writers; concurrent activation; corrupt/missing chunks; cache loss; provider outage; schema migration; fork isolation; cross-backend canonical serialization; single/multithreaded guests. Measure local vs remote commit latency, bytes transferred, restore time and RPO/RTO.
 
 Repository responsibility: Model publication, ownership, crash recovery and reachability; prove no acknowledged state loss under declared assumptions.
+## Executable publication model
+
+Run `python3 verification/durable_publication.py`. The two-writer model checks
+all reachable states under one ownership handoff. Publication compares both
+epoch and base manifest in a single atomic step. Uploads are pinned until
+publication, abort or crash. Lost replies can be resolved from committed
+operation IDs. The model requires every committed operation to remain in
+history, every acknowledged operation to be committed, and every committed
+chunk to remain reachable. Removing fencing, conditional publication, upload
+pins or acknowledgment ordering must each produce a counterexample.
+
+The manifest represents a growing operation history. This abstraction assumes
+durable immutable writes and an atomic authority. It excludes compaction,
+multi-object provider semantics, fork retention, external effects and progress.
