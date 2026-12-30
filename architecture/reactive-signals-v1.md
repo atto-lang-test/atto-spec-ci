@@ -249,7 +249,7 @@ value, without normalization or case folding. The limit is 4,096 UTF-8
 bytes after decoding. The shared escape subset covers newline, carriage
 return, tab, backslash and quotes. The compiler may represent these closed
 values with per-program indices. A string index must never be readable as
-an integer. This subset excludes dynamic strings and borrowed payloads.
+an integer. Dynamic strings remain outside this subset.
 
 Apply the [text variants](../conformance/reactive-text-variants-v1.json)
 independently. A second identical write must leave an intervening manual
@@ -319,3 +319,19 @@ visitor to keep the borrowed reference local. A const reference to a payload
 does not make referenced data transitively immutable. A future Atto lowering
 must prove non-escape and enforce appropriate ownership of the pointee.
 Host tests do not qualify generic guest payloads or concurrent access.
+
+## Scoped signal reads
+
+In a Boolean computed expression, a readable raw signal of type string,
+int or bool supports `reader.with_read(|s| -> s eq "listo ✓")` with a
+literal of the matching type. The parameter is local to the projection.
+Only the Boolean result can leave the read. The read tracks the source
+exactly like `reader.get() eq "listo ✓"` and ends before publication.
+A write-only view cannot read. Reject any other body, including captures,
+mutation, suspension and returning the parameter itself.
+
+This closed form can lower directly to equality. Native text may borrow
+immutable program bytes for the life of each invocation. This does not
+provide general callback lifetime inference or dynamically owned strings.
+Apply the [scoped read variants](../conformance/reactive-loan-variants-v1.json)
+to [the fixture](../conformance/reactive-loan.atto) with baseline result 42.
