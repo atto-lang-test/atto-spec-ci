@@ -196,3 +196,37 @@ count plus four bytes. No extra padding, imports or branch targets.
 Validation covers raw text bytes. It excludes loading, ABI caller behavior,
 hardware execution and the complete object. The profile is independently
 selected by the caller. Reject mixed targets even if both are well formed.
+
+### Composite layout and bounded control flow
+
+The typed-record experiment flattens an owned record tree in declaration
+order, with fixed arrays in ascending index order. A record must have unique
+field names. Array elements must have the same structural signature. Reject
+shared nodes, cycles, accessors, duplicate physical locations, non-scalar
+operands and writes through immutable ancestors. Each fixed path resolves
+to one of 2 through 16 distinct primitive slots. Limit nesting to eight.
+The existing uniform modular width and independent storage requirements apply.
+
+Unroll only nonempty static repeats. Charge each iteration against the
+remaining 256-row budget before expansion, including nested repeats.
+Inversion acts on the fully expanded row sequence. A single zero/nonzero
+choice may select two independently checked regions using an immutable
+scalar slot. Both arms must pass admission even when the initial tag is
+known. The inverse evaluates the same guard because neither arm can modify
+it, including by exchange. Require uninterrupted private ownership across
+the forward and inverse interval or independently restore the exact tag.
+The 256-row limit applies per arm. No arbitrary predicates, dynamic array
+indices, guest syntax additions or unbounded loops are implied.
+
+### Direct RIR2 LLVM IR
+
+Use a private initialized packed array of width-sized unsigned words, with
+native byte order and alignment one. The caller owns the array and supplies
+at least slot count times width divided by eight bytes. Both functions take
+one pointer and return void. Load both operands before writes. Use plain
+width-specific arithmetic without overflow promises. Validate the canonical
+LLVM IR against the independently supplied row sequence before compilation.
+The LLVM optimizer and emitted machine code remain outside this certificate.
+
+The composite and native host tests are pinned in the formal experiment
+README at revision 77eae7bfbfca5c96d27560ed37c1cffbad92cb5f.
