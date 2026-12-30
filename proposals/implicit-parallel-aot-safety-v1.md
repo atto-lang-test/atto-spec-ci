@@ -139,6 +139,20 @@ The `IPV1-*` names in the tests are host analogues of conformance targets, not e
 node --test tests/implicit-parallel-aot-safety-v1.test.mjs
 ```
 
+## Relationship to concurrent proposals
+
+This model owns one slice: deterministic admission diagnostics, the static manifest shape and bounded progress evidence for explicitly written `par` regions. It does not own proof obligations or backend execution.
+
+- [Bend-inspired implicit-parallel RFC](../research/bend-inspired-implicit-parallel-v1.md) — normative source surface, numeric policy and acceptance gates P0–P6.
+- [Explicit concurrency, ownership and progress v1](../language/explicit-concurrency-progress-v1.md) — owner-directed target that forbids automatic parallelization of arbitrary guest expressions and hidden waits. Any implicit-parallel surface must stay an explicit, compiler-checked `par` region with no hidden await; this model adds no scheduler-side suspension.
+- [Pia x Par verified parallel protocol proposal](https://github.com/atto-lang/atto-spec/pull/756) and [Pia-inspired CUDA/GPU safety proposal](https://github.com/atto-lang/atto-spec/pull/757) — proof-obligation and device-protocol layer. They supply obligations the frontend must discharge; this model's plan facts (`writeProof`, `operator.associative`, bounds, manifest) are one landing zone for those results. Neither supersedes the other; no second IR or ABI is introduced here.
+- [Conformance registry #1855](https://github.com/atto-lang/atto-platform-conformance/pull/1855) (merged) — pinned target sources and oracle. Pia/Par registry drafts [#2023](https://github.com/atto-lang/atto-platform-conformance/pull/2023) and [#2025](https://github.com/atto-lang/atto-platform-conformance/pull/2025) extend the target corpus; this model's diagnostic codes are checked against the merged registry only.
+- [atto-common-source #461](https://github.com/atto-lang/atto-common-source/pull/461) / [issue #460](https://github.com/atto-lang/atto-common-source/issues/460) — portable structured parallel algorithm proposal, proposal-only. The first CPU `par reduce` slice is expected there or in a backend, not here.
+- [atto-source.llvm #2322](https://github.com/atto-lang/atto-source.llvm/pull/2322) (checked SAXPY source and offline SPIR64) and [#753](https://github.com/atto-lang/atto-source.llvm/pull/753) (OpenCL provider) — existing explicit GPU contract. `par on gpu` lowering must reuse them; this model does not define a device ABI.
+- Umbrella tracking: [issue #708](https://github.com/atto-lang/atto-spec/issues/708) (research parity) and [issue #856](https://github.com/atto-lang/atto-spec/issues/856) (systems programming capabilities, where issue #460 sits).
+
+Decision boundary: #676/#761 define admission facts and manifest; #756/#757 define proof obligations; #2023/#2025 define targets; backends execute. No proposal in this set may claim another's evidence.
+
 ## Integration plan
 
 - **atto-spec:** this proposal, the source-free oracle and its host tests.
