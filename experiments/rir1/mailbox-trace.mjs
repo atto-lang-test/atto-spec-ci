@@ -4,14 +4,27 @@ import {readFileSync, writeFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 
-const [, , root, output] = process.argv;
+const [, , root, output, wasmChecker] = process.argv;
 const load = name => import(pathToFileURL(resolve(root, 'src', name)));
 const {compile_reversible_counter} = await load('transpile-worker.mjs');
 const {createCounter} = await load('reversible-counter-host.mjs');
 const source = readFileSync(resolve(root, 'tests/reversible-counter.atto'), 'utf8');
 const artifact = compile_reversible_counter(source);
 assert.equal(artifact.rir, 'RIR2 64 02\na0001\nx0001\n');
-const module = await import('data:text/javascript;base64,' + Buffer.from(artifact.module).toString('base64'));
+async function checkedWasm() {
+  const {execFileSync} = await import('node:child_process');
+  const {emitWasm2} = await load('rir2-wasm.mjs');
+  const bytes = emitWasm2(Buffer.from(artifact.rir));
+  // Check the actual binary against the independently fixed counter program.
+  const rir = output + '.rir', binary = output + '.wasm';
+  writeFileSync(rir, artifact.rir, {flag:'wx'});
+  writeFileSync(binary, bytes, {flag:'wx'});
+  execFileSync(wasmChecker, [rir, binary]);
+  const {instance} = await WebAssembly.instantiate(bytes);
+  const adapt = fn => slots => slots.set(fn(slots[0], slots[1]));
+  return {forward: adapt(instance.exports.forward), inverse: adapt(instance.exports.inverse)};
+}
+const module = wasmChecker ? await checkedWasm() : await import('data:text/javascript;base64,' + Buffer.from(artifact.module).toString('base64'));
 const count = 1_000_000, capacity = 32;
 const trace = Buffer.alloc(count * 16);
 let offset = 0;
