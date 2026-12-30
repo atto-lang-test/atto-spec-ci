@@ -160,13 +160,39 @@ impl<'a> Parser<'a> {
         Ok(())
     }
 
+    // This profile only admits total modular arithmetic and pure muxes.
+    // Check every discarded operand before removing it from the circuit.
+    fn arm_value(&mut self, depth: usize) -> Result<Expr, Fail> {
+        let mut prefixes = 0;
+        loop {
+            let at = self.peek().at;
+            if self.is("elif") || self.is("else") || self.is("fi") {
+                return fail("HDL_SYNTAX", at, "missing final arm expression");
+            }
+            let value = self.expression(depth)?;
+            if !self.is(",") && !self.is(";") {
+                return Ok(value);
+            }
+            let semi = self.take().value == ";";
+            if semi && (self.is("elif") || self.is("else") || self.is("fi")) {
+                return Ok(value);
+            }
+            prefixes += 1;
+            self.count_node(at)?;
+            if prefixes > 32 || tree_depth(&value) > MAX_EXPR_DEPTH {
+                return fail("HDL_EXPR_LIMIT", at, "arm prefix limit");
+            }
+        }
+    }
+
     fn primary(&mut self, depth: usize) -> Result<Expr, Fail> {
         if depth > MAX_EXPR_DEPTH {
             return fail("HDL_DEPTH", self.peek().at, "expression nesting limit");
         }
-        if self.is("if") {
+        if self.is("if") || self.is("ifnot") || self.is("unless") {
             let mut arms = Vec::new();
-            while self.is(if arms.is_empty() { "if" } else { "elif" }) {
+            while arms.is_empty() || self.is("elif") {
+                let negated = self.is("ifnot") || self.is("unless");
                 let at = self.take().at;
                 if arms.len() >= 17 {
                     return fail("HDL_EXPR_LIMIT", at, "at most 16 elif arms");
@@ -180,10 +206,10 @@ impl<'a> Parser<'a> {
                     return fail("HDL_MISMATCH", at, "comparison widths differ");
                 }
                 self.expect("then")?;
-                arms.push((at, lhs, rhs, invert, self.expression(depth + 1)?));
+                arms.push((at, lhs, rhs, invert != negated, self.arm_value(depth + 1)?));
             }
             self.expect("else")?;
-            let mut tail = self.expression(depth + 1)?;
+            let mut tail = self.arm_value(depth + 1)?;
             self.expect("fi")?;
             for (at, lhs, rhs, invert, value) in arms.into_iter().rev() {
                 let width = tail.width();
