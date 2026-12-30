@@ -174,7 +174,7 @@ must advance to 14 while the second retains 11. Compare each computation
 with its previous result, independently of the sink's current value.
 
 The bounded compiler profile admits topologically ordered products and
-selectors over raw signals, followed by effects with distinct terminal
+selectors over signals or computed values, followed by effects with distinct terminal
 sinks. Each computed leaf must be observed before writes or return.
 A sink cannot also be a graph input, including through a view. These
 restrictions describe the tested subset. They do not establish scheduling
@@ -202,3 +202,33 @@ computations. It accepts up to 32 nested synchronous `batch(|| -> { ... })`
 calls containing mutations, disposal and other batches. Only an effect
 handle admits `.dispose()`. The compiler can determine the order of
 computations and lifetimes statically for this straight-line subset.
+
+## Conditional reads of computed values
+
+[The branch guest](../conformance/reactive-branch.atto) tests
+`Computed<bool>(|| -> reader.get() eq 0)` over a readable integer signal.
+The Boolean result is read-only. It selects between two computed integers.
+Only the selected arm is required unless another observer or explicit read
+requires the other value. A shared ancestor must remain available to either
+arm. Changing arms replaces dependencies even when the selected value
+remains equal and no effect runs.
+
+Initially the left result is 20. Evaluating the right product would overflow.
+The batch sets the left input to a value that would also overflow, switches
+to the right and repairs its input. On exit the right result must be 42.
+Reading the old branch before deciding which value is needed would fail.
+Selecting the unrepaired left branch later must report overflow.
+
+Apply the [branch variants](../conformance/reactive-branch-variants-v1.json)
+independently. They cover a nested selector, a shared ancestor, an additional
+observer and a switch between equal results followed by a new write. The
+bounded compiler accepts integer signal equality against a literal as a
+Boolean predicate. It still requires an acyclic declaration order. Passing
+these cases establishes the observable selection behavior, without measuring
+the number of internal refreshes.
+
+In the JS host runtime a scope accepts only readable signal handles issued
+by its own scheduler for scoped subscriptions and waits. A write-only view,
+a foreign handle or a fabricated object fails with `E_REACTIVE_OWNER` before
+registration. Scope teardown removes queued work and cancels pending waits.
+This host check does not establish actor isolation or compiler borrow safety.
