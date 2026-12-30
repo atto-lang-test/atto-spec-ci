@@ -232,3 +232,48 @@ by its own scheduler for scoped subscriptions and waits. A write-only view,
 a foreign handle or a fabricated object fails with `E_REACTIVE_OWNER` before
 registration. Scope teardown removes queued work and cancels pending waits.
 This host check does not establish actor isolation or compiler borrow safety.
+
+## Typed views and string equality
+
+[The typed text guest](../conformance/reactive-text.atto) uses optional
+binding annotations. A declared type must match the initializer's payload
+and authority exactly. A read-only view cannot regain write access by
+declaring it as a Signal. A write-only view cannot read, update or act as
+an equality predicate's input. Computed and Effect handles remain distinct.
+Local handles in this compiled profile cannot escape main.
+
+The bounded compiler accepts Signal<string> with quoted literals, writes
+through a full signal or write-only view, and comparisons of readable
+signals against a literal of the same type. Text compares by exact decoded
+value, without normalization or case folding. The limit is 4,096 UTF-8
+bytes after decoding. The shared escape subset covers newline, carriage
+return, tab, backslash and quotes. The compiler may represent these closed
+values with per-program indices. A string index must never be readable as
+an integer. This subset excludes dynamic strings and borrowed payloads.
+
+Apply the [text variants](../conformance/reactive-text-variants-v1.json)
+independently. A second identical write must leave an intervening manual
+sink value intact. Reject mismatched annotations, payloads, impure
+predicates and invalid capability use before emitting a guest.
+
+## Equality and failed refreshes in the JS host
+
+The optional host argument `{equals}` on signal and computed takes a pure
+synchronous Boolean comparator. The default is Object.is. Comparator reads
+are untracked and writes in the same scheduler fail. An equal result keeps
+the previous representative and version, while successful evaluation
+accepts the newly read dependencies. A failed evaluation, comparator or
+version check preserves the prior value, version and dependency set.
+The failed read propagates an error and can be retried.
+
+The JS host defaults to 128 nested refreshes and Number.MAX_SAFE_INTEGER
+as the version limit. A runtime can select maxDepth from 1 through 256 and
+a positive safe integer maxVersion. Bounds apply to each runtime separately.
+
+Run `z3 conformance/reactive-publication-v1.smt2` from the specification
+root. The [one-step model](../conformance/reactive-publication-v1.smt2)
+expects unsat for a violation, then sat for three valid witnesses and
+an unchecked-wrap control. It abstracts values and dependency sets as
+bit vectors. It does not prove implementation equivalence, purity or
+concurrent behavior. JS tests separately compare 1,024 five-step histories
+with an independent model of version exhaustion and failed comparisons.
