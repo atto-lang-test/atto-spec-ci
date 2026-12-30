@@ -24,6 +24,12 @@
       ]
     },
     {
+      "doc": "decisions/2026-12-22-suspension.md",
+      "productions": [
+        "do_nb_stmt"
+      ]
+    },
+    {
       "doc": "language/actor-event-sourcing-v1.md",
       "productions": [
         "actor_modifier"
@@ -90,8 +96,19 @@
         "equality",
         "multiplicative",
         "pipe_expr",
+        "shift",
         "subject_control",
         "unary"
+      ]
+    },
+    {
+      "doc": "language/bitwise-and-stream-operators-v1.md",
+      "productions": [
+        "bit_and",
+        "bit_or",
+        "bit_xor",
+        "logical_and",
+        "logical_or"
       ]
     },
     {
@@ -109,9 +126,7 @@
         "bare_arg",
         "bare_args",
         "bare_call_stmt",
-        "callable_member",
-        "postfix",
-        "postfix_op"
+        "bare_callee"
       ]
     },
     {
@@ -133,8 +148,13 @@
     {
       "doc": "language/checked-throws-annotation-v1.md",
       "productions": [
+        "callable_clause",
+        "callable_result",
         "declaration",
-        "function_decl"
+        "effect",
+        "failure_clause",
+        "function_decl",
+        "visibility"
       ]
     },
     {
@@ -188,9 +208,11 @@
     {
       "doc": "language/explicit-invocation-v1.md",
       "productions": [
-        "callable_member",
+        "member_name",
         "postfix",
-        "postfix_op"
+        "postfix_op",
+        "virtual_head",
+        "virtual_name"
       ]
     },
     {
@@ -215,15 +237,29 @@
     {
       "doc": "language/first-class-pattern-values-v1.md",
       "productions": [
+        "arm_body",
         "match_arm",
-        "match_stmt"
+        "match_stmt",
+        "switch_arm"
       ]
     },
     {
       "doc": "language/implicit-argument-borrow-v1.md",
       "productions": [
+        "array_type",
+        "function_type",
+        "generic_type",
+        "named_type",
+        "option_type",
+        "ownership_arg",
         "param",
-        "param_list"
+        "param_list",
+        "primitive_type",
+        "ref_type",
+        "result_type",
+        "tuple_type",
+        "type",
+        "union_type"
       ]
     },
     {
@@ -274,7 +310,17 @@
         "comparison",
         "equality",
         "multiplicative",
+        "shift",
         "unary"
+      ]
+    },
+    {
+      "doc": "language/match-arm-delimiters-v1.md",
+      "productions": [
+        "arm_body",
+        "match_arm",
+        "match_stmt",
+        "switch_arm"
       ]
     },
     {
@@ -289,6 +335,7 @@
         "loop_stmt",
         "receive_stmt",
         "send_stmt",
+        "set_expr",
         "set_stmt",
         "spawn_stmt",
         "try_stmt"
@@ -352,6 +399,7 @@
         "comparison",
         "equality",
         "multiplicative",
+        "shift",
         "unary"
       ]
     },
@@ -380,6 +428,7 @@
         "comparison",
         "equality",
         "multiplicative",
+        "shift",
         "unary"
       ]
     },
@@ -407,6 +456,7 @@
         "equality",
         "multiplicative",
         "return_stmt",
+        "shift",
         "unary"
       ]
     },
@@ -418,6 +468,7 @@
         "comparison",
         "equality",
         "multiplicative",
+        "shift",
         "unary"
       ]
     },
@@ -502,15 +553,19 @@
     {
       "doc": "language/type-tests-casts-and-using-v1.md",
       "productions": [
+        "arm_body",
         "match_arm",
-        "match_stmt"
+        "match_stmt",
+        "switch_arm"
       ]
     },
     {
       "doc": "language/typed-match-switch-arms-v1.md",
       "productions": [
+        "arm_body",
         "match_arm",
-        "match_stmt"
+        "match_stmt",
+        "switch_arm"
       ]
     },
     {
@@ -565,7 +620,8 @@
       "productions": [
         "bare_arg",
         "bare_args",
-        "bare_call_stmt"
+        "bare_call_stmt",
+        "bare_callee"
       ]
     },
     {
@@ -582,9 +638,40 @@
       ]
     },
     {
+      "doc": "spec/01-source-and-syntax.md",
+      "productions": [
+        "arm_body",
+        "match_arm",
+        "match_stmt",
+        "switch_arm"
+      ]
+    },
+    {
+      "doc": "spec/04-ownership-and-memory.md",
+      "productions": [
+        "array_type",
+        "function_type",
+        "generic_type",
+        "named_type",
+        "option_type",
+        "primitive_type",
+        "ref_type",
+        "result_type",
+        "tuple_type",
+        "type",
+        "union_type"
+      ]
+    },
+    {
       "doc": "spec/13-supervisor-hierarchies.md",
       "productions": [
         "supervisor_decl"
+      ]
+    },
+    {
+      "doc": "spec/16-lexical-and-grammar-reference.md",
+      "productions": [
+        "integer_literal"
       ]
     },
     {
@@ -592,6 +679,12 @@
       "productions": [
         "contextual_keyword",
         "keyword"
+      ]
+    },
+    {
+      "doc": "spec/23-range-iteration-and-value-blocks.md",
+      "productions": [
+        "range_expr"
       ]
     },
     {
@@ -612,11 +705,36 @@
       ]
     },
     {
+      "doc": "spec/27-conditional-expression-modes.md",
+      "productions": [
+        "assignment",
+        "conditional",
+        "expression",
+        "expression_stmt",
+        "if_head",
+        "if_stmt",
+        "ternary_arm"
+      ]
+    },
+    {
       "doc": "spec/27-implicit-const-and-const-mut.md",
       "productions": [
+        "await_stmt",
+        "block_stmt",
+        "break_stmt",
         "const_local",
+        "continue_stmt",
+        "defer_stmt",
+        "drop_stmt",
         "let_decl",
+        "loop_stmt",
+        "receive_stmt",
+        "send_stmt",
+        "set_expr",
+        "set_stmt",
+        "spawn_stmt",
         "statement",
+        "try_stmt",
         "val_decl"
       ]
     },
@@ -628,6 +746,7 @@
         "comparison",
         "equality",
         "multiplicative",
+        "shift",
         "unary"
       ]
     },
@@ -661,6 +780,7 @@
         "param_list",
         "receive_stmt",
         "send_stmt",
+        "set_expr",
         "set_stmt",
         "spawn_stmt",
         "try_stmt"
@@ -670,13 +790,16 @@
       "doc": "spec/27-value-conditionals-and-do-if.md",
       "productions": [
         "expression_stmt",
+        "if_head",
         "if_stmt"
       ]
     },
     {
       "doc": "spec/ifnot-unless.md",
       "productions": [
-        "unless_stmt"
+        "expression_stmt",
+        "if_head",
+        "if_stmt"
       ]
     }
   ]

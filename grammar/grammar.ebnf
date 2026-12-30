@@ -13,9 +13,9 @@
    grammar now carries every surface form that is ratified or
    owner-directed TARGET in spec/ and language/, so it no longer lags
    the prose. Every production that existed on 2026-12-22 keeps its
-   name and its original alternatives (backend claims in
-   conformance/backend-grammar-conformance.json name them); new forms
-   are added as new productions or extra alternatives, each marked
+   name (backend claims in conformance/backend-grammar-conformance.json
+   refer to it) and still accepts what it accepted then; new forms are
+   added as new productions or extra options, each marked
    "TARGET 2026-12-26" with its normative source.
 
    Owner rules (2026-12-26), reflected below:
@@ -23,12 +23,15 @@
       `^ expr`; implicit results only in value conditionals
       (`if c then a else b fi`) and in `::` callable bodies.
    R2 `using expr as @name` (const alias) / `as mut @name` (const mut).
-   R3 ownership sigils take!/share!/copy! appear only at call sites
-      (ownership_arg), never in parameter, field or return types;
-      signatures use `mut` and `rebind`; `borrow!` is not written.
+   R3 NOT SETTLED. The recorded direction keeps ownership operators at
+      call sites (ownership_arg) and out of parameter, field and return
+      types. language/implicit-argument-borrow-v1.md and
+      spec/04-ownership-and-memory.md still define `borrow! T x` and
+      `take! T x` parameters, so this grammar keeps accepting them until
+      the owner decides.
    R4 paren-free invocation and callable members: `f::do a, b;`.
-   R5 field writes name their receiver: `set self.f <- v`
-      (decisions/2026-12-26-field-writes-name-receiver.md).
+   R5 field writes name their receiver: `set self.f <- v`. The decision
+      itself is proposed in atto-spec pull request #1095.
 
    Sources: spec/01-source-and-syntax.md, spec/16-lexical-and-grammar-
    reference.md, spec/17-primitives-and-core-types.md, spec/29-guard.md,
@@ -58,9 +61,9 @@ digit            = "0".."9" ;
 (* TARGET (2026-11-26): basic Greek and Han-script letters are ordinary
    identifier characters. See spec/16. *)
 
-integer_literal  = digit { digit } ;
-(* Decimal only: the portable lexer has no 0x / 0b literals (spec/27
-   §3.1). Digit-group separators are not admitted. *)
+integer_literal  = digit { [ "_" ] digit } ;
+(* Decimal only, with optional digit separators: `42`, `1_000`. There are
+   no 0x / 0b literals (spec/16-lexical-and-grammar-reference.md). *)
 float_literal    = digit { digit } "." digit { digit } [ exponent ] ;
 exponent         = ("e" | "E") [ "+" | "-" ] digit { digit } ;
 string_literal   = '"' { string_char | interpolation } '"' ;
@@ -99,10 +102,10 @@ keyword          = "define" | "fnc" | "routine" | "pub" | "let" | "val"
                  | "type" | "alias" | "module" | "package" | "impl"
                  | "where" | "extends" | "implements" | "override"
                  | "abstract" | "final" | "static" | "async" | "sync"
-                 | "unsafe" | "extern" | "macro" | "eval"
+                 | "unsafe" | "extern" | "macro" | "eval" | "default"
                  | contextual_keyword ;
 contextual_keyword = "set" | "mtd" | "susp" | "suspends" | "done" | "over"
-                 | "on" | "case" | "default" | "seq" | "maybe" | "unless"
+                 | "on" | "case" | "seq" | "maybe" | "unless"
                  | "ifnot" | "elif" | "loop" | "select" | "when" | "once"
                  | "ready" | "task" | "yield" | "with" | "emit" | "receives"
                  | "emits" | "sends" | "protocol" | "schema" | "newtype"
@@ -112,13 +115,15 @@ contextual_keyword = "set" | "mtd" | "susp" | "suspends" | "done" | "over"
                  | "ensures" | "invariant" | "rebind" | "begin"
                  | "constructor" | "init" | "on_start" | "on_stop"
                  | "on_panic" | "of" | "from" | "ns" | "namespace" | "pkg"
-                 | "xor" | "eq" | "neq" | "lt" | "lte" | "gt" | "gte"
-                 | "raises" | "finally" | "readch" | "writech" | "regex!"
+                 | "eq" | "neq" | "lt" | "lte" | "gt" | "gte"
+                 | "throws" | "raises" | "panics" | "finally" | "readch" | "writech" | "regex!"
                  | "throw!" | "raise!" | "panic!" | "take!" | "share!"
                  | "copy!" | "copy!!" | lifecycle_bang ;
 (* TARGET 2026-12-26: contextual words are keywords only in the positions
    where the productions below use them; elsewhere they remain ordinary
-   identifiers (spec/23-keyword-taxonomy-and-highlighting.md). *)
+   identifiers (spec/23-keyword-taxonomy-and-highlighting.md). `set`
+   directly before a name, `++` or `--` always starts a set_expr, so a
+   malformed update is an error and never a call to a function `set`. *)
 
 (* ------------------------------------------------------------------ *)
 (* Annotations and attributes                                          *)
@@ -163,10 +168,10 @@ tuple_type       = "(" type_list ")" ;
 union_type       = type "|" type { "|" type } ;
 ref_type         = "borrow!" type | "take!" type | "share!" type
                  | "copy!" type | "copy!!" type | "mut" type ;
-(* OBSERVED. Owner rule R3 (2026-12-26): only the "mut" alternative is
-   admitted in parameter, field and return types; the sigil alternatives
-   are call-site operators (ownership_arg) and backends must reject them
-   in type position with a diagnostic. *)
+(* `borrow! T x` declares the same loan as `T x`, and `take! T x` marks a
+   consuming parameter (language/implicit-argument-borrow-v1.md,
+   spec/04-ownership-and-memory.md). Whether these stay legal in
+   declarations is the open question R3 above. *)
 callable_type    = [ "susp" | "suspends" ] "fnc" "(" [ type_list ] ")" "->" type
                  | "Fnc" "<" type [ "," type_list ] ">" ;
 (* TARGET 2026-12-26: return-first `Fnc<R, Params>` (language/unit-tuple-
@@ -214,8 +219,7 @@ function_decl    = [ "pub" ] ( "fnc" | "routine" ) identifier
                    ( ":" type | "->" type ) body
                  | decorations [ visibility ] [ effect ] ( "fnc" | "routine" )
                    [ "*gen" ] identifier [ generic_params ]
-                   "(" [ param_list ] ")" ( ":" type | "->" type )
-                   { callable_clause } callable_body
+                   "(" [ param_list ] ")" callable_result callable_body
                  | decorations [ visibility ] [ effect ] [ "fnc" ] type "<-"
                    identifier [ generic_params ] "(" [ param_list ] ")"
                    { callable_clause } callable_body ;
@@ -229,8 +233,16 @@ visibility       = "pub" | "private" | "protected" ;
 effect           = "susp" | "suspends" | "async" ;
 callable_clause  = "requires" expression [ semicolon ]
                  | "ensures" lambda_expr [ semicolon ]
-                 | "raises" [ "(" ] type_list [ ")" ]
+                 | failure_clause
                  | "using" effect_permission { "," effect_permission } ;
+failure_clause   = ( "throws" | "raises" | "panics" )
+                   ( type_list | "(" [ type_list ] ")" ) ;
+callable_result  = ( ":" type | "->" type ) { callable_clause }
+                 | callable_clause { callable_clause } "->" type ;
+(* The result type stands before the clauses, or after all of them with
+   `->`, never both. Each failure kind occurs at most once. The
+   parenthesized list is legacy input
+   (language/checked-throws-annotation-v1.md). *)
 effect_permission = identifier { "." identifier } ;
 callable_body    = body | "::" { statement } [ expression ] "end"
                  | "begin" { statement } "end" | "->" expression semicolon ;
@@ -253,7 +265,7 @@ statement_list   = statement { statement } ;
 
 out_of_line_method = decorations "mtd" "(" receiver ")" identifier
                    [ generic_params ] "(" [ param_list ] ")"
-                   ( ":" type | "->" type ) { callable_clause } callable_body ;
+                   callable_result callable_body ;
 receiver         = [ "mut" ] "self" ":" type | type [ "self" | "_" ] ;
 (* TARGET 2026-12-26: language/callable-body-styles-v1.md,
    language/out-of-line-receivers-constructors-and-state-v1.md. *)
@@ -292,13 +304,12 @@ field_decl       = [ "mut" ] type identifier [ "=" expression ]
 actor_method     = [ "pub" ] ( "fnc" | "routine" ) identifier
                    "(" [ param_list ] ")" ( ":" type | "->" type ) body
                  | [ visibility ] [ effect ] [ "fnc" ] identifier
-                   "(" [ param_list ] ")" ( ":" type | "->" type )
-                   { callable_clause } callable_body ;
+                   "(" [ param_list ] ")" callable_result callable_body ;
 actor_handler    = "receive" "(" [ param_list ] ")" body
                  | "on_start" body | "on_stop" body
                  | [ effect ] ( "receive" | "on_start" | "on_stop" | "on_panic" )
-                   "(" [ param_list ] ")" [ ( ":" type | "->" type ) ]
-                   { callable_clause } callable_body ;
+                   "(" [ param_list ] ")" ( callable_result | { callable_clause } )
+                   callable_body ;
 (* TARGET 2026-12-26: one typed receive per actor over a union
    (`ActorMail<A | B>`); handlers declare state effects with
    `using state.read, state.write` (decisions/2026-12-22-actor-hop-
@@ -338,7 +349,7 @@ interface_decl   = "define" [ visibility ] "interface" identifier
                    [ generic_params ] [ "extends" type_list ] "as"
                    { callable_signature } "end" ;
 callable_signature = [ effect ] [ "fnc" ] identifier "(" [ param_list ] ")"
-                   ( ":" type | "->" type ) semicolon ;
+                   callable_result semicolon ;
 member           = field_decl | actor_method
                  | decorations constructor_decl
                  | decorations [ visibility ] [ "static" | "override" ] actor_method
@@ -411,7 +422,7 @@ statement        = let_decl | val_decl | const_local | return_stmt
                  | while_stmt | for_stmt | defer_stmt | drop_stmt
                  | try_stmt | await_stmt | spawn_stmt | send_stmt
                  | receive_stmt | block_stmt
-                 | set_stmt | caret_return | unless_stmt | loop_stmt
+                 | set_stmt | caret_return | loop_stmt
                  | using_stmt | with_stmt | select_stmt | yield_stmt
                  | failure_stmt | lifecycle_stmt | io_stmt
                  | bare_call_stmt | do_nb_stmt | break_stmt
@@ -431,33 +442,41 @@ const_local      = "const" [ "mut" ] type identifier "=" expression
    not (language/local-binding-mutability-v1.md). *)
 binding_pattern  = identifier | "(" binding_pattern { "," binding_pattern } ")"
                  | "[" binding_pattern { "," binding_pattern } [ "|" identifier ] "]" ;
-return_stmt      = "return" [ expression ] ;
+return_stmt      = "return" [ expression ] [ semicolon ] ;
 caret_return     = "^" [ expression ] [ semicolon ] ;
 (* TARGET 2026-12-26: language/return-shorthand-and-sequences-v1.md;
    inside a lambda or handle_state callback, `^` returns from that
    callback. R1. *)
-expression_stmt  = expression ;
+expression_stmt  = expression [ semicolon ] ;
 if_stmt          = "if" expression "then" statement_list
                    [ "else" statement_list ] "fi"
-                 | [ "do" ] "if" expression ( "do" | "then" ) { statement }
+                 | "do" if_head expression "then" { statement }
+                   { "elif" expression "then" { statement } }
+                   [ "else" { statement } ] "fi"
+                 | if_head expression "do" { statement }
                    { "elif" expression "do" { statement } }
-                   [ "else" [ "do" ] { statement } ] "fi" ;
-(* TARGET 2026-12-26: imperative `if c do ... fi` and `do if c then ...
-   fi` (spec/27-value-conditionals-and-do-if.md). *)
-unless_stmt      = ( "unless" | "do" "ifnot" ) expression
-                   ( block_stmt | "then" { statement } [ "else" { statement } ] "fi" ) ;
-(* TARGET 2026-12-26: spec/ifnot-unless.md. *)
+                   [ "else" [ "do" ] { statement } ] "fi"
+                 | if_head expression block_stmt [ "else" block_stmt ] ;
+if_head          = "if" | "ifnot" | "unless" ;
+(* TARGET 2026-12-26: spec/27-value-conditionals-and-do-if.md,
+   spec/27-conditional-expression-modes.md, spec/ifnot-unless.md. A braced
+   conditional ends at its last brace and takes no `fi`. The first
+   alternative, a bare `if c then ... fi` statement, is migration-only. *)
 match_stmt       = "match" expression "{" { match_arm } "}" ;
 match_arm        = pattern "->" statement_list
-                 | ( "on" | "case" ) pattern [ "when" expression ] [ ":" type ]
-                   "->" ( expression | block_stmt )
-                 | "is" type [ "as" identifier ] [ "when" expression ] "->" ( expression | block_stmt )
-                 | "default" [ ":" ] "->" ( expression | block_stmt )
-                 | expression "->" ( expression | block_stmt ) ;
+                 | "on" pattern [ "when" expression ] [ ":" type ] "->" arm_body
+                 | "is" type [ "as" identifier ] [ "when" expression ] "->" arm_body
+                 | expression "->" arm_body ;
+switch_arm       = ( "case" | "on" ) pattern [ "when" expression ] [ ":" type ] "->" arm_body
+                 | "default" [ ":" type ] "->" arm_body ;
+arm_body         = expression | block_stmt | { statement } "end" ;
 (* TARGET 2026-12-26: typed arms (language/typed-match-switch-arms-v1.md),
+   `end`-delimited statement arms (language/match-arm-delimiters-v1.md),
    `is T as x` narrowing (language/type-tests-casts-and-using-v1.md),
-   bare Pattern-typed arms (language/first-class-pattern-values-v1.md). *)
-do_match_stmt    = "do" "match" "<" "void" ">" expression "over"
+   bare Pattern-typed arms (language/first-class-pattern-values-v1.md).
+   `default` belongs to switch and select, never to match
+   (spec/01-source-and-syntax.md). *)
+do_match_stmt    = "do" "match" [ "<" type ">" ] [ "first" ] expression "over"
                    { match_arm } "end" [ semicolon ] ;
 pattern          = identifier | integer_literal | string_literal
                  | bool_literal | "_" | "(" pattern { "," pattern } ")"
@@ -512,17 +531,20 @@ spawn_stmt       = "spawn" expression ;
 send_stmt        = "send" expression "to" expression ;
 receive_stmt     = "receive" "(" [ param_list ] ")" body ;
 block_stmt       = "{" { statement } "}" ;
-set_stmt         = "set" [ "!" ] place ( "<-" expression | compound_op expression
-                   | "++" | "--" | "=" expression ) [ semicolon ]
-                 | "set" ( "++" | "--" ) place [ semicolon ] ;
-(* TARGET 2026-12-26: `set place <- expression` is canonical reassignment
-   (spec/27-optional-and-named-arguments.md; `set place = e` is a syntax
-   error there; the "=" alternative is OBSERVED for set! only);
-   compound and increment forms (language/math-mutation-named-shapes-
-   v1.md). R5: a field place always names its receiver. *)
+set_stmt         = set_expr [ semicolon ]
+                 | "set!" place "=" expression [ semicolon ] ;
+set_expr         = "set" place ( "<-" expression | compound_op expression | "++" | "--" )
+                 | "set" ( "++" | "--" ) place ;
+(* TARGET 2026-12-26: `set place <- expression` is the only simple
+   reassignment, and `set place = expression` is a syntax error in every
+   position (spec/27-optional-and-named-arguments.md, 2026-12-14). A set
+   form is also a value, as in `let y = set x++;` and `f(set x <- 4, x)`
+   (language/math-mutation-named-shapes-v1.md). OBSERVED: `set! x = e;` is
+   the older spelling (spec/27-implicit-const-and-const-mut.md). R5: a
+   field place always names its receiver. *)
 place            = identifier { "." identifier }
                  | "self" "." identifier { "." identifier } ;
-compound_op      = "+=" | "-=" | "*=" | "/=" | "&=" | "|=" | "^^=" | "<<<=" | ">>>=" ;
+compound_op      = "+=" | "-=" | "*=" | "/=" | "&=" | "|=" | "^^=" | "<<<=" | ">>>=" | "ashr=" ;
 using_stmt       = "using" expression [ "as" using_alias ] block_stmt ;
 using_alias      = [ "mut" ] "@" identifier | identifier ;
 (* TARGET 2026-12-26: R2. The bare identifier alternative is OBSERVED
@@ -542,31 +564,48 @@ io_stmt          = expression "<<" expression semicolon
                  | ( "writech" expression "," expression | "readch" expression ) semicolon ;
 (* TARGET 2026-12-26: language/io-direction-shorthand-v1.md;
    `<<`/`>>` are typed I/O, never shifts. *)
-bare_call_stmt   = postfix bare_args semicolon ;
+bare_call_stmt   = bare_callee bare_args semicolon ;
+bare_callee      = primary { postfix_op } [ "::" virtual_head ] ;
 bare_args        = bare_arg { "," bare_arg } ;
 bare_arg         = expression | "$" | "::" ;
 (* TARGET 2026-12-26: language/unparenthesized-invocation-v1.md and
    language/callable-invocation-intrinsics-v1.md — `foo 4, 5, 8;`,
    `f::do a, b;`, `add::curry $, $;`. R4. The terminating semicolon is
    mandatory; a bare call inside an expression is grouped. *)
-do_nb_stmt       = "do" "nb" expression semicolon ;
+do_nb_stmt       = "do" "nb" ( expression semicolon | block_stmt [ semicolon ] ) ;
+(* decisions/2026-12-22-suspension.md. *)
 
 (* ------------------------------------------------------------------ *)
 (* Expressions                                                        *)
 (* ------------------------------------------------------------------ *)
 
-expression       = assignment ;
-assignment       = logical_or [ "=" assignment ] ;
-logical_or       = logical_and { ( "or" | "||" | "xor" | "^^" ) logical_and } ;
-logical_and      = equality { ( "and" | "&&" ) equality } ;
-(* TARGET 2026-12-26: and/or/xor, &&/||/^^ and And()/Or()/Xor() are all
-   valid boolean spellings (owner decision). *)
+expression       = assignment | set_expr ;
+assignment       = conditional [ "=" assignment ] ;
+conditional      = range_expr [ "?" ternary_arm ":" ternary_arm ] ;
+ternary_arm      = block_stmt | conditional ;
+(* TARGET 2026-12-26: `c ? a : b` is right associative. A `{` that starts an
+   arm always opens a block whose value is returned with `return` or `^`,
+   never a map or record literal
+   (spec/27-conditional-expression-modes.md). *)
+range_expr       = logical_or [ ( ".." | "..=" ) logical_or ] ;
+(* TARGET 2026-12-26: ranges bind below logical_or and above the ternary,
+   and do not chain (spec/23-range-iteration-and-value-blocks.md). *)
+logical_or       = logical_and { ( "or" | "||" ) logical_and } ;
+logical_and      = bit_or { ( "and" | "&&" ) bit_or } ;
+bit_or           = bit_xor { "|" bit_xor } ;
+bit_xor          = bit_and { "^^" bit_and } ;
+bit_and          = equality { "&" equality } ;
+(* TARGET 2026-12-26: language/bitwise-and-stream-operators-v1.md. `^^` is
+   integer XOR only; Boolean XOR is the call `Xor(a, b)`. The integer
+   operators bind more loosely than equality, so `a & b eq c` means
+   `a & (b eq c)`. *)
 equality         = comparison { ( "==" | "!=" | "eq" | "ne" | "neq" ) comparison }
                  | comparison "is" type ;
-comparison       = additive { ( "<" | ">" | "<=" | ">="
-                   | "lt" | "lte" | "gt" | "gte" ) additive } ;
-additive         = multiplicative { ( "+" | "-" | "|" | "&" ) multiplicative } ;
-multiplicative   = unary { ( "*" | "/" | "%" | "<<<" | ">>>" | "ashr" ) unary } ;
+comparison       = shift { ( "<" | ">" | "<=" | ">="
+                   | "lt" | "lte" | "gt" | "gte" ) shift } ;
+shift            = additive { ( "<<<" | ">>>" | "ashr" ) additive } ;
+additive         = multiplicative { ( "+" | "-" ) multiplicative } ;
+multiplicative   = unary { ( "*" | "/" | "%" ) unary } ;
 unary            = ( "!" | "not" | "¬" | "-" | "~" ) unary | postfix
                  | ownership_arg | "trap!" unary | "await" unary
                  | bang_intrinsic ;
@@ -583,21 +622,26 @@ bang_intrinsic   = ( "expand!" | "seq!" | "lt!" | "deref!" | "ref!" | "unref!"
    (language/bang-pipeline-and-stop-aliases-v1.md); typeof!
    (language/return-type-queries-and-inference-v1.md). sizeof!, nameof!,
    mut! and lifetime! are OBSERVED in atto-platform-conformance fixtures. *)
-ownership_arg    = ( "take!" | "share!" | "copy!" | "copy!!" | "mut" ) unary ;
-(* TARGET 2026-12-26: R3 — the only place ownership sigils are written. *)
-postfix          = primary { postfix_op } ;
+ownership_arg    = ( "take!" | "share!" | "copy!" | "copy!!"
+                   | "borrow!" [ "mut" ] | "mut" ) unary ;
+(* language/implicit-argument-borrow-v1.md; `borrow! x` is optional where
+   the parameter is a readonly loan. *)
+postfix          = primary { postfix_op } [ "::" "ref" ] ;
 postfix_op       = "." identifier | "(" [ arg_list ] ")" | "[" expression "]"
                  | "!" | "?" | "??" postfix
-                 | "::" callable_member | "with" "{" [ with_fields ] "}"
-                 | ( ".." | "..=" ) additive ;
-callable_member  = ( "do" | "call" | "apply" | "partial" | "curry"
-                   | "signature" | "arity" | "ref" | "compose" | "and_then"
-                   | "bind" | identifier )
-                   [ "!" | "::" callable_member ] ;
-(* TARGET 2026-12-26: language/explicit-invocation-v1.md — `f::ref`,
-   `f::arity::ref`, terminal bang `clock::do!`, `foo::curry!`,
-   `inc::compose twice`, `inc::and_then twice`; `::bind`
-   (language/callable-invocation-intrinsics-v1.md). *)
+                 | "::" member_name | "with" "{" [ with_fields ] "}"
+                 | "::" virtual_head ( "!" | "(" ( arg_list | bare_args ) ")" ) ;
+member_name      = ? an identifier other than ref, do, call and the
+                     virtual_name words ? ;
+virtual_head     = virtual_name [ "::" ( "do" | "call" ) ] | "do" | "call" ;
+virtual_name     = "partial" | "curry" | "compose" | "and_then" | "arity"
+                 | "signature" ;
+(* TARGET 2026-12-26: language/explicit-invocation-v1.md. An intrinsic is
+   complete only with operands or a terminal bang: `f::partial $, 5`,
+   `inc::compose twice`, `clock::do!`, `foo::curry!`, `f::arity!`. It has no
+   identity of its own, so `f::arity::ref` and `f::compose::curry!` are
+   errors. `f::ref` ends its designator and takes neither operands nor a
+   bang. *)
 with_fields      = with_field { "," with_field } ;
 with_field       = ( identifier | string_literal ) ":" expression ;
 (* language/with-copy-update-v1.md. *)
@@ -609,7 +653,7 @@ primary          = literal | identifier | "(" expression ")"
                  | map_literal | brace_record_literal | tuple_literal
                  | handle_state_expr | channel_read_expr
                  | "(" bare_call_group ")" | "self" ;
-bare_call_group  = postfix bare_args ;
+bare_call_group  = bare_callee bare_args ;
 
 literal          = integer_literal | float_literal | string_literal
                  | symbol_literal | bool_literal | "null"
@@ -650,21 +694,24 @@ spawn_setting    = identifier "=" expression semicolon | ":" identifier semicolo
 pipe_expr        = expression "pipe" expression
                  | expression "|>" ( expression | subject_control )
                  | expression ( "pipe!" | "rpipe" | "rpipe!" ) expression ;
-subject_control  = ( "match" | "switch" ) "|" lambda_param "|" "over"
-                   { match_arm [ "," ] } "end"
+subject_control  = "match" "|" lambda_param "|" "over" { match_arm [ "," ] } "end"
+                 | "switch" "|" lambda_param "|" "over" { switch_arm [ "," ] } "end"
                  | "if" "|" lambda_param "|" expression "then" expression
                    "else" expression "fi"
                  | [ effect ] lambda_expr ;
 (* TARGET 2026-12-26: language/pipeline-control-subject-patterns-v1.md,
    language/suspending-pipeline-stage-v1.md, language/bang-pipeline-and-
    stop-aliases-v1.md, language/mixed-endpoint-pipe-v1.md. *)
-value_if         = ( "if" | "unless" ) expression "then" expression
-                   "else" expression "fi" ;
+value_if         = if_head expression "then" value_arm
+                   { "elif" expression "then" value_arm }
+                   "else" value_arm "fi" ;
+value_arm        = expression { "," expression }
+                 | { statement } expression [ semicolon ] ;
 (* R1: one of the two places an implicit result is allowed. *)
-match_expr       = "match" [ "<" type ">" ] expression "over"
+match_expr       = "match" [ "<" type ">" ] [ "first" ] expression "over"
                    { match_arm [ "," ] } "end" ;
 switch_expr      = "switch" [ "<" type ">" ] expression "over"
-                   { match_arm [ "," ] } "end" ;
+                   { switch_arm [ "," ] } "end" ;
 seq_expr         = "seq" statement { "," statement }
                  | "(" ">" expression { "," expression } ")" ;
 maybe_expr       = "maybe" { pattern "?=" expression semicolon } expression
@@ -698,14 +745,21 @@ handle_state_expr = [ "self" "." ] "handle_state" "(" ( "critical-read" | "criti
 (* Operators (precedence, high to low)                                *)
 (* ------------------------------------------------------------------ *)
 (* 1. postfix: .  ()  []  !  ?  ::member  with {}                     *)
-(* 2. unary: ! not ¬ - ~  take! share! copy! copy!! mut  trap! await  *)
-(* 3. multiplicative: * / %  <<< >>> ashr                             *)
-(* 4. additive: + -  & |                                              *)
-(* 5. comparison: < > <= >=  lt lte gt gte                            *)
-(* 6. equality: == != eq ne neq  is                                   *)
-(* 7. logical_and: and &&                                             *)
-(* 8. logical_or: or || xor ^^                                        *)
-(* 9. pipeline: |> pipe pipe! rpipe rpipe!                            *)
-(* 10. assignment: = (legacy; canonical writes use set_stmt)          *)
-(* << >> are typed I/O, not shifts. Single ^ is return in statement   *)
-(* position. Bitwise & | bind tighter than comparison (spec/16).      *)
+(* 2. unary: ! not ¬ - ~  take! share! copy! borrow! mut  trap! await *)
+(* 3. multiplicative: * / %                                           *)
+(* 4. additive: + -                                                   *)
+(* 5. shift: <<< >>> ashr                                             *)
+(* 6. comparison: < > <= >=  lt lte gt gte                            *)
+(* 7. equality: == != eq ne neq  is                                   *)
+(* 8. bit_and: &                                                      *)
+(* 9. bit_xor: ^^ (integers only)                                     *)
+(* 10. bit_or: |                                                      *)
+(* 11. logical_and: and &&                                            *)
+(* 12. logical_or: or ||                                              *)
+(* 13. range: .. ..= (does not chain)                                 *)
+(* 14. conditional: ? :                                               *)
+(* 15. pipeline: |> pipe pipe! rpipe rpipe!                           *)
+(* 16. assignment: = (legacy; canonical writes use set_expr)          *)
+(* Order of 3 to 12: spec/16-lexical-and-grammar-reference.md. << >>  *)
+(* are typed I/O, not shifts. Single ^ is return in statement         *)
+(* position.                                                          *)

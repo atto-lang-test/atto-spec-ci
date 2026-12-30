@@ -24,8 +24,16 @@ Rules:
   productions in the same PR, marks them `TARGET <date>` with a citation, and
   regenerates [`spec-coverage.json`](spec-coverage.json) with
   `node tools/generate-grammar-coverage.mjs`.
-  `tests/grammar-spec-coverage.test.mjs` enforces the map.
-- Keep every existing production name: backend claims in
-  `conformance/backend-grammar-conformance.json` reference them.
+  `tests/grammar-spec-coverage.test.mjs` fails when a document under
+  `spec/`, `language/` or `decisions/` is neither mapped nor classified in
+  [`spec-no-syntax.json`](spec-no-syntax.json). That file also lists the
+  documents nobody has compared with the grammar yet; the list may only
+  shrink.
+- `tests/grammar-acceptance.test.mjs` runs the grammar on examples from the
+  spec. Add a row when you change an operator, a statement form or a rule
+  about what must be rejected.
+- Keep every existing production name ([`production-names.json`](production-names.json)):
+  backend claims in `conformance/backend-grammar-conformance.json` reference
+  them.
 - The grammar is not a conformance claim. Guest execution evidence is
   tracked in `conformance/` and `atto-platform-conformance`.
