@@ -38,3 +38,15 @@ scheduler, durable replay, distributed publication or arbitrary message
 authentication. Sanitizers cover the C++ driver and mailbox translation
 units. The separately compiled transition is checked at the IR boundary
 and by state comparison, without sanitizer instrumentation.
+
+## Comparing every delivered state
+
+The same command runs the JavaScript mailbox with the generated ESM
+transition under Node with JIT disabled. Each implementation records the
+observed 64-bit counter after every successful dispatch in little-endian
+order, first the live lane and then the recovery lane. Each trace must
+contain exactly 16,000,000 bytes. The script compares each native trace
+byte for byte against JavaScript, including intermediate states. An early
+exit, truncated file or extra state fails the comparison. Temporary traces
+are removed when the script exits. The records contain only counter values.
+Timing, scheduling and memory consumption are outside this comparison.

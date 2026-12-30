@@ -25,7 +25,10 @@ cmp "$d/actor.rir" "$d/expected"
 flags="-O1 -g -no-pie -pthread -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer -fno-sanitize-recover=all"
 g++ -std=c++17 $flags -I "$llvm/src/main/cpp" mailbox-counter.cpp "$d/step.o" -o "$d/llvm"
 g++ -std=c++20 $flags -DFORGE_MAILBOX -I "$forge" -I "$forge/include" mailbox-counter.cpp "$forge/runtime/actor.cpp" "$d/step.o" -o "$d/forge"
+node --jitless mailbox-trace.mjs "$js" "$d/js.trace"
 for target in llvm forge; do
   echo "$target mailbox"
-  "$d/$target"
+  "$d/$target" "$d/$target.trace"
+  cmp "$d/js.trace" "$d/$target.trace"
 done
+echo "PASS JS/LLVM/Forge identical states=2000000 per mailbox"

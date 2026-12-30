@@ -2,6 +2,7 @@
 #include <cstdint>
 #include <cstring>
 #include <iostream>
+#include <fstream>
 #include <memory>
 #include <stdexcept>
 #include <variant>
@@ -118,7 +119,17 @@ static void controls() {
     require(!b.delivered && b.state==1);
     require(std::get<Status>(b.box.poll(b.receiver))==Status::Closed);
 }
-int main() {
+int main(int argc, char** argv) {
+    require(argc==1 || argc==2);
+    std::ofstream trace;
+    if(argc==2) {
+        trace.exceptions(std::ios::failbit | std::ios::badbit);
+        trace.open(argv[1],std::ios::binary);
+    }
+    auto record=[&](std::uint64_t state) {
+        // Linux x86-64 fixture, little endian. Record observed state only.
+        if(argc==2) trace.write(reinterpret_cast<const char*>(&state),sizeof state);
+    };
     controls();
     constexpr unsigned count=1000000;
     static_assert(count%capacity==0);
@@ -136,6 +147,7 @@ int main() {
         for(unsigned i=base+1;i<=base+capacity;i++) {
             live.dispatch(amount(i),forward);
             require(live.state==oracle[i]);
+            record(live.state);
         }
         live.check_size(0);
     }
@@ -149,12 +161,14 @@ int main() {
         for(unsigned j=0;j<capacity;j++) {
             branch.dispatch(amount(base-j),inverse);
             require(branch.state==oracle[base-j-1]);
+            record(branch.state);
         }
         branch.check_size(0);
     }
     branch.finish();
     require(branch.delivered==count && branch.state==1 && live.state==mid);
     live.finish();
+    if(argc==2) trace.close();
     std::cout<<"deliveries="<<live.delivered<<" inverse="<<branch.delivered
              <<" live="<<live.state<<" recovered="<<branch.state<<"\n";
 }
