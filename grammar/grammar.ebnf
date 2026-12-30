@@ -88,7 +88,7 @@ keyword          = "define" | "fnc" | "routine" | "pub" | "let" | "val"
                  | "const" | "mut" | "return" | "if" | "then" | "else" | "fi"
                  | "match" | "guard" | "await" | "do" | "nb" | "spawn"
                  | "send" | "receive" | "actor" | "serial" | "persistent"
-                 | "state" | "class" | "record" | "enum" | "trait"
+                 | "durable" | "state" | "class" | "record" | "enum" | "trait"
                  | "import" | "as" | "end" | "defer" | "drop!" | "try"
                  | "catch" | "trap!" | "throw" | "raise" | "recover"
                  | "while" | "for" | "in" | "break" | "continue"
@@ -258,7 +258,9 @@ receiver         = [ "mut" ] "self" ":" type | type [ "self" | "_" ] ;
 (* TARGET 2026-12-26: language/callable-body-styles-v1.md,
    language/out-of-line-receivers-constructors-and-state-v1.md. *)
 
-actor_decl       = "define" [ "pub" ] [ "serial" | "persistent" ]
+(* persistent: developer-supplied storage hooks; durable: runtime-managed
+   storage. See language/actor-persistence-v1.md and spec/22. *)
+actor_decl       = "define" [ "pub" ] [ "serial" | "persistent" | "durable" ]
                    "actor" identifier [ generic_params ]
                    [ "implements" type_list ] "as" actor_members "end"
                  | decorations "define" [ "pub" ] { actor_modifier }
@@ -613,12 +615,14 @@ literal          = integer_literal | float_literal | string_literal
                  | symbol_literal | bool_literal | "null"
                  | duration_literal | template_literal | "(" "." ")" ;
 call_expr        = identifier "(" [ arg_list ] ")" ;
-arg_list         = expression { "," expression }
-                 | arg { "," arg } ;
-arg              = expression | identifier ( ":" | "=" ) expression
-                 | ":" identifier | "..." expression ;
-(* TARGET 2026-12-26: named and punned arguments (spec/27-optional-and-
-   named-arguments.md, language/named-argument-punning-v1.md). *)
+arg_list         = arg { "," arg } ;
+arg              = argument | ":" identifier | "..." expression ;
+(* TARGET 2026-12-26: punning and spread extend ordinary arguments.
+   See language/named-argument-punning-v1.md. *)
+argument         = [ identifier ( ":" | "=" ) ] expression ;
+(* "x: v" and "x = v" bind the same parameter and may be mixed. A positional
+   argument may not follow a named one, except the trailing-closure rule in
+   spec/27-optional-and-named-arguments.md. *)
 record_literal   = identifier "{" { field_init } "}" ;
 field_init       = identifier ":" expression ;
 list_literal     = "[" [ expression { "," expression } ] "]"

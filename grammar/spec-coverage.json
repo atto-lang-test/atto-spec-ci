@@ -46,6 +46,12 @@
       ]
     },
     {
+      "doc": "language/actor-persistence-v1.md",
+      "productions": [
+        "actor_decl"
+      ]
+    },
+    {
       "doc": "language/actor-protocol-typestate-v1.md",
       "productions": [
         "protocol_decl",
@@ -643,21 +649,16 @@
     {
       "doc": "spec/27-optional-and-named-arguments.md",
       "productions": [
-        "arg",
-        "arg_list",
+        "argument",
         "await_stmt",
-        "bare_call_group",
         "block_stmt",
         "break_stmt",
-        "call_expr",
         "continue_stmt",
         "defer_stmt",
         "drop_stmt",
-        "literal",
         "loop_stmt",
         "param",
         "param_list",
-        "primary",
         "receive_stmt",
         "send_stmt",
         "set_stmt",
