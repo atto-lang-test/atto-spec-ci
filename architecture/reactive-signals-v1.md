@@ -158,3 +158,24 @@ Views preserve their payload type and access restrictions.
 These examples measure observable effects. They cannot establish the absence
 of redundant internal computation, support for arbitrary payload types, or
 the ability to reclaim a dynamic graph.
+
+## Chained computations and independent effects
+
+[The multi-effect guest](../conformance/reactive-multi.atto) starts at 2.
+The first effect publishes 4 and the second publishes 12. A write of 7 must
+settle both computations before the next statement observes the sinks.
+The first sink then holds 14 and the second holds 42.
+
+Apply the [multi-effect variants](../conformance/reactive-multi-variants-v1.json)
+independently. The equal-write cases override both sinks, then repeat the
+source write. The overrides must survive. The zero-factor cases change the
+source while keeping only the second computation equal. The first sink
+must advance to 14 while the second retains 11. Compare each computation
+with its previous result, independently of the sink's current value.
+
+The bounded compiler profile admits topologically ordered products and
+selectors over raw signals, followed by effects with distinct terminal
+sinks. Each computed leaf must be observed before writes or return.
+A sink cannot also be a graph input, including through a view. These
+restrictions describe the tested subset. They do not establish scheduling
+or cycle handling for arbitrary dynamic effect graphs.
