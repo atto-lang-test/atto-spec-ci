@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import {compileSource,evaluateReference} from '../src/compiler.mjs';
-const {program,systemVerilog}=compileSource('pub fnc pick(u8 x): u8 { return (if x eq 0 then 41 elif x neq 7 then x + 1 else 8 fi) + 1; }');
+const {program,systemVerilog}=compileSource('pub fnc pick(u8 x): u8 { return (if x eq 0 then 41 elif x neq 7 then x + 1 else 88 fi) + 1; }');
 for(let x=0;x<256;x++)
-  assert.equal(evaluateReference(program,{x:BigInt(x)}),BigInt(x===0?42:x===7?9:(x+2)&255));
+  assert.equal(evaluateReference(program,{x:BigInt(x)}),BigInt(x===0?42:x===7?89:(x+2)&255));
 const tree=program.expression.left;
 assert.equal(tree.kind,'mux');
 for(const node of [tree,tree.left,tree.right,tree.yes,tree.no,tree.no.no])assert(Object.isFrozen(node));

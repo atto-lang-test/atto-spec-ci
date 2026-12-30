@@ -2,10 +2,10 @@ use atto_hdl::{compile, parse, Emit};
 
 #[test]
 fn ordered_equal_width_selection() {
-    let source = "pub fnc pick(u8 x): u8 { return (if x eq 0 then 41 elif x neq 7 then x + 1 else 8 fi) + 1; }";
+    let source = "pub fnc pick(u8 x): u8 { return (if x eq 0 then 41 elif x neq 7 then x + 1 else 88 fi) + 1; }";
     let module = parse(source).unwrap();
     for x in 0..=255 {
-        let expected = match x { 0 => 42, 7 => 9, _ => (x + 2) & 255 };
+        let expected = match x { 0 => 42, 7 => 89, _ => (x + 2) & 255 };
         assert_eq!(module.evaluate(&[x]), Some(expected));
     }
     let mlir = compile(source, Emit::Mlir).unwrap();
