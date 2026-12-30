@@ -1,5 +1,9 @@
 #!/bin/sh
 set -eu
+case $# in
+  3|6) ;;
+  *) echo 'usage: sh mailbox-counter.sh JS LLVM FORGE [JAVA RS NET]' >&2; exit 2 ;;
+esac
 js=$1
 llvm=$2
 forge=$3
@@ -32,3 +36,16 @@ for target in llvm forge; do
   cmp "$d/js.trace" "$d/$target.trace"
 done
 echo "PASS JS/LLVM/Forge identical states=2000000 per mailbox"
+if [ "$#" = 6 ]; then
+  gcc $ccflags check-wasm2.c -o "$d/check-wasm"
+  node mailbox-trace.mjs "$js" "$d/wasm.trace" "$d/check-wasm"
+  sh forge-mailbox.sh "$js" "$forge" "$d/direct.trace"
+  sh java-counter.sh "$4" "$d/java.trace"
+  sh rust-counter.sh "$5" "$d/rust.trace"
+  sh net-counter.sh "$6" "$d/net.trace"
+  test "$(wc -c < "$d/js.trace")" -eq 16000000
+  for target in wasm direct java rust net; do
+    cmp "$d/js.trace" "$d/$target.trace"
+    echo "PASS $target identical states=2000000"
+  done
+fi

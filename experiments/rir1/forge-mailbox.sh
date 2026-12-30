@@ -38,4 +38,8 @@ objcopy -O binary -j .rir2 "$d/run" "$d/linked"
 cmp "$d/code" "$d/linked"
 "$d/check" "$d/expected" "$d/linked" > "$d/offset"
 test "$(cat "$d/offset")" = "$offset"
-"$d/run"
+if [ "$#" = 3 ]; then
+  "$d/run" "$3"
+else
+  "$d/run"
+fi
