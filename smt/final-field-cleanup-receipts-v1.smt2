@@ -40,6 +40,8 @@
 (push) (assert (< nn next)) (check-sat) (pop)
 ; 4 satisfiable controls: two independent pending receipts, new start,
 ; matching completion and a cancellation stutter with pending debt.
+; Bound only the existential controls. The safety checks above retain arbitrary N.
+(assert (and (= N 2) (= i 0) (= j 1) (= next 3)))
 (push) (assert (and (inside i) (inside j) (distinct i j) (= (select s i) 2) (= (select s j) 2))) (check-sat) (pop)
 (push) (assert start) (check-sat) (pop)
 (push) (assert complete) (check-sat) (pop)

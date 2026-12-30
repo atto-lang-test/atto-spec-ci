@@ -132,7 +132,7 @@ jobs:
       - name: Pending destructor receipt identity proof
         run: |
           set -euo pipefail
-          test "$(git hash-object --no-filters smt/final-field-cleanup-receipts-v1.smt2)" = 112c6663bee50d6f6cdb45c1b3b7e996efda868f
+          test "$(git hash-object --no-filters smt/final-field-cleanup-receipts-v1.smt2)" = b1e7bc78ff8102ed0a5baa861f906ab3e4016a18
           timeout 60s z3 -smt2 smt/final-field-cleanup-receipts-v1.smt2 > "$RUNNER_TEMP/cleanup-receipts.out" 2> "$RUNNER_TEMP/cleanup-receipts.err"
           test ! -s "$RUNNER_TEMP/cleanup-receipts.err"
           printf '%s\n' unsat unsat unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat sat | diff -u - "$RUNNER_TEMP/cleanup-receipts.out"
