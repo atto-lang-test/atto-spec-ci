@@ -179,3 +179,26 @@ sinks. Each computed leaf must be observed before writes or return.
 A sink cannot also be a graph input, including through a view. These
 restrictions describe the tested subset. They do not establish scheduling
 or cycle handling for arbitrary dynamic effect graphs.
+
+## Diamond propagation, batching and disposal
+
+[The diamond guest](../conformance/reactive-diamond.atto) derives twice and
+five times the same input, then adds the two results. Its initial observation
+is 7. The nested update reads the preceding write of 3 and produces 6.
+The outer batch writes 9 to the destination before flushing. At the outer
+boundary the observer must see 12 + 30 and overwrite 9 with 42. Disposing
+the effect leaves 42 intact when the input subsequently becomes 8.
+
+The [diamond variants](../conformance/reactive-diamond-variants-v1.json)
+apply independently. Disposing a queued observer inside the batch preserves
+9. Repeating disposal is safe. An explicit read of the computed after
+disposal still returns 56. An intermediate value that would overflow a
+product must never be evaluated if overwritten before a read or flush.
+An unobserved result after disposal must also remain lazy. Arithmetic in
+a source update itself remains checked at the point of the write.
+
+This bounded profile accepts sums of two readable integer cells or
+computations. It accepts up to 32 nested synchronous `batch(|| -> { ... })`
+calls containing mutations, disposal and other batches. Only an effect
+handle admits `.dispose()`. The compiler can determine the order of
+computations and lifetimes statically for this straight-line subset.
