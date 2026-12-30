@@ -18,7 +18,7 @@ Before submission, cancellation can abandon capture. After submission, reconcile
 
 ## Actor identity
 
-- A fork creates a new identity with an explicitly authorized supervisor and independent write ownership. Immutable encoded bytes may be shared. A child starts with empty delivery and receipt history, no copied pending effects or automatic grant of external authority.
+- A fork creates a new identity with an explicitly authorized supervisor and independent write ownership. The storage service may deduplicate immutable checkpoint chunks outside guest memory. An isolated actor must reconstruct its own independent guest backing before activation, including immutable values. No guest allocation may be shared across isolated actors. A child starts with empty delivery and receipt history, no copied pending effects or automatic grant of external authority.
 - Hibernation preserves identity. Release actor memory only after confirmed publication and retirement of local work. Coalesce wake requests under a single activation authority. Revalidate schema, capabilities and generation before admitting the first turn.
 - A handoff preserves identity and delivery history. Prepare the destination without admitting work, fence the source and atomically transfer authority against the expected epoch. Only the committed owner may publish or emit effects. Reacquiring an old supervisor name never revives an old epoch. A state-only handoff may not resume a live stack.
 - On uncertain ownership, keep both sides closed until the authority resolves the outcome. Production storage and effect targets must reject stale writes independently. A filesystem lock on one host cannot establish multi-machine authority.
