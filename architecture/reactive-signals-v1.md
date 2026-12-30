@@ -277,3 +277,45 @@ an unchecked-wrap control. It abstracts values and dependency sets as
 bit vectors. It does not prove implementation equivalence, purity or
 concurrent behavior. JS tests separately compare 1,024 five-step histories
 with an independent model of version exhaustion and failed comparisons.
+
+## Nested reactive lifetimes
+
+[The scope guest](../conformance/reactive-scope.atto) creates a root with
+`ReactiveScope()`, children with `.child()` and subscriptions with
+`.effect(|| -> { ... })`. The optional type annotation for a scope is
+`ReactiveScope`. A child belongs to exactly one parent. The compiled subset
+allows earlier local declarations as parents and no escaping handles.
+
+Disposing a scope immediately closes its subtree to registration. Remove
+pending callbacks even inside an outer batch. Child disposal leaves peers,
+unowned effects and shared input values live. Parent disposal closes every
+descendant. Repeated disposal of a scope or an effect has no further effect.
+Register a disposer before running its initial callback. If that callback
+closes its owner, run any cleanup it returns once and never reschedule it.
+Host teardown cancels outstanding scoped waits and continues through siblings
+after cleanup failures. A child scope is a resource owner within a scheduler.
+It does not imply that a supervised actor dies with its supervisor.
+
+Apply the [scope variants](../conformance/reactive-scope-variants-v1.json)
+independently. The initial value in both sinks is 4. The batch queues 10
+and manually stores 42 in the first sink. Closing the intermediate child
+must preserve 42 while the sibling advances to 10 and then 12. Closing
+the root instead preserves 4 in the sibling. An unowned effect still runs.
+
+The bounded compiler can remove future observer operations using scope
+ancestry known at compile time. This optimization requires the same
+observable cancellation and registration errors as the dynamic runtime.
+
+## Native payload storage experiment
+
+A fixed-capacity, single-owner arena may expose separate read and write
+handles. Validate arena identity, slot, generation and liveness on each use.
+A release during a read invalidates new access immediately and defers payload
+destruction until the final active read ends. Reject conflicting writes
+before consuming a replacement. Retire a slot on generation exhaustion.
+
+The C++ host experiment requires the arena to outlive its handles and the
+visitor to keep the borrowed reference local. A const reference to a payload
+does not make referenced data transitively immutable. A future Atto lowering
+must prove non-escape and enforce appropriate ownership of the pointee.
+Host tests do not qualify generic guest payloads or concurrent access.
