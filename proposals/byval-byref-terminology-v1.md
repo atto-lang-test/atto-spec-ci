@@ -318,3 +318,51 @@ a materialized representation across two read-only calls only while its
 value is unchanged and neither call can retain it. Eliding a field or
 rewriting a signature across separately compiled calls requires a matching
 verified boundary on both sides. Keep the published ABI intact.
+
+### Integer aggregates of three through eight words
+
+The extended SysV AMD64 witness accepts one root with two through
+eight contiguous, naturally aligned u64 leaves. Its size is eight times
+the number of leaves. Leaf i has offset 8i in declaration order.
+A second aggregate has the same nominal type. There are zero through
+nine leading integer arguments and no hidden arguments.
+
+* A two-word aggregate takes two available integer registers together
+  or occupies two argument stack slots. Recompute availability for the
+  second aggregate after placing the first.
+* An aggregate with three through eight integer words occupies consecutive
+  argument stack slots even if integer registers are available. Passing an
+  address instead violates the direct contract.
+* Read-only forwarding can reuse a local decomposition when no call
+  can write or retain the incoming root. Rebinding selects a complete
+  root, including its last field.
+
+The [bounded placement model](byval-integer-layout-v2.smt2) compares a
+whole-argument allocator with the two placement predicates. Run
+`z3 proposals/byval-integer-layout-v2.smt2`. Expect
+`sat sat sat unsat sat`. The fourth query searches for a mismatch,
+overlap, split or out-of-bounds slot. Changing either the three-word
+cutoff or the second register threshold must expose a counterexample.
+The independent native C caller checks actual assembly-level behavior.
+Neither result covers mixed floating-point classes, packed fields or
+other calling conventions.
+
+```atto
+define struct Point as
+    u64 x;
+    u64 y;
+end
+
+fnc distance_squared(byval Point p): u64 {
+    return p.x * p.x + p.y * p.y;
+}
+
+fnc calculate(Point p): u64 {
+    return distance_squared(p);
+}
+```
+
+For this checked arithmetic example, (3, 4) gives 25. The first
+multiplication overflows for (4294967296, 0). For (4294967295,
+4294967295), the individual products fit and the addition overflows.
+An optimizer must preserve both failure paths and source evaluation order.
