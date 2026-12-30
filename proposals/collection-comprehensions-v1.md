@@ -13,40 +13,49 @@ as an alias, a formatter target or a positive AOT fixture. Existing list
 literals, indexing, conditional expressions and iterator statements retain
 their meanings. The replacement below is a draft.
 
-## Qualified comprehension
+## List comprehension forms
 
-Use `std.comp` as a short alias of `std.comprehension`. Both names denote the
-same proposed intrinsic. Neither introduces a global keyword or an ordinary
-runtime callback. Both spellings accept these forms.
+Use `list!` for a list comprehension in a local initializer. The long forms
+`std.comprehension!` and `std.comprehension(...)` share the same body grammar
+and list semantics. The short form is list-specific. No global keyword,
+implicit callback, macro expansion or runtime lookup is required.
 
 ```atto
-val List<int> squares = std.comp(for x in numbers, when x > 3, -> x * x);
+val List<int> squares = list! for x in numbers, when x > 3, -> x * x;
 
-val List<int> other = std.comprehension!
+val List<int> other = std.comprehension(
     for x in numbers,
     when x > 3,
-    -> x * x;
+    -> x * x);
 ```
 
 ```ebnf
-head = "std", ".", ("comp" | "comprehension") ;
-expression_form = head, "(", body, ")" ;
-local_initializer_form = head, "!", body, ";" ;
-body = generator, ",", { (generator | guard), "," }, "->", expression ;
+qualified_head = "std", ".", "comprehension" ;
+expression_form = qualified_head, "(", body, ")" ;
+local_initializer_form = ("list" | qualified_head), "!", body ;
+body = generator, ",", { qualifier, "," }, projection ;
+qualifier = generator | guard ;
+projection = "->", expression ;
 generator = "for", identifier, "in", expression ;
 guard = "when", expression ;
 ```
 
-The bang must touch the member name. In this initial profile the bang
+Recognize `list! for` only at the start of a direct local initializer.
+An ordinary identifier `list`, calls such as `list(1)` and member access
+such as `items.list` retain their grammar. Neither `list(...)` nor `std.comp`
+is an alias for this construct. No additional spelling is implied for
+other collections.
+
+The bang must touch the preceding name and be separated from `for`. In this initial profile the bang
 form occupies a complete local initializer after `=`. Its semicolon belongs
 to the declaration. Use parentheses for nesting. The first token after
 the opening delimiter must be `for` to enter this grammar. Ordinary
-`std.comp(1, -> 2)` keeps its zero-argument lambda. Within the body only
+`std.comprehension(1, -> 2)` keeps its zero-argument lambda. Within the body only
 a clause boundary consumes the projection arrow. Nested calls and list
 literals own their internal commas. Require exactly one final projection,
 no trailing comma and no fat arrow. A guard applies to the bindings in
 scope at its position. Normalize aliases before type checking. Require
-resolution to the actual standard intrinsic before lowering. Shadowed
+resolution of the qualified forms to the actual standard intrinsic before lowering. Shadowed
 names must never gain intrinsic privileges.
 
 Before adopting a spelling, show how the parser selects it using tokens
@@ -61,6 +70,47 @@ produce no executable. For positive cases run the emitted guest without
 source access or interpreter fallback and compare with an explicit loop,
 including side effects and cleanup. Parser acceptance alone proves neither
 guest execution nor grammar uniqueness.
+
+## Comprehension terminology
+
+A **comprehension expression** constructs one collection value. All three
+spellings have the same value semantics. The bang spelling
+has a restricted placement. The initializer is an expression, while the
+surrounding binding and its terminating semicolon belong to the declaration.
+
+```atto
+val List<int> products = list!
+    for x in xs,
+    for y in ys,
+    when x > y,
+    -> x * y;
+```
+
+The **comprehension body** is the ordered clause sequence following `!` or inside the parentheses.
+It has no independent value and cannot be passed around as an argument list.
+Its **clauses** are syntactic parts of this expression. Each generator or
+guard is a **qualifier**. The body ends with exactly one **projection clause**.
+
+| Fragment | Syntactic role | Meaning |
+| --- | --- | --- |
+| `for x in xs` | Generator clause | Evaluate the source expression `xs`, then bind `x` for each element. |
+| `for y in ys` | Generator clause | Evaluate `ys` once per surviving outer binding, then bind `y`. |
+| `when x > y` | Guard clause | The predicate expression `x > y` must be Boolean. False skips all following clauses for this pair. |
+| `-> x * y` | Projection clause | Evaluate the projection expression `x * y` once per surviving pair and append its value. |
+
+Only operands are ordinary expressions within these clauses. A binder is
+a declaration site. Its own source sees the preceding scope. A qualifier
+does not construct an intermediate collection. The projection determines
+the element type subject to destination constraints. For `xs = [3, 1]`
+and `ys = [2, 1]`, the products in order are `[6, 3]`.
+
+The [expression-start lambda rule](../spec/16-lexical-and-grammar-reference.md)
+continues to apply inside operands. For example, `std.comprehension(for x in xs, -> -> x)`
+has one projection whose operand is a zero-argument lambda. Its capture
+lifetime and destination type require checking. A second comma followed by
+another projection is invalid. A clause sequence outside the comprehension
+construct is invalid as an expression. None of these terms adds a token.
+
 
 ## Typed semantics
 Evaluate each source exactly once per activation of its enclosing clauses, obtain its iterator once, then advance in source order. Each generator binds a fresh lexical variable; its own source is evaluated in the preceding scope. Each guard requires bool and runs only when preceding clauses succeed. Projection runs once per accepted tuple. No implicit parallelism, sorting, deduplication, cloning, or truthiness. Infer element type statically, even when zero elements are produced; contextual type must be compatible. Reject unresolved types. Preserve existing collection identity and expected-type rules.
