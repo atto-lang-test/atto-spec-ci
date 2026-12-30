@@ -10,6 +10,8 @@
 
 **Clarification (2026-12-26):** [package dependencies v1](package-dependencies-v1.md) defines the `[dependencies]` table and the lock that `pkg` imports use.
 
+**Amendment (2026-12-29):** package names are `@org.project.package`, with dots. [Package sources and authority v1](package-sources-and-authority-v1.md) adds `pkg:zed`, `pkg:npm`, named sources, `path` and `www`. [Import selectors v1](import-selectors-v1.md) proposes aliased wildcards and plural kinds. Target syntax, NOT_EXECUTED.
+
 This amendment supersedes conflicting import grammar, selector, binding and collision rules in [unified static imports v1](unified-static-imports-v1.md), [core/alloc/std v1](core-alloc-std-libraries-v1.md) and [file/module constants v1](file-module-const-v1.md). Unchanged: public visibility, package isolation, library layering, target admission, initialization, source-file header rules and capability checks. Rationale: standard recognizable names for humans, documentation and AI training; aliases only when useful; no JavaScript-style star alias required.
 
 ## 1. Resolver domains
@@ -273,7 +275,7 @@ Acceptance tests must prove both allowed and denied binding paths for every form
 
 ## 3. Packages, manifests and subpaths
 
-New registry publication identity: `@org.project.package`. All three components are required, separated by dots; the [name rules](package-dependencies-v1.md#1-the-table) allow hyphens. `@org` is an organization scope, project is a product/project family and package is the independently versioned unit. A slash starts a public exported subpath, never another inferred package root or a folder. One- and two-component names, and the earlier `@org/project/package` spelling, are errors. The `pkg` keyword selects the external resolver.
+New registry publication identity: `@org.project.package`. All three components are required, separated by dots; the [name rules](package-dependencies-v1.md#1-the-table) allow hyphens and underscores. `@org` is an organization scope, project is a product/project family and package is the independently versioned unit. A slash starts a public exported subpath, never another inferred package root or a folder. One- and two-component names, and the earlier `@org/project/package` spelling, are errors. The `pkg` keyword selects the external resolver.
 
 ```atto
 import pkg '@atto-lang.network.http';

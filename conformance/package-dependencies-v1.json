@@ -178,6 +178,94 @@
       ]
     },
     {
+      "id": "name-quoted-from-named-source",
+      "packages": {
+        "app": {
+          "name": "@acme.bar.app",
+          "version": "1.0.0",
+          "dependencies": {
+            "@acme.'project.1'.foo": {
+              "version": "1.4.2",
+              "source": "corp"
+            }
+          },
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        },
+        "app/vendor/http": {
+          "name": "@acme.'project.1'.foo",
+          "version": "1.4.2",
+          "dependencies": {},
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        }
+      },
+      "lock": {
+        "root": "@acme.bar.app@1.0.0",
+        "packages": [
+          {
+            "name": "@acme.'project.1'.foo",
+            "version": "1.4.2",
+            "source": "vendor:vendor/http",
+            "deps": []
+          }
+        ]
+      },
+      "graph": [
+        "@acme.'project.1'.foo",
+        "@acme.bar.app"
+      ],
+      "sources": {
+        "corp": "https://packages.corp.example/zed"
+      }
+    },
+    {
+      "id": "name-quoted-domain-from-named-source",
+      "packages": {
+        "app": {
+          "name": "@acme.bar.app",
+          "version": "1.0.0",
+          "dependencies": {
+            "@'org.foobar'.net.http": {
+              "version": "1.4.2",
+              "source": "corp"
+            }
+          },
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        },
+        "app/vendor/http": {
+          "name": "@'org.foobar'.net.http",
+          "version": "1.4.2",
+          "dependencies": {},
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        }
+      },
+      "lock": {
+        "root": "@acme.bar.app@1.0.0",
+        "packages": [
+          {
+            "name": "@'org.foobar'.net.http",
+            "version": "1.4.2",
+            "source": "vendor:vendor/http",
+            "deps": []
+          }
+        ]
+      },
+      "graph": [
+        "@'org.foobar'.net.http",
+        "@acme.bar.app"
+      ],
+      "sources": {
+        "corp": "https://packages.corp.example/zed"
+      }
+    },
+    {
       "id": "transitive",
       "packages": {
         "app": {
@@ -342,6 +430,133 @@
         "@acme.bar.app"
       ],
       "zpkgLock": "version = 1\n"
+    },
+    {
+      "id": "source-npm",
+      "packages": {
+        "app": {
+          "name": "@acme.bar.app",
+          "version": "1.0.0",
+          "dependencies": {
+            "@acme.net.http": {
+              "version": "1.4.2",
+              "source": "npm"
+            }
+          },
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        },
+        "app/vendor/http": {
+          "name": "@acme.net.http",
+          "version": "1.4.2",
+          "dependencies": {},
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        }
+      },
+      "lock": {
+        "root": "@acme.bar.app@1.0.0",
+        "packages": [
+          {
+            "name": "@acme.net.http",
+            "version": "1.4.2",
+            "source": "vendor:vendor/http",
+            "deps": []
+          }
+        ]
+      },
+      "graph": [
+        "@acme.net.http",
+        "@acme.bar.app"
+      ]
+    },
+    {
+      "id": "source-npm-other-name",
+      "packages": {
+        "app": {
+          "name": "@acme.bar.app",
+          "version": "1.0.0",
+          "dependencies": {
+            "@acme.net.http": {
+              "version": "1.4.2",
+              "source": "npm",
+              "npm": "@foobar/net.http"
+            }
+          },
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        },
+        "app/vendor/http": {
+          "name": "@acme.net.http",
+          "version": "1.4.2",
+          "dependencies": {},
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        }
+      },
+      "lock": {
+        "root": "@acme.bar.app@1.0.0",
+        "packages": [
+          {
+            "name": "@acme.net.http",
+            "version": "1.4.2",
+            "source": "vendor:vendor/http",
+            "deps": []
+          }
+        ]
+      },
+      "graph": [
+        "@acme.net.http",
+        "@acme.bar.app"
+      ]
+    },
+    {
+      "id": "source-named",
+      "packages": {
+        "app": {
+          "name": "@acme.bar.app",
+          "version": "1.0.0",
+          "dependencies": {
+            "@acme.net.http": {
+              "version": "1.4.2",
+              "source": "corp"
+            }
+          },
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        },
+        "app/vendor/http": {
+          "name": "@acme.net.http",
+          "version": "1.4.2",
+          "dependencies": {},
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        }
+      },
+      "lock": {
+        "root": "@acme.bar.app@1.0.0",
+        "packages": [
+          {
+            "name": "@acme.net.http",
+            "version": "1.4.2",
+            "source": "vendor:vendor/http",
+            "deps": []
+          }
+        ]
+      },
+      "graph": [
+        "@acme.net.http",
+        "@acme.bar.app"
+      ],
+      "sources": {
+        "corp": "https://packages.corp.example/zed"
+      }
     },
     {
       "id": "locked-table",
@@ -591,6 +806,205 @@
       "error": "E_PACKAGE_MANIFEST"
     },
     {
+      "id": "source-undefined",
+      "packages": {
+        "app": {
+          "name": "@acme.bar.app",
+          "version": "1.0.0",
+          "dependencies": {
+            "@acme.net.http": {
+              "version": "1.4.2",
+              "source": "corp"
+            }
+          },
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        },
+        "app/vendor/http": {
+          "name": "@acme.net.http",
+          "version": "1.4.2",
+          "dependencies": {},
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        }
+      },
+      "lock": {
+        "root": "@acme.bar.app@1.0.0",
+        "packages": [
+          {
+            "name": "@acme.net.http",
+            "version": "1.4.2",
+            "source": "vendor:vendor/http",
+            "deps": []
+          }
+        ]
+      },
+      "error": "E_PACKAGE_MANIFEST"
+    },
+    {
+      "id": "source-with-path",
+      "packages": {
+        "app": {
+          "name": "@acme.bar.app",
+          "version": "1.0.0",
+          "dependencies": {
+            "@acme.net.http": {
+              "path": "../net",
+              "source": "npm"
+            }
+          },
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        },
+        "app/vendor/http": {
+          "name": "@acme.net.http",
+          "version": "1.4.2",
+          "dependencies": {},
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        }
+      },
+      "lock": {
+        "root": "@acme.bar.app@1.0.0",
+        "packages": [
+          {
+            "name": "@acme.net.http",
+            "version": "1.4.2",
+            "source": "vendor:vendor/http",
+            "deps": []
+          }
+        ]
+      },
+      "error": "E_PACKAGE_MANIFEST"
+    },
+    {
+      "id": "source-redefines-npm",
+      "packages": {
+        "app": {
+          "name": "@acme.bar.app",
+          "version": "1.0.0",
+          "dependencies": {
+            "@acme.net.http": {
+              "version": "1.4.2",
+              "source": "npm"
+            }
+          },
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        },
+        "app/vendor/http": {
+          "name": "@acme.net.http",
+          "version": "1.4.2",
+          "dependencies": {},
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        }
+      },
+      "lock": {
+        "root": "@acme.bar.app@1.0.0",
+        "packages": [
+          {
+            "name": "@acme.net.http",
+            "version": "1.4.2",
+            "source": "vendor:vendor/http",
+            "deps": []
+          }
+        ]
+      },
+      "sources": {
+        "npm": "https://mirror.example/npm"
+      },
+      "error": "E_PACKAGE_MANIFEST"
+    },
+    {
+      "id": "source-not-https",
+      "packages": {
+        "app": {
+          "name": "@acme.bar.app",
+          "version": "1.0.0",
+          "dependencies": {
+            "@acme.net.http": {
+              "version": "1.4.2",
+              "source": "corp"
+            }
+          },
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        },
+        "app/vendor/http": {
+          "name": "@acme.net.http",
+          "version": "1.4.2",
+          "dependencies": {},
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        }
+      },
+      "lock": {
+        "root": "@acme.bar.app@1.0.0",
+        "packages": [
+          {
+            "name": "@acme.net.http",
+            "version": "1.4.2",
+            "source": "vendor:vendor/http",
+            "deps": []
+          }
+        ]
+      },
+      "sources": {
+        "corp": "http://packages.corp.example"
+      },
+      "error": "E_PACKAGE_MANIFEST"
+    },
+    {
+      "id": "source-with-credentials",
+      "packages": {
+        "app": {
+          "name": "@acme.bar.app",
+          "version": "1.0.0",
+          "dependencies": {
+            "@acme.net.http": {
+              "version": "1.4.2",
+              "source": "corp"
+            }
+          },
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        },
+        "app/vendor/http": {
+          "name": "@acme.net.http",
+          "version": "1.4.2",
+          "dependencies": {},
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        }
+      },
+      "lock": {
+        "root": "@acme.bar.app@1.0.0",
+        "packages": [
+          {
+            "name": "@acme.net.http",
+            "version": "1.4.2",
+            "source": "vendor:vendor/http",
+            "deps": []
+          }
+        ]
+      },
+      "sources": {
+        "corp": "https://me:secret@packages.corp.example"
+      },
+      "error": "E_PACKAGE_MANIFEST"
+    },
+    {
       "id": "name-upper-case",
       "packages": {
         "app": {
@@ -743,6 +1157,474 @@
             "http": "src/http.atto"
           }
         }
+      },
+      "error": "E_PACKAGE_MANIFEST"
+    },
+    {
+      "id": "name-dot-without-quotes",
+      "packages": {
+        "app": {
+          "name": "@acme.bar.app",
+          "version": "1.0.0",
+          "dependencies": {
+            "@acme.project.1.foo": {
+              "path": "../baz"
+            }
+          },
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        },
+        "baz": {
+          "name": "@acme.project.1.foo",
+          "version": "1.0.0",
+          "dependencies": {},
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        }
+      },
+      "error": "E_PACKAGE_MANIFEST"
+    },
+    {
+      "id": "name-quoted-from-zed",
+      "packages": {
+        "app": {
+          "name": "@acme.bar.app",
+          "version": "1.0.0",
+          "dependencies": {
+            "@acme.'project.1'.foo": {
+              "version": "1.4.2"
+            }
+          },
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        },
+        "app/vendor/http": {
+          "name": "@acme.'project.1'.foo",
+          "version": "1.4.2",
+          "dependencies": {},
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        }
+      },
+      "lock": {
+        "root": "@acme.bar.app@1.0.0",
+        "packages": [
+          {
+            "name": "@acme.'project.1'.foo",
+            "version": "1.4.2",
+            "source": "vendor:vendor/http",
+            "deps": []
+          }
+        ]
+      },
+      "error": "E_PACKAGE_MANIFEST"
+    },
+    {
+      "id": "name-needless-quotes",
+      "packages": {
+        "app": {
+          "name": "@acme.bar.app",
+          "version": "1.0.0",
+          "dependencies": {
+            "@acme.'bar'.foo": {
+              "version": "1.4.2",
+              "source": "corp"
+            }
+          },
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        },
+        "app/vendor/http": {
+          "name": "@acme.'bar'.foo",
+          "version": "1.4.2",
+          "dependencies": {},
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        }
+      },
+      "lock": {
+        "root": "@acme.bar.app@1.0.0",
+        "packages": [
+          {
+            "name": "@acme.'bar'.foo",
+            "version": "1.4.2",
+            "source": "vendor:vendor/http",
+            "deps": []
+          }
+        ]
+      },
+      "sources": {
+        "corp": "https://packages.corp.example/zed"
+      },
+      "error": "E_PACKAGE_MANIFEST"
+    },
+    {
+      "id": "name-quote-not-closed",
+      "packages": {
+        "app": {
+          "name": "@acme.bar.app",
+          "version": "1.0.0",
+          "dependencies": {
+            "@acme.'project.1.foo": {
+              "version": "1.4.2",
+              "source": "corp"
+            }
+          },
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        },
+        "app/vendor/http": {
+          "name": "@acme.'project.1.foo",
+          "version": "1.4.2",
+          "dependencies": {},
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        }
+      },
+      "lock": {
+        "root": "@acme.bar.app@1.0.0",
+        "packages": [
+          {
+            "name": "@acme.'project.1.foo",
+            "version": "1.4.2",
+            "source": "vendor:vendor/http",
+            "deps": []
+          }
+        ]
+      },
+      "sources": {
+        "corp": "https://packages.corp.example/zed"
+      },
+      "error": "E_PACKAGE_MANIFEST"
+    },
+    {
+      "id": "name-quoted-empty-part",
+      "packages": {
+        "app": {
+          "name": "@acme.bar.app",
+          "version": "1.0.0",
+          "dependencies": {
+            "@acme.'project..1'.foo": {
+              "version": "1.4.2",
+              "source": "corp"
+            }
+          },
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        },
+        "app/vendor/http": {
+          "name": "@acme.'project..1'.foo",
+          "version": "1.4.2",
+          "dependencies": {},
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        }
+      },
+      "lock": {
+        "root": "@acme.bar.app@1.0.0",
+        "packages": [
+          {
+            "name": "@acme.'project..1'.foo",
+            "version": "1.4.2",
+            "source": "vendor:vendor/http",
+            "deps": []
+          }
+        ]
+      },
+      "sources": {
+        "corp": "https://packages.corp.example/zed"
+      },
+      "error": "E_PACKAGE_MANIFEST"
+    },
+    {
+      "id": "name-quoted-leading-dot",
+      "packages": {
+        "app": {
+          "name": "@acme.bar.app",
+          "version": "1.0.0",
+          "dependencies": {
+            "@acme.'.github'.foo": {
+              "version": "1.4.2",
+              "source": "corp"
+            }
+          },
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        },
+        "app/vendor/http": {
+          "name": "@acme.'.github'.foo",
+          "version": "1.4.2",
+          "dependencies": {},
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        }
+      },
+      "lock": {
+        "root": "@acme.bar.app@1.0.0",
+        "packages": [
+          {
+            "name": "@acme.'.github'.foo",
+            "version": "1.4.2",
+            "source": "vendor:vendor/http",
+            "deps": []
+          }
+        ]
+      },
+      "sources": {
+        "corp": "https://packages.corp.example/zed"
+      },
+      "error": "E_PACKAGE_MANIFEST"
+    },
+    {
+      "id": "name-quoted-slash",
+      "packages": {
+        "app": {
+          "name": "@acme.bar.app",
+          "version": "1.0.0",
+          "dependencies": {
+            "@acme.'project/1.0'.foo": {
+              "version": "1.4.2",
+              "source": "corp"
+            }
+          },
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        },
+        "app/vendor/http": {
+          "name": "@acme.'project/1.0'.foo",
+          "version": "1.4.2",
+          "dependencies": {},
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        }
+      },
+      "lock": {
+        "root": "@acme.bar.app@1.0.0",
+        "packages": [
+          {
+            "name": "@acme.'project/1.0'.foo",
+            "version": "1.4.2",
+            "source": "vendor:vendor/http",
+            "deps": []
+          }
+        ]
+      },
+      "sources": {
+        "corp": "https://packages.corp.example/zed"
+      },
+      "error": "E_PACKAGE_MANIFEST"
+    },
+    {
+      "id": "name-quoted-upper-case",
+      "packages": {
+        "app": {
+          "name": "@acme.bar.app",
+          "version": "1.0.0",
+          "dependencies": {
+            "@acme.'Project.1'.foo": {
+              "version": "1.4.2",
+              "source": "corp"
+            }
+          },
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        },
+        "app/vendor/http": {
+          "name": "@acme.'Project.1'.foo",
+          "version": "1.4.2",
+          "dependencies": {},
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        }
+      },
+      "lock": {
+        "root": "@acme.bar.app@1.0.0",
+        "packages": [
+          {
+            "name": "@acme.'Project.1'.foo",
+            "version": "1.4.2",
+            "source": "vendor:vendor/http",
+            "deps": []
+          }
+        ]
+      },
+      "sources": {
+        "corp": "https://packages.corp.example/zed"
+      },
+      "error": "E_PACKAGE_MANIFEST"
+    },
+    {
+      "id": "name-quoted-two-levels",
+      "packages": {
+        "app": {
+          "name": "@acme.bar.app",
+          "version": "1.0.0",
+          "dependencies": {
+            "@'org.foobar'.http": {
+              "version": "1.4.2",
+              "source": "corp"
+            }
+          },
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        },
+        "app/vendor/http": {
+          "name": "@'org.foobar'.http",
+          "version": "1.4.2",
+          "dependencies": {},
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        }
+      },
+      "lock": {
+        "root": "@acme.bar.app@1.0.0",
+        "packages": [
+          {
+            "name": "@'org.foobar'.http",
+            "version": "1.4.2",
+            "source": "vendor:vendor/http",
+            "deps": []
+          }
+        ]
+      },
+      "sources": {
+        "corp": "https://packages.corp.example/zed"
+      },
+      "error": "E_PACKAGE_MANIFEST"
+    },
+    {
+      "id": "name-quoted-too-long",
+      "packages": {
+        "app": {
+          "name": "@acme.bar.app",
+          "version": "1.0.0",
+          "dependencies": {
+            "@acme.'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'.foo": {
+              "version": "1.4.2",
+              "source": "corp"
+            }
+          },
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        },
+        "app/vendor/http": {
+          "name": "@acme.'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'.foo",
+          "version": "1.4.2",
+          "dependencies": {},
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        }
+      },
+      "lock": {
+        "root": "@acme.bar.app@1.0.0",
+        "packages": [
+          {
+            "name": "@acme.'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'.foo",
+            "version": "1.4.2",
+            "source": "vendor:vendor/http",
+            "deps": []
+          }
+        ]
+      },
+      "sources": {
+        "corp": "https://packages.corp.example/zed"
+      },
+      "error": "E_PACKAGE_MANIFEST"
+    },
+    {
+      "id": "npm-name-without-source",
+      "packages": {
+        "app": {
+          "name": "@acme.bar.app",
+          "version": "1.0.0",
+          "dependencies": {
+            "@acme.net.http": {
+              "version": "1.4.2",
+              "npm": "@foobar/net.http"
+            }
+          },
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        },
+        "app/vendor/http": {
+          "name": "@acme.net.http",
+          "version": "1.4.2",
+          "dependencies": {},
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        }
+      },
+      "lock": {
+        "root": "@acme.bar.app@1.0.0",
+        "packages": [
+          {
+            "name": "@acme.net.http",
+            "version": "1.4.2",
+            "source": "vendor:vendor/http",
+            "deps": []
+          }
+        ]
+      },
+      "error": "E_PACKAGE_MANIFEST"
+    },
+    {
+      "id": "npm-name-without-scope",
+      "packages": {
+        "app": {
+          "name": "@acme.bar.app",
+          "version": "1.0.0",
+          "dependencies": {
+            "@acme.net.http": {
+              "version": "1.4.2",
+              "source": "npm",
+              "npm": "net.http"
+            }
+          },
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        },
+        "app/vendor/http": {
+          "name": "@acme.net.http",
+          "version": "1.4.2",
+          "dependencies": {},
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        }
+      },
+      "lock": {
+        "root": "@acme.bar.app@1.0.0",
+        "packages": [
+          {
+            "name": "@acme.net.http",
+            "version": "1.4.2",
+            "source": "vendor:vendor/http",
+            "deps": []
+          }
+        ]
       },
       "error": "E_PACKAGE_MANIFEST"
     },
@@ -1064,6 +1946,63 @@
             "http": "src/http.atto"
           }
         }
+      },
+      "error": "E_PACKAGE_CONFLICT"
+    },
+    {
+      "id": "two-sources",
+      "packages": {
+        "app": {
+          "name": "@acme.bar.app",
+          "version": "1.0.0",
+          "dependencies": {
+            "@acme.bar.baz": "1.0.0",
+            "@acme.net.http": {
+              "version": "1.4.2",
+              "source": "npm"
+            }
+          },
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        },
+        "app/vendor/baz": {
+          "name": "@acme.bar.baz",
+          "version": "1.0.0",
+          "dependencies": {
+            "@acme.net.http": "1.4.2"
+          },
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        },
+        "app/vendor/http": {
+          "name": "@acme.net.http",
+          "version": "1.4.2",
+          "dependencies": {},
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        }
+      },
+      "lock": {
+        "root": "@acme.bar.app@1.0.0",
+        "packages": [
+          {
+            "name": "@acme.bar.baz",
+            "version": "1.0.0",
+            "source": "vendor:vendor/baz",
+            "deps": [
+              "@acme.net.http@1.4.2"
+            ]
+          },
+          {
+            "name": "@acme.net.http",
+            "version": "1.4.2",
+            "source": "vendor:vendor/http",
+            "deps": []
+          }
+        ]
       },
       "error": "E_PACKAGE_CONFLICT"
     },
@@ -1775,6 +2714,1109 @@
         "baz": true
       },
       "error": "E_PACKAGE_LOCK"
+    },
+    {
+      "id": "app-caret",
+      "packages": {
+        "app": {
+          "name": "@acme.bar.app",
+          "version": "1.0.0",
+          "dependencies": {
+            "@acme.net.http": "^1.4.0"
+          },
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        },
+        "app/vendor/http": {
+          "name": "@acme.net.http",
+          "version": "1.4.2",
+          "dependencies": {},
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        }
+      },
+      "lock": {
+        "root": "@acme.bar.app@1.0.0",
+        "packages": [
+          {
+            "name": "@acme.net.http",
+            "version": "1.4.2",
+            "source": "vendor:vendor/http",
+            "deps": []
+          }
+        ]
+      },
+      "graph": [
+        "@acme.net.http",
+        "@acme.bar.app"
+      ],
+      "manifest": ".atto.toml"
+    },
+    {
+      "id": "app-caret-exact-low",
+      "packages": {
+        "app": {
+          "name": "@acme.bar.app",
+          "version": "1.0.0",
+          "dependencies": {
+            "@acme.net.http": "^1.4.2"
+          },
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        },
+        "app/vendor/http": {
+          "name": "@acme.net.http",
+          "version": "1.4.2",
+          "dependencies": {},
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        }
+      },
+      "lock": {
+        "root": "@acme.bar.app@1.0.0",
+        "packages": [
+          {
+            "name": "@acme.net.http",
+            "version": "1.4.2",
+            "source": "vendor:vendor/http",
+            "deps": []
+          }
+        ]
+      },
+      "graph": [
+        "@acme.net.http",
+        "@acme.bar.app"
+      ],
+      "manifest": ".atto.app.toml"
+    },
+    {
+      "id": "app-tilde",
+      "packages": {
+        "app": {
+          "name": "@acme.bar.app",
+          "version": "1.0.0",
+          "dependencies": {
+            "@acme.net.http": "~1.4.0"
+          },
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        },
+        "app/vendor/http": {
+          "name": "@acme.net.http",
+          "version": "1.4.2",
+          "dependencies": {},
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        }
+      },
+      "lock": {
+        "root": "@acme.bar.app@1.0.0",
+        "packages": [
+          {
+            "name": "@acme.net.http",
+            "version": "1.4.2",
+            "source": "vendor:vendor/http",
+            "deps": []
+          }
+        ]
+      },
+      "graph": [
+        "@acme.net.http",
+        "@acme.bar.app"
+      ],
+      "manifest": ".atto.toml"
+    },
+    {
+      "id": "app-pair",
+      "packages": {
+        "app": {
+          "name": "@acme.bar.app",
+          "version": "1.0.0",
+          "dependencies": {
+            "@acme.net.http": ">=1.2.0 <3.0.0"
+          },
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        },
+        "app/vendor/http": {
+          "name": "@acme.net.http",
+          "version": "1.4.2",
+          "dependencies": {},
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        }
+      },
+      "lock": {
+        "root": "@acme.bar.app@1.0.0",
+        "packages": [
+          {
+            "name": "@acme.net.http",
+            "version": "1.4.2",
+            "source": "vendor:vendor/http",
+            "deps": []
+          }
+        ]
+      },
+      "graph": [
+        "@acme.net.http",
+        "@acme.bar.app"
+      ],
+      "manifest": ".atto.toml"
+    },
+    {
+      "id": "app-caret-zero-minor",
+      "packages": {
+        "app": {
+          "name": "@acme.bar.app",
+          "version": "1.0.0",
+          "dependencies": {
+            "@acme.net.http": "^0.4.1"
+          },
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        },
+        "app/vendor/http": {
+          "name": "@acme.net.http",
+          "version": "0.4.9",
+          "dependencies": {},
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        }
+      },
+      "lock": {
+        "root": "@acme.bar.app@1.0.0",
+        "packages": [
+          {
+            "name": "@acme.net.http",
+            "version": "0.4.9",
+            "source": "vendor:vendor/http",
+            "deps": []
+          }
+        ]
+      },
+      "graph": [
+        "@acme.net.http",
+        "@acme.bar.app"
+      ],
+      "manifest": ".atto.toml"
+    },
+    {
+      "id": "app-caret-too-new",
+      "packages": {
+        "app": {
+          "name": "@acme.bar.app",
+          "version": "1.0.0",
+          "dependencies": {
+            "@acme.net.http": "^1.4.3"
+          },
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        },
+        "app/vendor/http": {
+          "name": "@acme.net.http",
+          "version": "1.4.2",
+          "dependencies": {},
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        }
+      },
+      "lock": {
+        "root": "@acme.bar.app@1.0.0",
+        "packages": [
+          {
+            "name": "@acme.net.http",
+            "version": "1.4.2",
+            "source": "vendor:vendor/http",
+            "deps": []
+          }
+        ]
+      },
+      "manifest": ".atto.toml",
+      "error": "E_PACKAGE_LOCK"
+    },
+    {
+      "id": "app-caret-next-major",
+      "packages": {
+        "app": {
+          "name": "@acme.bar.app",
+          "version": "1.0.0",
+          "dependencies": {
+            "@acme.net.http": "^0.9.0"
+          },
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        },
+        "app/vendor/http": {
+          "name": "@acme.net.http",
+          "version": "1.4.2",
+          "dependencies": {},
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        }
+      },
+      "lock": {
+        "root": "@acme.bar.app@1.0.0",
+        "packages": [
+          {
+            "name": "@acme.net.http",
+            "version": "1.4.2",
+            "source": "vendor:vendor/http",
+            "deps": []
+          }
+        ]
+      },
+      "manifest": ".atto.toml",
+      "error": "E_PACKAGE_LOCK"
+    },
+    {
+      "id": "app-tilde-next-minor",
+      "packages": {
+        "app": {
+          "name": "@acme.bar.app",
+          "version": "1.0.0",
+          "dependencies": {
+            "@acme.net.http": "~1.3.9"
+          },
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        },
+        "app/vendor/http": {
+          "name": "@acme.net.http",
+          "version": "1.4.2",
+          "dependencies": {},
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        }
+      },
+      "lock": {
+        "root": "@acme.bar.app@1.0.0",
+        "packages": [
+          {
+            "name": "@acme.net.http",
+            "version": "1.4.2",
+            "source": "vendor:vendor/http",
+            "deps": []
+          }
+        ]
+      },
+      "manifest": ".atto.toml",
+      "error": "E_PACKAGE_LOCK"
+    },
+    {
+      "id": "app-pair-limit",
+      "packages": {
+        "app": {
+          "name": "@acme.bar.app",
+          "version": "1.0.0",
+          "dependencies": {
+            "@acme.net.http": ">=1.0.0 <1.4.2"
+          },
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        },
+        "app/vendor/http": {
+          "name": "@acme.net.http",
+          "version": "1.4.2",
+          "dependencies": {},
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        }
+      },
+      "lock": {
+        "root": "@acme.bar.app@1.0.0",
+        "packages": [
+          {
+            "name": "@acme.net.http",
+            "version": "1.4.2",
+            "source": "vendor:vendor/http",
+            "deps": []
+          }
+        ]
+      },
+      "manifest": ".atto.toml",
+      "error": "E_PACKAGE_LOCK"
+    },
+    {
+      "id": "app-caret-zero-minor-limit",
+      "packages": {
+        "app": {
+          "name": "@acme.bar.app",
+          "version": "1.0.0",
+          "dependencies": {
+            "@acme.net.http": "^0.4.1"
+          },
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        },
+        "app/vendor/http": {
+          "name": "@acme.net.http",
+          "version": "0.5.0",
+          "dependencies": {},
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        }
+      },
+      "lock": {
+        "root": "@acme.bar.app@1.0.0",
+        "packages": [
+          {
+            "name": "@acme.net.http",
+            "version": "0.5.0",
+            "source": "vendor:vendor/http",
+            "deps": []
+          }
+        ]
+      },
+      "manifest": ".atto.toml",
+      "error": "E_PACKAGE_LOCK"
+    },
+    {
+      "id": "app-caret-zero-patch-limit",
+      "packages": {
+        "app": {
+          "name": "@acme.bar.app",
+          "version": "1.0.0",
+          "dependencies": {
+            "@acme.net.http": "^0.0.2"
+          },
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        },
+        "app/vendor/http": {
+          "name": "@acme.net.http",
+          "version": "0.0.3",
+          "dependencies": {},
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        }
+      },
+      "lock": {
+        "root": "@acme.bar.app@1.0.0",
+        "packages": [
+          {
+            "name": "@acme.net.http",
+            "version": "0.0.3",
+            "source": "vendor:vendor/http",
+            "deps": []
+          }
+        ]
+      },
+      "manifest": ".atto.toml",
+      "error": "E_PACKAGE_LOCK"
+    },
+    {
+      "id": "pkg-range",
+      "packages": {
+        "app": {
+          "name": "@acme.bar.app",
+          "version": "1.0.0",
+          "dependencies": {
+            "@acme.net.http": "^1.4.0"
+          },
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        },
+        "app/vendor/http": {
+          "name": "@acme.net.http",
+          "version": "1.4.2",
+          "dependencies": {},
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        }
+      },
+      "lock": {
+        "root": "@acme.bar.app@1.0.0",
+        "packages": [
+          {
+            "name": "@acme.net.http",
+            "version": "1.4.2",
+            "source": "vendor:vendor/http",
+            "deps": []
+          }
+        ]
+      },
+      "error": "E_PACKAGE_MANIFEST"
+    },
+    {
+      "id": "cli-range",
+      "packages": {
+        "app": {
+          "name": "@acme.bar.app",
+          "version": "1.0.0",
+          "dependencies": {
+            "@acme.net.http": "^1.4.0"
+          },
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        },
+        "app/vendor/http": {
+          "name": "@acme.net.http",
+          "version": "1.4.2",
+          "dependencies": {},
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        }
+      },
+      "lock": {
+        "root": "@acme.bar.app@1.0.0",
+        "packages": [
+          {
+            "name": "@acme.net.http",
+            "version": "1.4.2",
+            "source": "vendor:vendor/http",
+            "deps": []
+          }
+        ]
+      },
+      "manifest": ".atto.cli.toml",
+      "error": "E_PACKAGE_MANIFEST"
+    },
+    {
+      "id": "cli-exact",
+      "packages": {
+        "app": {
+          "name": "@acme.bar.app",
+          "version": "1.0.0",
+          "dependencies": {
+            "@acme.net.http": "1.4.2"
+          },
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        },
+        "app/vendor/http": {
+          "name": "@acme.net.http",
+          "version": "1.4.2",
+          "dependencies": {},
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        }
+      },
+      "lock": {
+        "root": "@acme.bar.app@1.0.0",
+        "packages": [
+          {
+            "name": "@acme.net.http",
+            "version": "1.4.2",
+            "source": "vendor:vendor/http",
+            "deps": []
+          }
+        ]
+      },
+      "graph": [
+        "@acme.net.http",
+        "@acme.bar.app"
+      ],
+      "manifest": ".atto.cli.toml"
+    },
+    {
+      "id": "app-star",
+      "packages": {
+        "app": {
+          "name": "@acme.bar.app",
+          "version": "1.0.0",
+          "dependencies": {
+            "@acme.net.http": "*"
+          },
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        },
+        "app/vendor/http": {
+          "name": "@acme.net.http",
+          "version": "1.4.2",
+          "dependencies": {},
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        }
+      },
+      "lock": {
+        "root": "@acme.bar.app@1.0.0",
+        "packages": [
+          {
+            "name": "@acme.net.http",
+            "version": "1.4.2",
+            "source": "vendor:vendor/http",
+            "deps": []
+          }
+        ]
+      },
+      "manifest": ".atto.toml",
+      "error": "E_PACKAGE_MANIFEST"
+    },
+    {
+      "id": "app-latest",
+      "packages": {
+        "app": {
+          "name": "@acme.bar.app",
+          "version": "1.0.0",
+          "dependencies": {
+            "@acme.net.http": "latest"
+          },
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        },
+        "app/vendor/http": {
+          "name": "@acme.net.http",
+          "version": "1.4.2",
+          "dependencies": {},
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        }
+      },
+      "lock": {
+        "root": "@acme.bar.app@1.0.0",
+        "packages": [
+          {
+            "name": "@acme.net.http",
+            "version": "1.4.2",
+            "source": "vendor:vendor/http",
+            "deps": []
+          }
+        ]
+      },
+      "manifest": ".atto.toml",
+      "error": "E_PACKAGE_MANIFEST"
+    },
+    {
+      "id": "app-two-numbers",
+      "packages": {
+        "app": {
+          "name": "@acme.bar.app",
+          "version": "1.0.0",
+          "dependencies": {
+            "@acme.net.http": "^1.4"
+          },
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        },
+        "app/vendor/http": {
+          "name": "@acme.net.http",
+          "version": "1.4.2",
+          "dependencies": {},
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        }
+      },
+      "lock": {
+        "root": "@acme.bar.app@1.0.0",
+        "packages": [
+          {
+            "name": "@acme.net.http",
+            "version": "1.4.2",
+            "source": "vendor:vendor/http",
+            "deps": []
+          }
+        ]
+      },
+      "manifest": ".atto.toml",
+      "error": "E_PACKAGE_MANIFEST"
+    },
+    {
+      "id": "app-x",
+      "packages": {
+        "app": {
+          "name": "@acme.bar.app",
+          "version": "1.0.0",
+          "dependencies": {
+            "@acme.net.http": "1.x"
+          },
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        },
+        "app/vendor/http": {
+          "name": "@acme.net.http",
+          "version": "1.4.2",
+          "dependencies": {},
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        }
+      },
+      "lock": {
+        "root": "@acme.bar.app@1.0.0",
+        "packages": [
+          {
+            "name": "@acme.net.http",
+            "version": "1.4.2",
+            "source": "vendor:vendor/http",
+            "deps": []
+          }
+        ]
+      },
+      "manifest": ".atto.toml",
+      "error": "E_PACKAGE_MANIFEST"
+    },
+    {
+      "id": "app-pair-reversed",
+      "packages": {
+        "app": {
+          "name": "@acme.bar.app",
+          "version": "1.0.0",
+          "dependencies": {
+            "@acme.net.http": ">=2.0.0 <1.0.0"
+          },
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        },
+        "app/vendor/http": {
+          "name": "@acme.net.http",
+          "version": "1.4.2",
+          "dependencies": {},
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        }
+      },
+      "lock": {
+        "root": "@acme.bar.app@1.0.0",
+        "packages": [
+          {
+            "name": "@acme.net.http",
+            "version": "1.4.2",
+            "source": "vendor:vendor/http",
+            "deps": []
+          }
+        ]
+      },
+      "manifest": ".atto.toml",
+      "error": "E_PACKAGE_MANIFEST"
+    },
+    {
+      "id": "app-dependency-has-range",
+      "packages": {
+        "app": {
+          "name": "@acme.bar.app",
+          "version": "1.0.0",
+          "dependencies": {
+            "@acme.bar.baz": "1.0.0"
+          },
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        },
+        "app/vendor/baz": {
+          "name": "@acme.bar.baz",
+          "version": "1.0.0",
+          "dependencies": {
+            "@acme.net.http": "^1.4.0"
+          },
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        },
+        "app/vendor/http": {
+          "name": "@acme.net.http",
+          "version": "1.4.2",
+          "dependencies": {},
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        }
+      },
+      "lock": {
+        "root": "@acme.bar.app@1.0.0",
+        "packages": [
+          {
+            "name": "@acme.bar.baz",
+            "version": "1.0.0",
+            "source": "vendor:vendor/baz",
+            "deps": [
+              "@acme.net.http@1.4.2"
+            ]
+          },
+          {
+            "name": "@acme.net.http",
+            "version": "1.4.2",
+            "source": "vendor:vendor/http",
+            "deps": []
+          }
+        ]
+      },
+      "manifest": ".atto.toml",
+      "error": "E_PACKAGE_MANIFEST"
+    },
+    {
+      "id": "override",
+      "packages": {
+        "app": {
+          "name": "@acme.bar.app",
+          "version": "1.0.0",
+          "dependencies": {
+            "@acme.bar.baz": "1.0.0"
+          },
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        },
+        "app/vendor/baz": {
+          "name": "@acme.bar.baz",
+          "version": "1.0.0",
+          "dependencies": {
+            "@acme.net.http": "1.4.2"
+          },
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        },
+        "app/vendor/http": {
+          "name": "@acme.net.http",
+          "version": "1.4.3",
+          "dependencies": {},
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        }
+      },
+      "lock": {
+        "root": "@acme.bar.app@1.0.0",
+        "packages": [
+          {
+            "name": "@acme.bar.baz",
+            "version": "1.0.0",
+            "source": "vendor:vendor/baz",
+            "deps": [
+              "@acme.net.http@1.4.2"
+            ]
+          },
+          {
+            "name": "@acme.net.http",
+            "version": "1.4.3",
+            "source": "vendor:vendor/http",
+            "deps": []
+          }
+        ]
+      },
+      "graph": [
+        "@acme.net.http",
+        "@acme.bar.baz",
+        "@acme.bar.app"
+      ],
+      "manifest": ".atto.toml",
+      "overrides": {
+        "@acme.net.http": "1.4.3"
+      }
+    },
+    {
+      "id": "override-missing",
+      "packages": {
+        "app": {
+          "name": "@acme.bar.app",
+          "version": "1.0.0",
+          "dependencies": {
+            "@acme.bar.baz": "1.0.0"
+          },
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        },
+        "app/vendor/baz": {
+          "name": "@acme.bar.baz",
+          "version": "1.0.0",
+          "dependencies": {
+            "@acme.net.http": "1.4.2"
+          },
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        },
+        "app/vendor/http": {
+          "name": "@acme.net.http",
+          "version": "1.4.3",
+          "dependencies": {},
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        }
+      },
+      "lock": {
+        "root": "@acme.bar.app@1.0.0",
+        "packages": [
+          {
+            "name": "@acme.bar.baz",
+            "version": "1.0.0",
+            "source": "vendor:vendor/baz",
+            "deps": [
+              "@acme.net.http@1.4.2"
+            ]
+          },
+          {
+            "name": "@acme.net.http",
+            "version": "1.4.3",
+            "source": "vendor:vendor/http",
+            "deps": []
+          }
+        ]
+      },
+      "manifest": ".atto.toml",
+      "error": "E_PACKAGE_LOCK"
+    },
+    {
+      "id": "disagree",
+      "packages": {
+        "app": {
+          "name": "@acme.bar.app",
+          "version": "1.0.0",
+          "dependencies": {
+            "@acme.bar.baz": "1.0.0",
+            "@acme.net.http": "1.4.3"
+          },
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        },
+        "app/vendor/baz": {
+          "name": "@acme.bar.baz",
+          "version": "1.0.0",
+          "dependencies": {
+            "@acme.net.http": "1.4.2"
+          },
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        },
+        "app/vendor/http": {
+          "name": "@acme.net.http",
+          "version": "1.4.3",
+          "dependencies": {},
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        }
+      },
+      "lock": {
+        "root": "@acme.bar.app@1.0.0",
+        "packages": [
+          {
+            "name": "@acme.bar.baz",
+            "version": "1.0.0",
+            "source": "vendor:vendor/baz",
+            "deps": [
+              "@acme.net.http@1.4.2"
+            ]
+          },
+          {
+            "name": "@acme.net.http",
+            "version": "1.4.3",
+            "source": "vendor:vendor/http",
+            "deps": []
+          }
+        ]
+      },
+      "manifest": ".atto.toml",
+      "error": "E_PACKAGE_LOCK"
+    },
+    {
+      "id": "disagree-with-override",
+      "packages": {
+        "app": {
+          "name": "@acme.bar.app",
+          "version": "1.0.0",
+          "dependencies": {
+            "@acme.bar.baz": "1.0.0",
+            "@acme.net.http": "1.4.3"
+          },
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        },
+        "app/vendor/baz": {
+          "name": "@acme.bar.baz",
+          "version": "1.0.0",
+          "dependencies": {
+            "@acme.net.http": "1.4.2"
+          },
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        },
+        "app/vendor/http": {
+          "name": "@acme.net.http",
+          "version": "1.4.3",
+          "dependencies": {},
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        }
+      },
+      "lock": {
+        "root": "@acme.bar.app@1.0.0",
+        "packages": [
+          {
+            "name": "@acme.bar.baz",
+            "version": "1.0.0",
+            "source": "vendor:vendor/baz",
+            "deps": [
+              "@acme.net.http@1.4.2"
+            ]
+          },
+          {
+            "name": "@acme.net.http",
+            "version": "1.4.3",
+            "source": "vendor:vendor/http",
+            "deps": []
+          }
+        ]
+      },
+      "graph": [
+        "@acme.net.http",
+        "@acme.bar.baz",
+        "@acme.bar.app"
+      ],
+      "manifest": ".atto.toml",
+      "overrides": {
+        "@acme.net.http": "1.4.3"
+      }
+    },
+    {
+      "id": "override-range",
+      "packages": {
+        "app": {
+          "name": "@acme.bar.app",
+          "version": "1.0.0",
+          "dependencies": {
+            "@acme.net.http": "1.4.2"
+          },
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        },
+        "app/vendor/http": {
+          "name": "@acme.net.http",
+          "version": "1.4.2",
+          "dependencies": {},
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        }
+      },
+      "lock": {
+        "root": "@acme.bar.app@1.0.0",
+        "packages": [
+          {
+            "name": "@acme.net.http",
+            "version": "1.4.2",
+            "source": "vendor:vendor/http",
+            "deps": []
+          }
+        ]
+      },
+      "manifest": ".atto.toml",
+      "overrides": {
+        "@acme.net.http": "^1.4.0"
+      },
+      "error": "E_PACKAGE_MANIFEST"
+    },
+    {
+      "id": "override-unused",
+      "packages": {
+        "app": {
+          "name": "@acme.bar.app",
+          "version": "1.0.0",
+          "dependencies": {
+            "@acme.net.http": "1.4.2"
+          },
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        },
+        "app/vendor/http": {
+          "name": "@acme.net.http",
+          "version": "1.4.2",
+          "dependencies": {},
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        }
+      },
+      "lock": {
+        "root": "@acme.bar.app@1.0.0",
+        "packages": [
+          {
+            "name": "@acme.net.http",
+            "version": "1.4.2",
+            "source": "vendor:vendor/http",
+            "deps": []
+          }
+        ]
+      },
+      "manifest": ".atto.toml",
+      "overrides": {
+        "@acme.net.udp": "1.0.0"
+      },
+      "error": "E_PACKAGE_MANIFEST"
+    },
+    {
+      "id": "override-in-pkg",
+      "packages": {
+        "app": {
+          "name": "@acme.bar.app",
+          "version": "1.0.0",
+          "dependencies": {
+            "@acme.net.http": "1.4.2"
+          },
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        },
+        "app/vendor/http": {
+          "name": "@acme.net.http",
+          "version": "1.4.2",
+          "dependencies": {},
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        }
+      },
+      "lock": {
+        "root": "@acme.bar.app@1.0.0",
+        "packages": [
+          {
+            "name": "@acme.net.http",
+            "version": "1.4.2",
+            "source": "vendor:vendor/http",
+            "deps": []
+          }
+        ]
+      },
+      "overrides": {
+        "@acme.net.http": "1.4.2"
+      },
+      "error": "E_PACKAGE_MANIFEST"
     }
   ],
   "importTable": {
@@ -1788,9 +3830,11 @@
     "exports": {
       "net/http": "http"
     },
-    "dependencies": [
-      "@acme.bar.baz"
-    ]
+    "dependencies": {
+      "@acme.bar.baz": "zed",
+      "@corp.billing.tax": "corp",
+      "@acme.'project.1'.foo": "corp"
+    }
   },
   "imports": [
     {
@@ -1915,6 +3959,63 @@
       "source": "@acme.bar.baz.net",
       "selector": "http",
       "error": "E_PACKAGE_UNDECLARED"
+    },
+    {
+      "id": "named-source",
+      "from": "corp",
+      "source": "@corp.billing.tax",
+      "selector": "http",
+      "file": "src/net/http.atto"
+    },
+    {
+      "id": "named-source-left-out",
+      "source": "@corp.billing.tax",
+      "selector": "http",
+      "error": "E_PACKAGE_UNDECLARED"
+    },
+    {
+      "id": "other-source",
+      "from": "npm",
+      "source": "@acme.bar.baz",
+      "selector": "http",
+      "error": "E_PACKAGE_UNDECLARED"
+    },
+    {
+      "id": "quoted-name",
+      "from": "corp",
+      "source": "@acme.'project.1'.foo",
+      "selector": "http",
+      "file": "src/net/http.atto"
+    },
+    {
+      "id": "quoted-name-subpath",
+      "from": "corp",
+      "source": "@acme.'project.1'.foo/net/http",
+      "selector": "http",
+      "file": "src/net/http.atto"
+    },
+    {
+      "id": "quoted-name-without-quotes",
+      "source": "@acme.project.1.foo",
+      "selector": "http",
+      "error": "E_PACKAGE_UNDECLARED",
+      "from": "corp"
+    },
+    {
+      "id": "repository-path",
+      "source": "github.com/alice/repo/src",
+      "selector": "http",
+      "error": "E_PACKAGE_UNDECLARED"
+    }
+  ],
+  "npmNames": [
+    {
+      "name": "@acme.net.http",
+      "npm": "@acme/net.http"
+    },
+    {
+      "name": "@acme.net.flags-2-env",
+      "npm": "@acme/net.flags-2-env"
     }
   ]
 }

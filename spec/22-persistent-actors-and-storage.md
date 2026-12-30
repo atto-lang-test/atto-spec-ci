@@ -87,3 +87,7 @@ The Java `SqliteDurableActorStore` in atto-source.java#1515 provides the host-si
 - Duplicate delivery, out-of-order delivery, duplicate outbox keys, unknown commit outcome, stale epoch, stale supervisor and two-writer races must never double-transition.
 - Corrupt snapshot, wrong tenant, invalid serialization and exhausted resource quotas fail closed.
 - Run actual compiled guest actor tests plus host storage tests under Java/GraalVM, LLVM, .NET, WASM and Forge; no backend can claim parity based solely on host DTO tests.
+
+## Candidate lifecycle barrier extension
+
+[Durable actor lifecycle barriers](durable-lifecycle-barriers-v1.md) defines proposed suspension, cancellation, fork and fenced handoff rules. The transaction and ownership requirements above continue to apply.
