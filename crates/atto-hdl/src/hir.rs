@@ -43,6 +43,14 @@ pub enum Expr {
         value: u64,
         width: u32,
     },
+    /// Equal-width comparison selects one of two equal-width values.
+    Mux {
+        lhs: Box<Expr>,
+        rhs: Box<Expr>,
+        yes: Box<Expr>,
+        no: Box<Expr>,
+        width: u32,
+    },
     Binary {
         op: BinOp,
         lhs: Box<Expr>,
@@ -56,6 +64,7 @@ impl Expr {
         match self {
             Expr::Input { width, .. }
             | Expr::Literal { width, .. }
+            | Expr::Mux { width, .. }
             | Expr::Binary { width, .. } => *width,
         }
     }
@@ -124,6 +133,10 @@ fn eval(e: &Expr, ports: &[Port], values: &[u64]) -> u64 {
             values[i]
         }
         Expr::Literal { value, .. } => *value,
+        Expr::Mux { lhs, rhs, yes, no, .. } => {
+            let equal = eval(lhs, ports, values) == eval(rhs, ports, values);
+            eval(if equal { yes } else { no }, ports, values)
+        }
         Expr::Binary {
             op,
             lhs,

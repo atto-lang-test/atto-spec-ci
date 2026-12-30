@@ -31,6 +31,9 @@ fn render(e: &Expr) -> String {
     match e {
         Expr::Input { name, .. } => format!("in_{}", name),
         Expr::Literal { value, width } => format!("{}'d{}", width, value),
+        Expr::Mux { lhs, rhs, yes, no, .. } => format!(
+            "(({} == {}) ? {} : {})", render(lhs), render(rhs), render(yes), render(no)
+        ),
         Expr::Binary { op, lhs, rhs, .. } => {
             format!("({} {} {})", render(lhs), op.symbol(), render(rhs))
         }

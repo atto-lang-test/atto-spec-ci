@@ -164,6 +164,40 @@ impl<'a> Parser<'a> {
         if depth > MAX_EXPR_DEPTH {
             return fail("HDL_DEPTH", self.peek().at, "expression nesting limit");
         }
+        if self.is("if") {
+            let mut arms = Vec::new();
+            while self.is(if arms.is_empty() { "if" } else { "elif" }) {
+                let at = self.take().at;
+                if arms.len() >= 17 {
+                    return fail("HDL_EXPR_LIMIT", at, "at most 16 elif arms");
+                }
+                self.count_node(at)?;
+                let lhs = self.expression(depth + 1)?;
+                let invert = self.is("neq");
+                self.expect(if invert { "neq" } else { "eq" })?;
+                let rhs = self.expression(depth + 1)?;
+                if lhs.width() != rhs.width() {
+                    return fail("HDL_MISMATCH", at, "comparison widths differ");
+                }
+                self.expect("then")?;
+                arms.push((at, lhs, rhs, invert, self.expression(depth + 1)?));
+            }
+            self.expect("else")?;
+            let mut tail = self.expression(depth + 1)?;
+            self.expect("fi")?;
+            for (at, lhs, rhs, invert, value) in arms.into_iter().rev() {
+                let width = tail.width();
+                if value.width() != width {
+                    return fail("HDL_MISMATCH", at, "branch widths differ");
+                }
+                let (yes, no) = if invert { (tail, value) } else { (value, tail) };
+                tail = Expr::Mux {
+                    lhs: Box::new(lhs), rhs: Box::new(rhs),
+                    yes: Box::new(yes), no: Box::new(no), width,
+                };
+            }
+            return Ok(tail);
+        }
         if self.is("(") {
             self.take();
             let e = self.expression(depth + 1)?;
@@ -502,6 +536,11 @@ fn tree_depth(e: &Expr) -> usize {
     let mut pending = vec![(e, 1usize)];
     while let Some((node, depth)) = pending.pop() {
         max = max.max(depth);
+        if let Expr::Mux { lhs, rhs, yes, no, .. } = node {
+            for child in [lhs, rhs, yes, no] {
+                pending.push((child, depth + 1));
+            }
+        }
         if let Expr::Binary { lhs, rhs, .. } = node {
             pending.push((lhs, depth + 1));
             pending.push((rhs, depth + 1));
