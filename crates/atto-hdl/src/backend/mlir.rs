@@ -67,6 +67,15 @@ impl Body<'_> {
                 );
                 v
             }
+            Expr::Mux { lhs, rhs, yes, no, width } => {
+                let (a, b) = (self.value(lhs), self.value(rhs));
+                let pred = self.fresh();
+                let _ = writeln!(self.out, "  {pred} = comb.icmp eq {a}, {b} : i{}", lhs.width());
+                let (y, n) = (self.value(yes), self.value(no));
+                let v = self.fresh();
+                let _ = writeln!(self.out, "  {v} = comb.mux {pred}, {y}, {n} : i{width}");
+                v
+            }
             Expr::Binary {
                 op,
                 lhs,

@@ -18,6 +18,7 @@ const rtlIdent=(name)=>!RTL_RESERVED.has(name.toLowerCase()) && name !== 'out_re
 const admittedPrograms=new WeakSet();
 function sealExpression(expr) {
   if(expr.kind==='binary'){sealExpression(expr.left);sealExpression(expr.right);}
+  if(expr.kind==='mux')for(const child of [expr.left,expr.right,expr.yes,expr.no])sealExpression(child);
   return Object.freeze(expr);
 }
 // Bound constructed expression trees, not merely parenthesis depth or node count.
@@ -27,6 +28,8 @@ function enforceStructuralExpressionDepth(expr) {
     const [node,depth]=pending.pop();
     if(depth>MAX_DEPTH)
       fail('HDL_DEPTH',{offset:0},'constructed expression AST depth limit');
+    if(node.kind==='mux')
+      pending.push([node.left,depth+1],[node.right,depth+1],[node.yes,depth+1],[node.no,depth+1]);
     if(node.kind==='binary')
       pending.push([node.left,depth+1],[node.right,depth+1]);
   }
@@ -407,6 +410,27 @@ function parseHardwareSourceProfile(source, indexRootOnly) {
   const symbols=new Map(params.map(p=>[p.name,p.width]));
   function primary(depth){
     if(depth>MAX_DEPTH)fail('HDL_DEPTH',peek(),'expression nesting limit');
+    if(peek().value==='if'){
+      const arms=[];
+      while(peek().value===(arms.length?'elif':'if')){
+        const at=take();
+        if(arms.length>=17||++expressionNodes>MAX_EXPR_NODES)fail('HDL_EXPR_LIMIT',at,'conditional too complex');
+        const left=expression(depth+1),invert=peek().value==='neq';
+        expect(invert?'neq':'eq');
+        const right=expression(depth+1);
+        if(left.width!==right.width)fail('HDL_MISMATCH',at,'comparison widths differ');
+        expect('then');
+        arms.push({at,left,right,invert,value:expression(depth+1)});
+      }
+      expect('else');
+      let tail=expression(depth+1);
+      expect('fi');
+      for(const {at,left,right,invert,value} of arms.reverse()){
+        if(value.width!==tail.width)fail('HDL_MISMATCH',at,'branch widths differ');
+        tail={kind:'mux',left,right,yes:invert?tail:value,no:invert?value:tail,width:value.width};
+      }
+      return tail;
+    }
     if(peek().value==='('){take();const e=expression(depth+1);expect(')');return e;}
     if(peek().value==='^')
       fail('HDL_REMOVED_OPERATOR',peek(),'single caret is statement return, not an expression operator; use ^^ for bitwise XOR');
@@ -473,6 +497,7 @@ function parseHardwareSourceProfile(source, indexRootOnly) {
   return admitProgram({name,params,returnWidth,expression:expr});
 }
 function renderExpr(e){
+  if(e.kind==='mux')return '(('+renderExpr(e.left)+' == '+renderExpr(e.right)+') ? '+renderExpr(e.yes)+' : '+renderExpr(e.no)+')';
   if(e.kind==='input')return 'in_'+e.name;
   if(e.kind==='literal')return e.width+"'d"+e.value;
   if(e.kind==='constant')return "64'sh"+BigInt.asUintN(64,BigInt(e.decimal)).toString(16).padStart(16,'0');
@@ -661,6 +686,12 @@ export function evaluateReference(program,inputs){
     }
     return checked(program.expression);
   }
+  // A skipped branch must not hide malformed port data.
+  for(const p of program.params){
+    const n=values[p.name];
+    if(typeof n!=='bigint')throw new TypeError('non-BigInt input '+p.name);
+    if(n<0n||n>=(1n<<BigInt(p.width)))throw new RangeError('out of range input '+p.name);
+  }
   function go(e){
     const mask=(1n<<BigInt(e.width))-1n;
     if(e.kind==='constant')return BigInt(e.decimal);
@@ -671,6 +702,7 @@ export function evaluateReference(program,inputs){
       if(n<0n||n>mask)throw new RangeError('out of range input '+e.name);
       return n;
     }
+    if(e.kind==='mux')return go(go(e.left)===go(e.right)?e.yes:e.no);
     const a=go(e.left),b=go(e.right);
     const value=e.op==='+'?a+b:e.op==='-'?a-b:e.op==='&'?a&b:e.op==='^'?a^b:e.op==='|'?a|b:null;
     if(value===null)throw new TypeError('unsupported operator '+e.op);
