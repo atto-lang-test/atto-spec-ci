@@ -91,6 +91,34 @@ The language keyword `rebind` keeps its existing meaning.
   before reuse. Delayed cleanup must leave transferred names intact. Do not invoke
   guest code, wait for I/O or hold a carrier across registry operations that suspend.
 
+### Same-identity restart and mail
+
+A supervised restart of the same logical actor preserves its registered names
+and bounded logical mailbox by default. A new incarnation receives a fresh
+generation. Fence the old generation and quiesce its handlers before dispatch
+to the replacement. Never transfer pointers into a retired arena. Preserve
+ownership, capacity charges and the declared ordering of admitted, unstarted
+logical mail. Recheck deadlines, cancellation and applicable policy before
+dispatch. Settle expired or cancelled requests explicitly.
+
+During restart, accept logical mail only against available capacity and valid
+authority. Otherwise report backpressure or unavailability. Incarnation-specific
+requests, callbacks and tickets cannot silently move to another generation.
+Settle them or block the transition. Address transfer changes future resolution
+and leaves admitted work with its original logical recipient.
+
+An interrupted handler may already have committed external effects. Report
+an indeterminate outcome unless an explicit recovery contract proves the result.
+Retry only under a declared replay policy with appropriate deduplication.
+Terminal stop retires the identity. A new actor that later acquires the same
+name inherits no mail from it.
+
+Process loss requires a separate durable profile. Persist bindings and revisions,
+mail payload ownership, admission order, settlement and fencing metadata before
+acknowledging durable admission. Recover authority before draining. A volatile
+in-process registry cannot promise this. Qualify restart with a full FIFO,
+in-flight work, stale sends, expired requests and a concurrent transfer.
+
 Guest qualification requires concurrent transfer versus send, stale lease expiry,
 retirement races, partition and recovery, filtered paging, protocol rejection,
 migration and direct cross-supervisor delivery in both threading profiles.
