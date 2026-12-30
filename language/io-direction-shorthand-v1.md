@@ -1,5 +1,17 @@
 # I/O direction shorthand v1 — channels, streams and read/write capabilities
 
+
+> **December 14 amendment:** The channel-specific `nb!` spelling, required
+> void statement disposition, task-free descriptor option and channel-to-channel
+> transfer target in [chapter 06](../spec/06-async-and-scheduling.md) supersede
+> the older bare-`nb` channel examples below. Historical examples are migration
+> evidence only. The Future-first select contract in that chapter supersedes
+> `nb select` and `do nb select` in older examples; never register an
+> independent eager operation as a select guard. Preserve one-value binding
+> syntax, checked error/EOF outcomes and channel-valued payload disambiguation.
+> Continuous transfer is admitted only after type-directed resolution; unsupported
+> stream or channel forms fail closed. No new backend execution is claimed.
+
 Status: **candidate syntax contract**. This document records the intended grammar and static/effect semantics, not proof of general executable compiler/backend support. The Rust/Wasm browser subset has a draft implementation of **standalone `stdio.out << value`** and **`writech stdio.out, value`** via its existing checked `stdio.print` lowering (atto-source.rs #176), but no passing exact-head guest test has been observed. General channels, stream reads/writes, and atomic `select` remain unsupported in that compiler.
 
 ## Decision
@@ -461,3 +473,8 @@ future_type_slot = "Future", "<", complete_type_ref, ">" ;
 ## Checked prefix/postfix reads and declaration-first typed bindings (candidate)
 
 See [prefix read](unary-read-expression-v1.md) and [terminal postfix read](postfix-channel-read-expression-v1.md). Both evaluate a readable once and preserve the exact checked result. Type-first and name-first annotations are admitted without silently unwrapping Result or Option. A potentially suspending read/write requires `susp` (legacy `suspends`) plus applicable capabilities. `trap!` preserves the suspend effect; it never turns a blocking read into an immediate attempt. Binary binding and write forms retain their own grammar, including the optional equals rules above. The restricted guest channel pilot is not portable runtime evidence.
+
+
+## Explicit send ownership and value-first direction
+
+The [channel send ownership v1 contract](channel-send-ownership-v1.md) specifies the proposed value-first `value >> writable` alias, default non-consuming send, explicit bang ownership actions, and typed failure recovery. Until backend verification, unsupported forms must fail closed. Existing receive, numeric shift and endpoint-pipe rules remain distinct.

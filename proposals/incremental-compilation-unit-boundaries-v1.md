@@ -1,5 +1,7 @@
 # Proposal: compilation unit boundaries and incremental build equivalence v1
 
+> Related draft on [actor ownership, incremental compilation and supervisor upgrades](actor-ownership-and-supervisor-upgrades-v1.md). It proposes a policy replacement extension for ordinary supervisors. Current hot-loading eligibility remains unchanged.
+
 **Status: proposal / draft.** Build semantics only; introduces no new keywords and does not certify backend support.
 
 Related implementation contract: [atto-common-source #133](https://github.com/atto-lang/atto-common-source/pull/133). Implementation tracker: [atto-compilers-parity-testing #53](https://github.com/atto-lang/atto-compilers-parity-testing/issues/53).
@@ -8,7 +10,7 @@ Related implementation contract: [atto-common-source #133](https://github.com/at
 
 - A package instance is a pinned manifest/dependency-lock identity. Package ownership, import provenance and visibility must be verified before compiler cache reuse.
 - A file with one explicit `use namespace N;` belongs to exactly `(PackageInstanceId, NAMED, N)`. Multiple validated files may contribute to that one namespace within the same package, independent of directory. Namespace membership **never spans packages**.
-- Under [namespace modes v2](../language/namespace-modes-v2.md), omitted/default/file headers are the same tagged file scope. Named and explicit folder modes may aggregate only verified participants with the same exact scope key. A source added to or removed from a shared scope changes membership and requires invalidation; changing among file spellings does not change identity. No ambient folder grouping for cache convenience.
+- Under [namespace modes v2](../language/namespace-modes-v2.md), omitted/file headers are the same tagged file scope (bare default is the package-root named scope per [v3](../language/package-manifests-and-namespace-scopes-v3.md)). Named and explicit folder modes may aggregate only verified participants with the same exact scope key. A source added to or removed from a shared scope changes membership and requires invalidation; changing among file spellings does not change identity. No ambient folder grouping for cache convenience.
 - `define module` remains a separate source-language construct and does not implicitly join a namespace aggregate. Import resolution, runtime initialization and actor state rules are not changed by the build cache.
 
 ## Required build guarantee
