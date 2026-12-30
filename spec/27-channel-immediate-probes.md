@@ -62,6 +62,29 @@ Allocation-minimal implementations are desirable, but zero allocation is a perfo
 
 `nb readch ch` registers and returns a `Future<T>`; `readch ch` suspends the logical task when no value is ready.
 
+## Bounded channel observation and closure
+
+For the generic local bounded channel profile, `ch.depth` is a read-only
+`int` snapshot of committed values still buffered in the channel.
+Pending writes and reads are excluded; a direct rendezvous does not add
+a buffered value. The observation is linearized under the same arbitration
+as admission and reads. It lies in `0..capacity`, grants no reservation,
+and must not be used as a precondition for a later write.
+
+`ch.close()` is idempotent and prohibits subsequent admissions at its
+linearization point. Already-committed buffered values remain readable in
+FIFO order. Pending ordinary sends that have not committed fail exactly once;
+a closed/drained ordinary read or immediate read signals the typed channel
+closure failure described above. Close wakes affected blocked operations
+through the owning scheduler and does not execute guest continuations
+inline. Closure is separate from physical channel resource retirement and
+does not revoke an already-delivered value.
+
+The directional checked stream lifecycle retains its separate EOF contract.
+See [channel future lifecycle](../language/channel-future-lifecycle-v1.md).
+Conformance must exercise full recovery, close races, drain and scheduler
+retirement before a backend is certified.
+
 ## Migration and implementation status
 
 Java/GraalVM guest `try writech` yields affine `TryWriteResult<T>`
