@@ -36,7 +36,7 @@ This extends [numeric semantics](numeric-semantics-v1.md) and
 ## Qualification
 
 Run atto-platform-conformance/tests/portable64/verify.py with the
-atto-target-profiles/profiles/portable64-v1.json path as its argument.
+atto-target-profiles/architectures/portable64-v1.json path as its argument.
 Distinguish SMT model, compiled C reference, guest, emulator and physical
 hardware results. A guest receipt needs the source and compiler revisions,
 target, flags, program identity, execution mode and observed values or typed
@@ -83,3 +83,31 @@ together. A lock-based fallback requires one synchronization domain for every
 access, including FFI calls. Reject an unsupported lock-free requirement.
 Unbounded retry loops require separate progress analysis before hard real-time
 use. Host atomics in a WebAssembly engine do not qualify guest shared memory.
+
+## Native byte counts and checked offsets
+
+Fixed-width scalar values keep their declared range on every target. Source
+`int` and `uint` remain 64 bits. A backend ABI byte count is unsigned and
+uses the width of its declared field. A host pointer width cannot determine
+a guest field width. No implicit conversion between an integer and a nominal
+`Pointer<T>` is permitted. See [pointer safety](pointer-aot-safety-v1.md).
+
+For the portable64 native-count fixture, the count field has the target
+pointer width W. Inputs are the nonnegative element index, positive byte
+stride, nonnegative access width and nonnegative region capacity. Reject a
+negative input before converting to unsigned. Require capacity < 2^W.
+Calculate offset = index × stride exactly, or reject overflow before using
+the product. Require offset ≤ capacity and width ≤ capacity − offset.
+Only then may the backend narrow the offset. On failure leave the output
+unchanged. Failure must precede forming or dereferencing any native address.
+
+A zero-width span can sit exactly at the end. This confers no permission to
+dereference it. Element access still requires a valid element index, correct
+alignment, a live region and permission to access it. A wider memory-limit
+field can describe a whole 2^32-byte WASM32 memory. Keep that limit wide
+when checking addresses. It cannot be encoded in this fixture's u32 count.
+
+For example, a 32-bit count accepts index 536870911 with stride 8, width 7
+and capacity 4294967295. Width 8 fails. Index 536870912 must fail even with
+width zero because its byte offset is 4294967296. Truncation to zero would
+incorrectly redirect the access to the beginning of the region.

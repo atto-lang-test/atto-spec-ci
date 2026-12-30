@@ -1,6 +1,8 @@
 # Actor extension negotiation and checkpoint interchange v1
 
-Candidate synchronous profile. Applies to [deployment](../architecture/actor-deployment-api-v1.md) and [persistence](actor-persistence-v1.md). The existing foreign language host ABI retains its own major version. No source syntax change.
+Candidate synchronous profile. Applies to [deployment](../architecture/actor-deployment-api-v1.md), [persistence](actor-persistence-v1.md), [language-host ABI v1](actor-language-host-abi-v1.md), and [polyglot actor guest contract v1](../architecture/polyglot-actor-guest-contract-v1.md). The existing foreign language host ABI retains its own major version. No source syntax change.
+
+Reference implementations across the foreign-actor and hotload stack (experimental, non-certifying): [atto-actor-abi.c](https://github.com/atto-lang/atto-actor-abi.c) (`<atto/actor_abi.h>` descriptors, negotiation, upgrade and fenced proposal checks), [atto-polyglot-actors](https://github.com/atto-lang/atto-polyglot-actors) (`ATTO_ACTOR_POLYGLOT_V1` in-process C11 host and FFI bindings), [atto-proxy-workers](https://github.com/atto-lang/atto-proxy-workers) (`ATTO_ACTOR_PROXY_V1` out-of-process framed IPC workers and fenced listener leases), and [atto-native-hotload.c](https://github.com/atto-lang/atto-native-hotload.c) (`ATTO_ACTOR_HOTLOAD_V1` native loader and generation leases).
 
 ## Admission
 
