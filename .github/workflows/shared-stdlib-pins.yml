@@ -1,0 +1,14 @@
+name: Shared stdlib source pins
+on:
+  pull_request:
+    paths: ['stdlib/**', 'library/**', 'core/**', 'alloc/**', 'vendor/atto-stdlib/**', '.github/workflows/shared-stdlib-pins.yml']
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  shared-stdlib:
+    uses: atto-lang/atto-common-source/.github/workflows/shared-stdlib-admission.yml@34d0d9dc2963f3ca367e47c0fa0efcdaee210464
+    with:
+      tool_revision: 34d0d9dc2963f3ca367e47c0fa0efcdaee210464
+      require_lock: true

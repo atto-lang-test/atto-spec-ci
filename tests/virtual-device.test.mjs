@@ -145,7 +145,7 @@ test('the device compiler rejects illegal state, timing, types, and effects', ()
     ['next a = b', 'next swap = true', 'DEVICE_WRITE'],
     ['next a = b', 'next a = 0; next a = b', 'DEVICE_MULTIPLE_WRITE'],
     ['next a = b', 'next a = 255 + 1', 'DEVICE_OVERFLOW'],
-    ['next a = b', 'await wait()', 'DEVICE_SYNTAX'],
+    ['next a = b', 'await wait()', 'HDL_TASK_UNSUPPORTED'],
     ['output u8 second = b', 'output u8 second = first', 'DEVICE_READ'],
   ]) {
     assert.throws(() => compileVirtualDevice(pairSource.replace(from, to)), { code }, to);
