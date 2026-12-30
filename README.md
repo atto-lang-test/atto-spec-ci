@@ -45,6 +45,24 @@ The scalar subset admits unsigned `u1..u64` with equal-width operands, modular a
 
 Run `npm test` for host tests; generate RTL with `node bin/oreslang-hdl.mjs tests/fixtures/add8.atto /tmp/add8.sv`. The canonical fixture preserves the historical source bytes. With Icarus and Yosys installed, `node tests/rtl-matrix.mjs` and `node tests/rtl-formal-equivalence.mjs` execute 30 designs / 2,070 vectors and 30 complete-width SAT proofs plus a deliberately corrupted XOR counterexample. Consult the checked-in CI workflows for exact-head evidence. Add target-specific build instructions and exact-head execution results as they become available; do not treat a passing host-unit test as proof of guest-language conformance.
 
+### Virtual device simulator
+
+Run the memory-mapped [timer example](examples/virtual-timer.atto) with Node 22 or newer.
+
+```sh
+node examples/run-virtual-timer.mjs
+```
+
+[`compileVirtualDevice(source)`](src/virtual-device.mjs) returns a JavaScript class with private per-instance state. Use booleans for `bool` ports and `BigInt` for unsigned data ports. Unsupplied data inputs start at `false` or zero. `VirtualClock.attach(device)` places the instance on a clock, `connect` links matching ports on that clock, and `step()` advances one rising edge.
+
+`setInput(name, value)` sets a steady level and `readOutput(name)` reads the settled value. `pulseInput(name, levels)` accepts a boolean strobe and an optional record of steady input levels as one operation. The strobe remains active through the next successful edge, then returns to the underlying level. `cancelPulse(name)` clears the strobe and leaves the steady levels in place. After a rejected edge, the host can change inputs or cancel the strobe and retry at the same cycle.
+
+The [timer adapter](examples/virtual-timer.mjs) uses aligned 32-bit word transfers at base `0x1000`. `LOAD` (`0x00`) contains the reload count. Write `1` to `CONTROL` (`0x04`) to capture `LOAD` and arm, or `2` to acknowledge. Read `STATUS` (`0x08`) for the level interrupt and `COUNT` (`0x0c`) for the remaining count. The arm edge loads the count and clears the interrupt. Later edges decrement a positive count, with the transition from `1` to `0` asserting the interrupt. Reset takes priority over arm, and expiry takes priority over acknowledgment on the same edge.
+
+Successive arm writes before an edge use the last captured `LOAD`. Multiple acknowledgments before an edge act as one strobe. The reset input clears the device's internal count and interrupt. The bus adapter retains its `LOAD` value.
+
+`MmioBus.map` accepts an own-property record of trusted, synchronous callbacks. Each callback receives a region-relative byte offset, and a write also receives a `u32` word. Reads return `u32` words and writes return `undefined`. The bus rejects nested access or remapping on the same bus during a transfer. Device state atomicity applies to simulated edges. Each adapter is responsible for keeping its own host-side state consistent when a callback fails.
+
 ## Project status
 
 This README describes the repository's intended responsibilities. Feature support and release readiness must be established from implementation, tests, and CI evidence rather than this description alone.

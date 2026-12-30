@@ -175,10 +175,13 @@ function validatedHardwareSource(source) {
     fail('HDL_SOURCE_CONTROL',{offset:controlOffset},'terminal control in source');
   return prepareHardwareSource(source);
 }
-export function lex(source){return lexMasked(source,validatedHardwareSource(source));}
-function lexMasked(source,masked){
+export function lex(source,{deviceSyntax=false}={}){return lexMasked(source,validatedHardwareSource(source),deviceSyntax);}
+function lexMasked(source,masked,deviceSyntax=false){
   const tokens=[];
-  const re=/\s+|[A-Za-z_][A-Za-z0-9_]*|[0-9]+|<-|->|•|\^\^|[()+\-,;.:{}\[\]~&|^?]|./gy;
+  // Clocked devices use the same masked text with literals and '='.
+  const re=deviceSyntax
+    ? /\s+|[A-Za-z_][A-Za-z0-9_]*|[0-9]+(?:_[0-9]+)*|[()+\-,;:{}=]|./gy
+    : /\s+|[A-Za-z_][A-Za-z0-9_]*|[0-9]+|<-|->|•|\^\^|[()+\-,;.:{}\[\]~&|^?]|./gy;
   for(const m of masked.matchAll(re)) {
     const value=m[0];
     if(/^\s+$/.test(value)) continue;
@@ -246,7 +249,10 @@ function lexMasked(source,masked){
       fail('HDL_ACTOR_UNSUPPORTED',{offset:m.index},
         'actor, supervisor and typed group/topic lifecycle require a target runtime; no RTL lowering');
     if(value==='%') fail('HDL_REMOVED_OPERATOR',{offset:m.index},'use an explicit typed remainder/modulus operation; no RTL lowering');
-    if(!/^(?:[A-Za-z_][A-Za-z0-9_]*|[0-9]+|<-|->|•|\^\^|[()+\-,;.:{}\[\]~&|^?])$/.test(value)) fail('HDL_TOKEN',{offset:m.index},'unsupported token '+JSON.stringify(value));
+    if(!deviceSyntax && value==='device' && tokens.at(-1)?.value==='define')
+      fail('HDL_DEVICE_TARGET',{offset:m.index},'clocked devices require the virtual hardware target');
+    if(!/^(?:[A-Za-z_][A-Za-z0-9_]*|[0-9]+|<-|->|•|\^\^|[()+\-,;.:{}\[\]~&|^?])$/.test(value) &&
+      !(deviceSyntax && /^(?:[0-9]+(?:_[0-9]+)*|=)$/.test(value))) fail('HDL_TOKEN',{offset:m.index},'unsupported token '+JSON.stringify(value));
     // Canonical exceptional control has no synthesizable typed effect path.
     if(['trap','throw','raise','panic'].includes(value) &&
        source[m.index+value.length]==='!' &&
