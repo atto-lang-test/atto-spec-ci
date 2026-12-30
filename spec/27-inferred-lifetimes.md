@@ -158,7 +158,11 @@ declare a named lifetime parameter using **`lt! a`**. The long form
 `lifetime! a` is a source-compatible alias; formatters emit `lt! a`.
 Reference it by the **named** generic argument `lt=a`, never a positional
 `a`: this prevents silent confusion with type/value generic parameters.
-The `!` must be attached to the declaration keyword (`lt!`, not `lt !`).
+The `!` must be attached to the declaration keyword. Both `lt!` and
+`lifetime!` require at least one ASCII whitespace character immediately
+after the suffix, following the [bang separator rule](../language/bang-pipeline-and-stop-aliases-v1.md).
+A comment alone cannot serve as that separator. For example, `lt! a` and
+`lt! /* origin */ a` are valid. Reject `lt ! a`, `lt!a` and `lt!/* origin */a`.
 
 | Source type | Equivalent full spelling |
 | --- | --- |
