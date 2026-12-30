@@ -9,7 +9,7 @@ numeric loopback origin. Existing TLS, DNS and redirect contracts are separate.
 ## Source surface
 
 ```atto
-import namespace client from std.http;
+import namespace http as client from std.http;
 
 pub susp fnc main(): int {
   val configured = client.configure_pool("http://127.0.0.1:18081",
