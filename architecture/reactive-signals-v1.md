@@ -327,7 +327,7 @@ int or bool supports `reader.with_read(|s| -> s eq "listo ✓")` with a
 literal of the matching type. The parameter is local to the projection.
 Only the Boolean result can leave the read. The read tracks the source
 exactly like `reader.get() eq "listo ✓"` and ends before publication.
-A write-only view cannot read. Reject any other body, including captures,
+A write-only view cannot read. For Boolean results reject any other body, including captures,
 mutation, suspension and returning the parameter itself.
 
 This closed form can lower directly to equality. Native text may borrow
@@ -335,3 +335,19 @@ immutable program bytes for the life of each invocation. This does not
 provide general callback lifetime inference or dynamically owned strings.
 Apply the [scoped read variants](../conformance/reactive-loan-variants-v1.json)
 to [the fixture](../conformance/reactive-loan.atto) with baseline result 42.
+
+### Checked integer projections
+
+A `Computed<int>` may project a readable raw `Signal<int>` or its read
+view with `reader.with_read(|n| -> n + 21)` or `reader.with_read(|n| -> n * 2)`.
+The left operand must be the sole callback parameter. The right operand
+must be one nonnegative signed 64-bit integer literal. Only the resulting
+integer leaves the read. Reject direct returns of the parameter, captures,
+calls, additional operators, writes and suspension.
+
+Apply the same tracking, demand and batching rules as for ordinary computed
+arithmetic. A demanded overflow must fail before publishing a result.
+Inactive arms, disposed observers with no remaining demand and intermediate
+batched values must not trigger arithmetic. The [projection fixture](../conformance/reactive-projection.atto)
+returns 42. Apply the [projection variants](../conformance/reactive-projection-variants-v1.json)
+independently to that fixture.
