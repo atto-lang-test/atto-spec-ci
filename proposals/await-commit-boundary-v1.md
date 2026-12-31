@@ -72,7 +72,7 @@ breaking programs. Going from B or C to A cannot.
 
 The rule for programmers is then short: **state must make sense at every
 `await`, and in an ordinary actor must be read again after it.** The proof rules
-in [`lean/actors`](https://github.com/atto-lang/atto-formal-verification/tree/main/lean/actors)
+in [`lean/actors`](https://github.com/atto-lang/atto-spec/tree/main/formal/verification/lean/actors)
 require exactly this, for both kinds of actor.
 
 ## Proposed text for chapter 18
