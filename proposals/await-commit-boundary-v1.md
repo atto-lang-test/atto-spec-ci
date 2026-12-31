@@ -2,8 +2,8 @@
 
 **DECIDED 2026-12-31 by the language owner (S-67):** every `await` commits, for
 ordinary and `serial` actors alike. [Chapter 18](../spec/18-runtime-guarantees.md#commit)
-has the rule. This page gives the reasons and the details. Parts still marked
-**PROPOSED** or **OPEN** have not been decided.
+has the rule. This page gives the reasons and the details. Parts marked **WORKING
+CHOICE** or **OPEN** can still change.
 
 ## The rule
 
@@ -81,9 +81,9 @@ Recommended: the cleanup is one step of its own, and commits if it completes.
 
 ## An `await` that does not pause
 
-**PROPOSED:** it commits as well. The alternative is to commit only when the
-receive really pauses, but then a failure would undo more or less depending on
-how fast something finished.
+It commits as well. This follows from the decision that every `await` commits.
+Committing only when the receive really pauses would let a failure undo more or
+less depending on how fast something finished.
 
 Neither compiler does this today. In a small test program, a receive changes
 state, sends, awaits and then panics:
@@ -99,7 +99,8 @@ without giving up its thread.
 
 ## Receives that run at the same time
 
-**PROPOSED (S-70).** [Chapter 25](../spec/25-receive-invocation-stacks.md) lets several
+**WORKING CHOICE (S-70).** The language owner asked for a rule here and can change
+this one. [Chapter 25](../spec/25-receive-invocation-stacks.md) lets several
 threads run receives of one ordinary actor at once. `handle_state` stops two
 blocks from overlapping, but a block's changes are not committed until its step
 ends. In between, another receive could:
@@ -115,9 +116,43 @@ receives may share the state. Work before the first use, and work in receives
 that do not use state, can run in parallel. Methods and child Tasks that use
 state follow the same rule.
 
-This cannot deadlock. A step contains no `await`, each actor has one state, and a
-receive that may write never starts as a reader and upgrades. Waiting for the
-state is not an `await`, so it does not commit, and it must not block the thread.
+### Waiting and deadlock
+
+A step that needs the state while another holds it waits in line, first come,
+first served, so readers cannot starve a writer. While it waits:
+
+- its thread is free to run other work
+- nothing is committed, because waiting for the state is not an `await`
+- a receive that is cancelled leaves the line, and its uncommitted mail is dropped
+- if the holder fails, the actor restarts and the waiting receive ends with it
+
+**This rule adds no deadlock**, within one actor or between actors, because a step
+that holds the state never waits for another receive, Task or actor:
+
+- Waiting for a reply, a Task, a channel or room in a full mailbox must be an
+  `await`. The step commits and lets go of the state first. A plain send to a full
+  mailbox reports `FULL` instead of waiting.
+- Waiting for a `Mutex` with `lock_async` is already an
+  [`await`](../language/mutex-async-lease-and-suspension-v1.md), even when written
+  `using m.lock_async()`, so it commits. `lock()` never waits.
+- A receive that may write takes the state for writing at once. Two receives that
+  both start as readers and then ask to write would wait for each other forever.
+- An actor's state is never visible to another actor, so no step can hold two.
+
+A small model checks this over every schedule of every pair of receives with up
+to four operations: [`step-state-ownership-model.test.mjs`](../tests/step-state-ownership-model.test.mjs).
+Breaking the rule in three ways, by letting go of the state too early, by
+upgrading, and by keeping it while waiting for a `Mutex`, fails there. The model is
+hand written and is not evidence about any compiler.
+
+Programs can still deadlock in ways that have nothing to do with this rule. Two
+`serial` actors that each await a reply from the other wait forever, and so can
+two that each await room in the other's full mailbox.
+
+A step that never ends holds the state forever. The turn deadline in
+[chapter 18](../spec/18-runtime-guarantees.md) covers that.
+
+### Cost of the rule
 
 The cost is that a long step holds the state. The simplest implementation is to
 run one step of an actor at a time. The .NET runtime and the C++ runtime shared
@@ -153,19 +188,12 @@ weaker. A crash of the process loses every commit since the last write, while
 others may already have acted on them. It should be an explicit choice with a
 stated limit on how much can be lost, never the default.
 
-## Durable actors: a conflict to settle
+## Durable actors
 
-**OPEN.** Chapter 22 handles each message of a `durable` actor as one storage
-transaction, and [actor persistence v1](../language/actor-persistence-v1.md) allows
-stored snapshots only between messages. A paused stack is never stored. This
-page's rule delivers mail at each `await`, before that transaction. After a
-crash of the process, the message would run again and send its early mail twice.
-
-Until this is settled, the rule here covers actors that keep state in memory
-only, and chapter 22 is unchanged. Recommended: each step of a durable actor is
-its own storage transaction, and the first one marks the message as received.
-Nothing is then sent twice. After a crash the rest of the message is lost, which
-matches what a restart does to a plain actor.
+This page covers actors that keep state in memory only. A `durable` actor stores
+one transaction per message ([chapter 22](../spec/22-persistent-actors-and-storage.md)),
+which does not fit mail that leaves at each `await`. That is proposed separately
+and does not affect the rules here.
 
 ## Options considered
 
@@ -213,9 +241,8 @@ that rejects awaiting a reply and independent methods.
 
 ## Not settled here
 
-Whether `select` and channel operations that wait also commit. Other receives
-may run then too, so the same rule is the natural one, but no compiler was
-checked.
+`select` and channel operations that wait must commit, or the deadlock argument
+above fails. No compiler was checked for this.
 
 ## Related gap: message sequence numbers
 

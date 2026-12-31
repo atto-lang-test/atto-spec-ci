@@ -105,7 +105,7 @@ A send during a turn reserves mailbox capacity and returns its admission result 
 
 - An `await` splits a receive into **steps**. A step runs from the start of the receive, or from the last `await`, to the next `await` or the end of the receive. Each step is one turn in the rule above: its `handle_state` changes and its mail are committed together, or neither is.
 - The commit is in memory, inside the actor's heap. Nothing is written to disk.
-- **PROPOSED:** an `await` commits even when the awaited work has already finished and the receive does not pause. Otherwise timing would decide what a failure undoes.
+- This includes an `await` whose work has already finished, where the receive does not pause. Otherwise timing would decide what a failure undoes.
 - The end of a `handle_state` block only releases access to the state. It does not commit, so a failure later in the same step undoes the block. A block cannot contain an `await`, so a half-finished block is never committed.
 - A failure still restarts the actor. The failed message is not redelivered, although its finished steps stay. State must therefore make sense at the end of every step.
 - Another receive of an ordinary actor may run during the `await`, so state read before it must be read again after it.
@@ -114,7 +114,7 @@ A send during a turn reserves mailbox capacity and returns its admission result 
 
 **How this fits stacks and continuations.** Each live receive has its own logical stack and execution context ([chapter 25](25-receive-invocation-stacks.md)). An `await` is where the receive's state machine can pause. The step commits first. Only then may the continuation resume, or another receive use the state. Locals stay in the receive's frame and are never part of a commit. Actor state stays in the actor's heap, behind `handle_state`.
 
-**PROPOSED (S-70):** a receive never sees another receive's uncommitted state. A step that may change state has the state to itself from its first use of it until the step ends. Steps that only read may share it, and work that does not touch state can still run in parallel.
+**WORKING CHOICE (S-70; the language owner can change it):** a receive never sees another receive's uncommitted state. A step that may change state has the state to itself from its first use of it until the step ends. Other steps that need the state wait in line without blocking a thread. Steps that only read may share it, and work that does not touch state can still run in parallel. Inside a step, any wait for another receive, Task or actor must be an `await`, so a waiting step never keeps the state and this rule adds no deadlock ([details](../proposals/await-commit-boundary-v1.md#waiting-and-deadlock)).
 
 The [reasons and details](../proposals/await-commit-boundary-v1.md) cover failure, cancellation, restart, cost and durable actors.
 
