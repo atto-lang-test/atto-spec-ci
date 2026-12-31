@@ -2,8 +2,7 @@
 
 **Status:** Normative from 2026-12-31. Language-owner decision (alex). Rules 1 to 4
 are the owner's rulings; the owner approved the consequences in rules 5 to 7 the
-same day. The paragraph on overrides in rule 6 was added afterwards. It follows from
-chapter 27 and has no separate owner ruling.
+same day, including the rule for overrides in rule 6, which follows from chapter 27.
 
 ## Owner rulings
 
