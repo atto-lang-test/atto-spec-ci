@@ -20,6 +20,8 @@
     {"id": "MRF-13", "obligation": "a constructor declares a receiver", "kind": "negative", "status": "NOT_EXECUTED"},
     {"id": "MRF-14", "obligation": "an actor that is not serial reads or writes a field directly", "kind": "negative", "status": "NOT_EXECUTED"},
     {"id": "MRF-15", "obligation": "any actor, serial included, reads or writes a state { } field outside handle_state", "kind": "negative", "status": "NOT_EXECUTED"},
-    {"id": "MRF-16", "obligation": "a method writes its receiver more than once, under the same name or two names", "kind": "negative", "status": "NOT_EXECUTED"}
+    {"id": "MRF-16", "obligation": "a method writes its receiver more than once, under the same name or two names", "kind": "negative", "status": "NOT_EXECUTED"},
+    {"id": "MRF-17", "obligation": "a base method has no written receiver and an override changes the object: a call through a read-only borrow of the base class is rejected", "kind": "negative", "status": "NOT_EXECUTED"},
+    {"id": "MRF-18", "obligation": "a base method is written (self) and an override changes the object", "kind": "negative", "status": "NOT_EXECUTED"}
   ]
 }
