@@ -37,7 +37,9 @@ of its target. It introduces no conversion and no storage.
 | `bool` | `boolean` |
 
 `int` and `uint` name the 64-bit types on every target, never a host-sized
-integer, as [numeric semantics](numeric-semantics-v1.md) already requires. The
+integer, as [numeric semantics](numeric-semantics-v1.md) already requires. That
+`int`, `i64` and `int64` are one type is an
+[owner decision](../decisions/2026-12-31-int-is-i64.md). The
 machine-readable form is the `compatibilityAliases` and `widthIdentities` maps
 of the [primitive naming registry](../contracts/primitive-type-naming-v1.json).
 
