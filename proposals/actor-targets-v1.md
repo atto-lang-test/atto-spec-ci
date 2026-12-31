@@ -47,10 +47,10 @@ define actor Sensor receives int as
     val Zone zone;
   }
   init(ActorTargets<AlarmMsg> alarms, Zone zone): void using state.write {
-    self.handle_state(critical-write |s| -> { s.targets = alarms; s.zone = zone; });
+    handle_state(critical-write |s| -> { s.targets = alarms; s.zone = zone; });
   }
   receive(ActorMail<int> mail): void using state.read {
-    val zone = self.handle_state(critical-read |s| -> s.zone);
+    val zone = handle_state(critical-read |s| -> s.zone);
     val report = self.targets.broadcast(AlarmMsg.Raise { zone: zone, level: mail.value });
     if (report.admitted_count < report.count) { panic! Error("an alarm refused a message"); }
   }
@@ -68,6 +68,8 @@ Both `of` and `build` return a `Result`, keep insertion order, allow an empty li
 **State access.** Every actor, `serial` included, reads and writes its state fields only through
 [`handle_state`](../decisions/2026-12-22-actor-hop-fences.md). A runtime may skip the lock or use another kind
 for a `serial` actor. The source is the same.
+The call needs no `self.`, because an unqualified call
+[looks at the actor first](../language/implicit-receiver-qualified-calls-v1.md). `self.handle_state` means the same.
 
 **Holding a list.** The field is private and fixed. `self.<field>.broadcast(x)` is
 the only operation on it. It is not a read of the field: the list never reaches the actor's code. It stands outside
@@ -122,7 +124,7 @@ state {
   let int starts = 0;
 }
 on_start(): void using state.write {
-  self.handle_state(critical-write |s| -> {
+  handle_state(critical-write |s| -> {
     s.count = 0;               // first start only: a restart keeps the stored count
     s.starts = s.starts + 1;   // every start
   });
@@ -246,10 +248,10 @@ define actor RoomView receives ChatEvent as
     val int room;
   }
   init(PubSub<ChatTopic, ChatEvent> chat, int room): void using state.write {
-    self.handle_state(critical-write |s| -> { s.chat = chat; s.room = room; });
+    handle_state(critical-write |s| -> { s.chat = chat; s.room = room; });
   }
   on_start(): void using state.read {
-    val room = self.handle_state(critical-read |s| -> s.room);
+    val room = handle_state(critical-read |s| -> s.room);
     do match self.chat.subscribe(ChatTopic.Room { id: room }) over
       on Ok(_) -> { }
       on Err(_) -> { panic! Error("could not subscribe"); }
