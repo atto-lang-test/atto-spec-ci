@@ -264,7 +264,10 @@ import_source    = builtin_name | string_literal | external_source
                  | "path" string_literal | "www" string_literal
                  | "+" project_path ;
 external_source  = "pkg" [ ":" identifier ] string_literal ;
-builtin_name     = ( "core" | "alloc" | "std" ) "." identifier ;
+builtin_name     = ( "core" | "alloc" | "std" ) "." identifier { "." identifier } ;
+(* TARGET 2026-12-31 (decisions/2026-12-31-open-surface-forms.md, Q2): a
+   builtin module path such as `std.db.sqlite` has at most eight components,
+   the limit of decisions/2026-12-31-dotted-module-names.md. *)
 qualified_name   = identifier { "." identifier } ;
 project_path     = path_segment { ( "/" | "-" | "." ) path_segment } ;
 path_segment     = identifier | keyword ;
@@ -400,7 +403,10 @@ actor_decl       = "define" [ "pub" ] [ "serial" | "persistent" | "durable" ]
    signatures-v1.md); capability lists (language/capability-
    declarations-v1.md). Actors have no constructors (spec/27 §1). *)
 actor_modifier   = "serial" | "persistent" | "durable" | "virtual"
-                 | "isolated" | "untrusted" | "shared" | "http" | "event" ;
+                 | "isolated" | "untrusted" | "shared" | "http" | "event" | "unary" ;
+(* TARGET 2026-12-31 (decisions/2026-12-31-open-surface-forms.md, Q9): a
+   `unary` actor answers each `UnaryRequest<T>` message with
+   `mail.respond_with(...)`; its `receive` returns `void`. *)
 (* TARGET 2026-12-26: execution classes `isolated`, `untrusted`, `shared`,
    `http` (language/actor-execution-classes-v1.md), event actors
    (language/actor-event-sourcing-v1.md). *)
@@ -514,7 +520,10 @@ newtype_decl     = "define" [ visibility ] "newtype" identifier
 (* TARGET 2026-12-26: language/opaque-newtypes-bounds-const-generics-v1.md. *)
 state_container_decl = "define" [ "pub" ] "state" "container" identifier
                    [ generic_params ] [ "implements" type_list ]
-                   "as" { member } "end" ;
+                   "as" { member } [ state_decl { member } ] "end" ;
+(* TARGET 2026-12-31 (decisions/2026-12-31-open-surface-forms.md, Q4): at
+   most one `state { }` block, whose fields `handle_state` guards, as in an
+   actor (spec/language.md section 2.3). *)
 virtual_actor_decl   = "define" [ "pub" ] "virtual" "actor" identifier
                    [ generic_params ] [ "implements" type_list ]
                    "as" { member } "end" ;
@@ -545,7 +554,11 @@ module_decl      = "define" [ visibility ] "module" qualified_name
    language/import-selectors-v1.md section 4. The name is one flat logical
    name of at most eight components, not a path of nested modules. *)
 capability_decl  = "define" [ visibility ] "capability" identifier "for"
-                   effect_permission "as" { identifier expression } "end" ;
+                   resource_path "as" { identifier expression } "end" ;
+resource_path    = path_segment { "." path_segment } ;
+(* TARGET 2026-12-31 (decisions/2026-12-31-open-surface-forms.md, Q5): a
+   resource path names host resource kinds, so a segment may be a reserved
+   word: `for durable.tenant.authenticate`. *)
 annotation_decl  = "define" "annotation" identifier "{" { field_decl } "}" ;
 marker_decl      = "define" [ visibility ] ( "marker" | "brand" ) symbol_literal semicolon ;
 named_block_decl = "define" [ visibility ] [ "static" ] block_kind identifier
@@ -850,11 +863,16 @@ ownership_arg    = ( "take!" | "share!" | "copy!" | "copy!!"
    the parameter is a readonly loan
    (decisions/2026-12-31-ownership-operators-call-site-only.md). *)
 postfix          = primary { postfix_op } [ "::" "ref" ] ;
-postfix_op       = "." callable_name | "." ( "true" | "false" )
+postfix_op       = "." callable_name | "." ( "true" | "false" ) | "." integer_literal
                  | "<" type_list ">" ( "." callable_name | "(" [ arg_list ] ")" ) | "(" [ arg_list ] ")" | "[" expression "]"
                  | "!" | "?" | "??" postfix
                  | "::" member_name | "with" "{" [ with_fields ] "}"
                  | "::" virtual_head ( "!" | "(" ( arg_list | bare_args ) ")" ) ;
+(* TARGET 2026-12-31 (decisions/2026-12-31-open-surface-forms.md, Q1): `t.0`
+   selects a tuple element by a decimal literal index counted from 0; its type
+   is the type at that position, and an index past the end is a compile error.
+   Run-time `t[i]` on a tuple is rejected. After `.`, digits are an integer, so
+   `t.0.1` is two selections, not the float `0.1`. *)
 (* TARGET 2026-12-31: `assert.true(c)` and `assert.false(c)` name members of
    the standard assert module (language/standard-assert-module-v1.md). *)
 member_name      = ? an identifier other than ref, do, call and the
@@ -903,8 +921,13 @@ literal          = integer_literal | float_literal | string_literal
                  | duration_literal | template_literal | "(" "." ")" ;
 call_expr        = callable_name "(" [ arg_list ] ")" ;
 arg_list         = arg { "," arg } ;
-arg              = argument | ":" identifier | "..." expression
+arg              = argument | ":" identifier | "..." expression | "using" expression
                  | ( identifier | string_literal ) ( ":=" | "=" ) expression ;
+(* TARGET 2026-12-31 (decisions/2026-12-31-open-surface-forms.md, Q3):
+   `f(using authority, x)` passes a capability; it fills a `using` formal in
+   the same position (language/capability-declarations-v1.md). A plain
+   argument for a `using` formal, or `using` for an ordinary one, is a type
+   error. *)
 (* TARGET 2026-12-26: punning and spread extend ordinary arguments.
    See language/named-argument-punning-v1.md. *)
 argument         = [ identifier ( ":" | "=" ) ] expression ;
@@ -937,7 +960,13 @@ lambda_param     = [ "mut" ] [ type ] identifier | pattern ;
 (* R1: a lambda with a brace body returns its value with `^`. *)
 await_expr       = "await" expression ;
 spawn_expr       = "spawn" expression
-                 | "spawn" postfix "with" "{" { spawn_section } "}" ;
+                 | "spawn" postfix "with" "{" { spawn_section } "}"
+                 | "self" "." "spawn_actor" "(" [ arg_list ] ")" "with" "{" { spawn_section } "}" ;
+(* TARGET 2026-12-31 (decisions/2026-12-31-open-surface-forms.md, Q7): options
+   on a supervisor's own `self.spawn_actor(child, ...)`, which selects the
+   supervisor in source (language/actor-spawn-options-v1.md). The sections stay
+   the closed set. Interim until the general spawn and scope grammar is
+   decided. *)
 spawn_section    = ( "schedule" | "resources" | "init" ) "{" { spawn_setting } "}" ;
 spawn_setting    = identifier "=" expression semicolon | ":" identifier semicolon ;
 (* TARGET 2026-12-26: language/actor-spawn-options-v1.md. *)

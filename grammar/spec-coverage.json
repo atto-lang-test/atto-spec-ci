@@ -8,7 +8,6 @@
         "annotation_decl",
         "block_item",
         "block_kind",
-        "capability_decl",
         "marker_decl",
         "named_block_decl"
       ]
@@ -42,7 +41,31 @@
     {
       "doc": "decisions/2026-12-31-dotted-module-names.md",
       "productions": [
-        "module_decl"
+        "builtin_name",
+        "direct_import",
+        "direct_path",
+        "direct_tree",
+        "export_list",
+        "export_spec",
+        "external_source",
+        "group_leaf",
+        "import_decl",
+        "import_group",
+        "import_kind",
+        "import_root",
+        "import_source",
+        "mixed_import",
+        "mixed_item",
+        "mixed_items",
+        "module_decl",
+        "module_kind",
+        "namespace_import",
+        "namespace_kind",
+        "namespace_list",
+        "namespace_spec",
+        "package_import",
+        "typed_import",
+        "wildcard_import"
       ]
     },
     {
@@ -81,6 +104,47 @@
       ]
     },
     {
+      "doc": "decisions/2026-12-31-open-surface-forms.md",
+      "productions": [
+        "actor_modifier",
+        "arg",
+        "arg_list",
+        "await_expr",
+        "builtin_name",
+        "call_expr",
+        "capability_decl",
+        "direct_import",
+        "direct_path",
+        "direct_tree",
+        "export_list",
+        "export_spec",
+        "external_source",
+        "group_leaf",
+        "import_decl",
+        "import_group",
+        "import_kind",
+        "import_root",
+        "import_source",
+        "literal",
+        "mixed_import",
+        "mixed_item",
+        "mixed_items",
+        "module_kind",
+        "namespace_import",
+        "namespace_kind",
+        "namespace_list",
+        "namespace_spec",
+        "package_import",
+        "postfix",
+        "postfix_op",
+        "resource_path",
+        "spawn_expr",
+        "state_container_decl",
+        "typed_import",
+        "wildcard_import"
+      ]
+    },
+    {
       "doc": "decisions/2026-12-31-ownership-operators-call-site-only.md",
       "productions": [
         "array_type",
@@ -98,13 +162,19 @@
     {
       "doc": "language/actor-event-sourcing-v1.md",
       "productions": [
-        "actor_modifier"
+        "actor_contract",
+        "actor_members",
+        "init_block",
+        "state_decl"
       ]
     },
     {
       "doc": "language/actor-execution-classes-v1.md",
       "productions": [
-        "actor_modifier"
+        "actor_contract",
+        "actor_members",
+        "init_block",
+        "state_decl"
       ]
     },
     {
@@ -129,7 +199,6 @@
         "protocol_decl",
         "protocol_state",
         "protocol_transition",
-        "state_container_decl",
         "virtual_actor_decl"
       ]
     },
@@ -211,6 +280,10 @@
       "doc": "language/capability-declarations-v1.md",
       "productions": [
         "actor_decl",
+        "arg",
+        "arg_list",
+        "call_expr",
+        "literal",
         "param",
         "param_list"
       ]
@@ -264,7 +337,6 @@
         "annotation_decl",
         "block_item",
         "block_kind",
-        "capability_decl",
         "marker_decl",
         "named_block_decl"
       ]
@@ -317,7 +389,6 @@
         "annotation_decl",
         "block_item",
         "block_kind",
-        "capability_decl",
         "marker_decl",
         "named_block_decl"
       ]
@@ -442,10 +513,7 @@
     {
       "doc": "language/named-argument-punning-v1.md",
       "productions": [
-        "arg",
-        "arg_list",
-        "call_expr",
-        "literal"
+        "argument"
       ]
     },
     {
@@ -597,7 +665,6 @@
         "annotation_decl",
         "block_item",
         "block_kind",
-        "capability_decl",
         "marker_decl",
         "named_block_decl"
       ]
@@ -635,44 +702,21 @@
     {
       "doc": "language/standard-assert-module-v1.md",
       "productions": [
-        "postfix",
-        "postfix_op"
+        "member_name",
+        "virtual_head",
+        "virtual_name"
       ]
     },
     {
       "doc": "language/static-imports-v2.md",
       "productions": [
-        "builtin_name",
-        "direct_import",
-        "direct_path",
-        "direct_tree",
-        "export_list",
-        "export_spec",
-        "external_source",
-        "group_leaf",
-        "import_decl",
-        "import_group",
-        "import_kind",
-        "import_root",
-        "import_source",
-        "mixed_import",
-        "mixed_item",
-        "mixed_items",
-        "module_kind",
         "namespace_alias",
-        "namespace_import",
-        "namespace_kind",
-        "namespace_list",
-        "namespace_spec",
-        "package_import",
         "path_segment",
         "project_path",
         "qualified_name",
         "reexport_decl",
         "reexport_kind",
-        "reexport_spec",
-        "typed_import",
-        "wildcard_import"
+        "reexport_spec"
       ]
     },
     {
@@ -762,7 +806,6 @@
         "annotation_decl",
         "block_item",
         "block_kind",
-        "capability_decl",
         "marker_decl",
         "named_block_decl"
       ]
@@ -998,6 +1041,12 @@
       "productions": [
         "if_head",
         "if_stmt"
+      ]
+    },
+    {
+      "doc": "spec/language.md",
+      "productions": [
+        "state_container_decl"
       ]
     }
   ]

@@ -1,8 +1,10 @@
-# Decision 2026-12-31 — Open surface forms (draft for the owner's ruling)
+# Decision 2026-12-31 — Open surface forms
 
-**Status:** Draft, 2026-12-31. **Not normative.** Each question below waits
-for the language owner's ruling. Until then this document adds no surface form
-to the grammar, and every form it lists stays rejected.
+**Status:** Normative from 2026-12-31. Language-owner decision (alex): every
+recommendation below is accepted ("Take all recommendations"). Accepted forms
+are TARGET in `grammar/grammar.ebnf`, which cites each question; rejected
+forms are rewritten in the repositories that used them. No backend has been
+verified against it.
 
 ## Why this exists
 
@@ -14,11 +16,10 @@ Forms that were plain errors were fixed in those repositories. The forms below
 are neither: they are used, but no spec document decides them, or a document
 says the question is open.
 
-Each question gives the form, where it is used, what the spec says now, the
-options, and a recommendation. To rule, edit the **Ruling** line. A ruling that
-accepts a form needs a grammar change that cites this document, an acceptance
-test and a conformance obligation, under the
-[grammar tip sync](2026-12-26-grammar-tip-sync.md) rule.
+Each question gives the form, where it was used, what the spec said, the
+options, the recommendation and the ruling. Each accepted form has a grammar
+change that cites this document, an acceptance test and a conformance
+obligation, under the [grammar tip sync](2026-12-26-grammar-tip-sync.md) rule.
 
 Use counts cover all eight repositories: atto-durable-objects, atto-pingora-clone,
 atto-streaming-graph, atto-kafka-clone, atto-orleans-demo, atto-saga-engine,
@@ -44,7 +45,7 @@ ensures |result| -> result.0.current_term.value gte state.current_term.value;
   compile error. Run-time `t[i]` stays rejected on tuples, because the element
   type would depend on a value. The lexer must split `t.0.1` into `t . 0 . 1`,
   not read `0.1` as a float.
-- **Ruling:**
+- **Ruling:** **Accepted** (a). `t.N` with a decimal literal index; run-time `t[i]` on a tuple is rejected.
 
 ## Q2. Builtin imports with more than one dot: `std.db.sqlite`
 
@@ -62,7 +63,7 @@ import sqlite from std.db.sqlite;
   one level and rename the modules (`std.sqlite`).
 - **Recommendation:** (a), with the same limit of eight. Whether a given module
   exists stays a library question, not a grammar one.
-- **Ruling:**
+- **Ruling:** **Accepted** (a). A builtin module path has at most eight components.
 
 ## Q3. Passing a capability at a call site: `f(using authority)`
 
@@ -86,7 +87,7 @@ import sqlite from std.db.sqlite;
   authority visible at the call. The argument must fill a `using` formal in
   the same position. A plain argument for a `using` formal, or `using` for an
   ordinary formal, is a compile error.
-- **Ruling:**
+- **Ruling:** **Accepted** (a). `using x` fills a `using` formal in the same position, and only one.
 
 ## Q4. A `state { }` block inside `define state container`
 
@@ -109,7 +110,7 @@ define pub state container TenantLockQueues implements TenantQueueProtocol as
 - **Recommendation:** (a). It gives containers the shape actors already have,
   separating fields guarded by `handle_state` from immutable identity fields
   outside the block.
-- **Ruling:**
+- **Ruling:** **Accepted** (a). A state container may hold at most one `state { }` block.
 
 ## Q5. Reserved words in a capability's resource path
 
@@ -126,7 +127,7 @@ define pub capability TenantAuthority for durable.tenant.authenticate as
   (b) keep the rule and rename the resource kind.
 - **Recommendation:** (a). A resource path names host resource kinds, not
   bindings in scope.
-- **Ruling:**
+- **Ruling:** **Accepted** (a). Resource path segments may be reserved words.
 
 ## Q6. A reserved word as a named-argument label: `default = …`
 
@@ -140,7 +141,7 @@ database_path = args.get_string("db", default = "./data/durable.sqlite");
   the parameter `fallback`.
 - **Recommendation:** (b). Labels stay ordinary identifiers. This needs no
   grammar change, only a library rename.
-- **Ruling:**
+- **Ruling:** **Rejected** (b). `default` stays reserved; the parameter is named `fallback`.
 
 ## Q7. Spawn options on a supervisor call
 
@@ -163,7 +164,7 @@ val partition = await self.spawn_actor(leader.PartitionLeader(), restart: #perma
 - **Recommendation:** (a) for now. It selects the supervisor (`self`) in
   source, as chapter 13 requires, and changes no option semantics. Revisit it
   when the general spawn and scope grammar is decided.
-- **Ruling:**
+- **Ruling:** **Accepted** (a), until the general spawn and scope grammar is decided.
 
 ## Q8. The order of `::compose` and `::and_then`
 
@@ -180,7 +181,7 @@ define pub const PULL_SIZE_SAME: Fnc<int, int> = round_to_kib::and_then clamp_pu
 - **Recommendation:** (a). It is the order of mathematical composition, and of
   Java's `Function.compose` / `andThen`, Scala and Haskell's `.`. The code above
   already assumes it.
-- **Ruling:**
+- **Ruling:** **Accepted** (a). `f::compose g` is `x -> f(g(x))`; `f::and_then g` is `x -> g(f(x))`.
 
 ## Q9. `define unary actor` and handlers that return a value
 
@@ -199,27 +200,31 @@ end
 - **Options:** (a) reject it and rewrite to `UnaryRequest<T>` with
   `respond_with`; (b) define `unary` as sugar for that.
 - **Recommendation:** (a). One request–reply form is enough.
-- **Ruling:**
+- **Ruling:** **Accepted, changed by the owner (2026-12-31).** `unary` is an
+  actor modifier: `define unary actor AddService receives AddRequest as`. A
+  unary actor still answers through the request: its messages implement
+  `UnaryRequest<T>`, `receive` returns `void`, and the reply is
+  `mail.respond_with(...)`. A `receive` that returns the answer, as in the
+  example above, stays invalid.
 
 ## Q10. Older forms in test fixtures
 
 | Form | Where |
 | --- | --- |
-| `use namespace rmq_transport;` | orleans fixture; kafka `guest/` (compiled) and `tests/native_actor_isolation_guest.atto` (compiled) |
 | `external mtd (Grain g) init(): void { ... }` | orleans `tests/scenarios/features.atto` |
 | `critical mtd (Grain g) visit(int count): int` | orleans fixture |
 | `using state.write(critical \|state\| -> { ... })` | orleans fixture |
 | `nb select { case writech ch, 1: { } }` | orleans and pingora fixtures |
 
-- **Spec now:** current documents use `import namespace x from ...`, written
-  receivers per the [receiver decision](2026-12-31-method-receivers-and-field-writes.md),
-  and `self.handle_state(critical-write |s| -> ...)`. None of the older forms is
-  defined.
+- **Spec now:** current documents use written receivers per the
+  [receiver decision](2026-12-31-method-receivers-and-field-writes.md) and
+  `self.handle_state(critical-write |s| -> ...)`. None of the older forms is
+  defined. (`use namespace x;`, which an earlier draft listed here, is defined:
+  it declares a file's namespace in [static imports v2](../language/static-imports-v2.md).)
 - **Options:** (a) treat them all as historical and rewrite the fixtures;
   (b) name any that should stay.
-- **Recommendation:** (a) for the two `features.atto` fixtures. Leave the
-  compiled kafka lanes until their pinned compiler moves.
-- **Ruling:**
+- **Recommendation:** (a) for the two `features.atto` fixtures.
+- **Ruling:** **Rejected** (a). The older forms are historical; the two `features.atto` fixtures use current forms.
 
 ## Q11. When CI-compiled lanes adopt call-site ownership
 
@@ -233,17 +238,12 @@ in files that CI compiles with pinned backends: 12 in streaming
   pinned compilers fail.
 - **Recommendation:** (a). Changing the source alone would break green CI
   without testing the rule.
-- **Ruling:**
+- **Ruling:** **Accepted** (a). Each CI-compiled lane migrates in the pull request that moves its pinned compilers.
 
-## After a ruling
+## Conformance
 
-For each accepted form:
-
-1. Add it to `grammar/grammar.ebnf`, citing this document and the question.
-2. Add accepted and rejected examples to `tests/grammar-acceptance.test.mjs`.
-3. Add a conformance obligation.
-4. Move this document from `no_syntax` in `grammar/spec-no-syntax.json` to the
-   map.
-
-For each rejected form, the uses listed above are rewritten in their
-repositories.
+[`conformance/open-surface-forms-v1.json`](../conformance/open-surface-forms-v1.json)
+has one case per ruling, OSF-01 to OSF-11. `tests/grammar-acceptance.test.mjs`
+checks the grammar half of each accepted form and each rejected one. Parser and
+semantic cases stay `NOT_EXECUTED` until a backend runs them with recorded
+evidence.
