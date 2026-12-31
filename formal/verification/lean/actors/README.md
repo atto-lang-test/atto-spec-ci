@@ -6,7 +6,7 @@ other libraries.
 
 ```sh
 lake build      # checks every proof, and that none uses sorry or a new axiom
-./controls.sh   # breaks 11 rules of the model one at a time; each must fail to prove
+./controls.sh   # breaks 13 rules of the model one at a time; each must fail to prove
 ```
 
 ## What is proved
@@ -16,6 +16,7 @@ lake build      # checks every proof, and that none uses sorry or a new axiom
 | `Rules` | Two rules for showing an actor invariant holds in every schedule: one for ordinary actors, one for `serial`. Both need the invariant to hold at every `await` |
 | `Suspension` | The number of live receives stays within its limit. A wake-up ticket works at most once. A failed turn leaves state and mail as they were at the last commit |
 | `Independence` | A check on two steps. If it passes, they reach the same state in either order, and neither enables or blocks the other |
+| `Delivery` | Mail from one sender to one mailbox arrives in the order the sender's turns commit, and within a turn in the order it was sent. The receiver starts mail in arrival order |
 | `Heap` | One actor cannot change or observe another's memory, whatever addresses it uses, provided every access is checked. Freed memory is blank and a retired incarnation is refused |
 | `Ownership` | An object moved through a message has one holder at all times, including when the sender fails |
 | `Examples` | A producer, a till and a bank: safe versions proved for every schedule, broken versions shown by an exact schedule |
@@ -31,11 +32,13 @@ twice, or leaves one object with two owners.
   from [chapters 5, 18, 25 and 27](../../../../spec/) and from reading the runtimes. No
   proof here is evidence about compiled code.
 - That every compiled load and store is checked. `Heap` assumes it.
-- That an `await` should commit. The model does so because the runtimes do. The
-  specification does not say.
+- That an `await` should commit. The model takes that rule from chapter 18, where
+  it is a working choice.
 - Progress: that mail is eventually handled, or that actors do not deadlock.
 - Mailbox size, restart limits, timers, child tasks, independent methods,
   borrows and frozen sharing.
 - Parallel segments of one actor. The model runs one segment of an actor at a
-  time. Chapter 25 allows several for an ordinary actor.
+  time. Chapter 25 allows several for an ordinary actor. A backend that does so
+  must still publish turns in the order they commit, or `Delivery` does not
+  apply to it.
 - Partial-order reduction itself. `Independence` proves the fact it relies on.

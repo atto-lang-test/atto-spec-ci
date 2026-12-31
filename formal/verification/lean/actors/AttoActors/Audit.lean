@@ -2,6 +2,7 @@ import Lean
 import AttoActors.Rules
 import AttoActors.Suspension
 import AttoActors.Independence
+import AttoActors.Delivery
 import AttoActors.Heap
 import AttoActors.Ownership
 import AttoActors.Examples

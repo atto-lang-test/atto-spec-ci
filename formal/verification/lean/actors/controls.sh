@@ -32,5 +32,7 @@ wait
 run loads-unchecked Heap.lean Heap 'if g me (mem i) then some (mem i).val' 'if true then some (mem i).val' &
 run send-keeps-object Ownership.lean Ownership '| .atCommit => some (set w a { w.at_ a with live := (w.at_ a).live.erase o,' '| .atCommit => some (set w a { w.at_ a with live := (w.at_ a).live,' &
 run receive-keeps-mail Ownership.lean Ownership '| o :: rest => some (set w a { w.at_ a with live := (w.at_ a).live ++ [o], inbox := rest })' '| o :: _ => some (set w a { w.at_ a with live := (w.at_ a).live ++ [o] })' &
+run turn-mail-reversed Machine.lean Delivery 'staged := x.staged ++ [(b, m)]' 'staged := (b, m) :: x.staged' &
+run mail-arrives-reversed Machine.lean Delivery 'inbox := (c b).inbox ++ mailFor b out' 'inbox := (c b).inbox ++ (mailFor b out).reverse' &
 wait
 [ ! -e "$work/failed" ]
