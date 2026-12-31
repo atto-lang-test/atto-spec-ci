@@ -14,6 +14,8 @@ const ALLOWLIST = [
   /^cli\/spec\/check-verdict-v1\.md$/,
   /^cli\/spec\/commands-v1\.md$/,
   /^formal\/memory-model\/README\.md$/,
+  // Folded driver that includes a runtime header by its real, older path.
+  /^formal\/verification\/experiments\/rir1\/mailbox-counter\.cpp$/,
   /^docs\/phase-1-migration-audit/,
   /^tools\/naming-lint\.mjs$/,
   // References the actual historical binary name oreslang-llvmc and the
