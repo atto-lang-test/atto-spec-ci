@@ -53,11 +53,16 @@ it does not change that decision's interim gate.
   literals, contextual keywords, the `semicolon` terminal.
 - **Annotations:** `@Name(...)`, `#[...]` and `#![...]`.
 - **Types:** callable types, `Tuple[...]`, refinements, `mut T`, const
-  generics.
-- **Imports:** v2 with namespace default, `ns`, `module` and `+project`
-  sources.
+  generics, lifetime parameters, dotted callable types, Entry types,
+  `typeof x`.
+- **Option:** `Some(x)` and `None` as expressions and patterns.
+- **Bindings:** `const x: T = e;`, `T x = e;` and tuple aliases.
+- **Imports:** v2 in full: every kind, lists, mixed lists, direct paths,
+  import trees, `pkg`, `path`, `www` and `+project` sources, `default as`,
+  aliased wildcards, and `export pub ... from`.
 - **Declarations:** effects, generators, return-first headers, contract
-  clauses, `::` / `begin` bodies; out-of-line `mtd` receivers.
+  clauses, `::` / `begin` bodies; out-of-line `mtd` receivers and
+  constructors; `declare class` / `struct` / `actor`; struct attachments.
 - **Actors and supervisors:** modifier combinations, `receives` / `emits` /
   `sends`, `init {}`, typed handlers with state effects.
 - **Type declarations:** sealed / value / final classes, constructors,
