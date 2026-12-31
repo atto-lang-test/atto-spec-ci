@@ -5,8 +5,9 @@
 ## Source and semantics boundary
 
 - The canonical source file extension for new tests is `.atto`; `.ores` remains compatible with pinned historical fixtures.
-- Today's independent parser accepts one pure function, one or more `u1..u64` fixed-width unsigned parameters, a matching return width, and one expression containing only `+`, `-`, grouping, equal-width bitwise `&`, `|`, `^^`, and the explicitly admitted hardware-profile compatibility alias `Integer.bitXor(a,b)`. Statement-leading `^` and `return` generate identical RTL.
-- Arithmetic wraps modulo `2^width` in this **experimental HDL profile**. Do not silently equate these unsigned width-specific semantics with AttoLang's general signed/checked `int` arithmetic.
+- Today's independent parser accepts one pure function, one or more `u1..u64` fixed-width unsigned parameters, a matching return width, and one expression containing only `+`, `-`, `wrapping_add(a,b)`, `wrapping_sub(a,b)`, equality conditionals, grouping, equal-width bitwise `&`, `|`, `^^`, and the explicitly admitted hardware-profile compatibility alias `Integer.bitXor(a,b)`. Statement-leading `^` and `return` generate identical RTL.
+- `+` and `-` are checked, as the [arithmetic decision](https://github.com/atto-lang/atto-spec/blob/main/decisions/2026-12-22-arithmetic.md) requires. A module that uses them has an `out_fault` output; on overflow it is 1 and `out_result` is 0. An intermediate overflow is a fault even if the final value would fit. Only the selected conditional arm can fault, and discarding a checked operation is rejected (`HDL_DISCARDED_FAULT`).
+- `wrapping_add` and `wrapping_sub` reduce modulo `2^width` by request and never fault. These unsigned widths are still not AttoLang's signed `int`.
 - Follow the current [operator contract](https://github.com/atto-lang/atto-spec/blob/main/language/bitwise-and-stream-operators-v1.md): single infix `^` is invalid; contiguous `^^` is XOR. The experimental unsigned hardware profile retains `&` and `|` and extends the operator spellings to equal-width bitvectors; this does not certify portable signed `int`, Boolean logic or stream semantics. Reject unsupported `%`, complement and shifts, and unknown `Integer.*` names. No automatic software fallback is allowed.
 - No source-controlled Verilog tokens, dynamic elaboration scripts, user-provided Yosys commands, inferred clocks, implicit state or RTL identifiers outside admitted grammar.
 - User-constructible or mutated ASTs do not bypass frontend admission; emission requires the immutable parser-admitted AST.
@@ -41,7 +42,7 @@ node tests/rtl-matrix.mjs
 node tests/rtl-formal-equivalence.mjs
 ```
 
-The matrix exercises 30 designs and 2,070 vectors; the SAT suite proves 30 designs and requires a negative mutant. The last two require real `iverilog`/`vvp`/`yosys` tools; missing tools must be a failure. The CI receipt is written **after** simulation, synthesis, formal equivalence and the mutation control succeed. On the private GitHub organization, jobs with no executed steps remain `NOT_EXECUTED`, not green.
+The matrix exercises 40 designs and 2,760 vectors; the SAT suite proves 40 designs and requires two negative mutants to be refuted. The last two require real `iverilog`/`vvp`/`yosys` tools; missing tools must be a failure. The CI receipt is written **after** simulation, synthesis, formal equivalence and the mutation control succeed. On the private GitHub organization, jobs with no executed steps remain `NOT_EXECUTED`, not green.
 
 ## Release hold
 

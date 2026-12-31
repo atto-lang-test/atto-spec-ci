@@ -20,23 +20,37 @@ pub fn emit(m: &Module) -> String {
     out.push_str(
         "// Generated from EXPERIMENTAL AttoLang hardware subset (CIRCT hw/comb dialects)\n",
     );
-    out.push_str("// Unsigned arithmetic wraps at output width\n");
-    let ports: Vec<String> = m
+    let checked = m.body.may_fault();
+    out.push_str(if checked {
+        "// Checked unsigned arithmetic: on overflow out_fault is 1 and out_result is 0\n"
+    } else {
+        "// Unsigned arithmetic wraps at output width\n"
+    });
+    let mut ports: Vec<String> = m
         .inputs
         .iter()
         .map(|p| format!("in %in_{} : i{}", p.name, p.width))
-        .chain(std::iter::once(format!(
-            "out out_result : i{}",
-            m.result_width
-        )))
         .collect();
+    ports.push(format!("out out_result : i{}", m.result_width));
+    if checked {
+        ports.push("out out_fault : i1".into());
+    }
     let _ = writeln!(out, "hw.module @ores_{}({}) {{", m.name, ports.join(", "));
     let mut body = Body {
         out: &mut out,
         next: 0,
     };
-    let result = body.value(&m.body);
-    let _ = writeln!(out, "  hw.output {} : i{}", result, m.result_width);
+    let w = m.result_width;
+    match body.value(&m.body) {
+        (value, None) => {
+            let _ = writeln!(out, "  hw.output {} : i{}", value, w);
+        }
+        (value, Some(fault)) => {
+            let zero = body.op(format!("hw.constant {}", constant(0, w)));
+            let gated = body.op(format!("comb.mux {}, {}, {} : i{}", fault, zero, value, w));
+            let _ = writeln!(out, "  hw.output {}, {} : i{}, i1", gated, fault, w);
+        }
+    }
     out.push_str("}\n");
     out
 }
@@ -47,34 +61,53 @@ struct Body<'a> {
 }
 
 impl Body<'_> {
-    fn fresh(&mut self) -> String {
+    /// Emit one operation and return its new SSA value.
+    fn op(&mut self, text: String) -> String {
         let name = format!("%{}", self.next);
         self.next += 1;
+        let _ = writeln!(self.out, "  {} = {}", name, text);
         name
     }
 
-    /// Emit operations for `e` in post-order and return its SSA value.
-    fn value(&mut self, e: &Expr) -> String {
+    fn either(&mut self, a: Option<String>, b: Option<String>) -> Option<String> {
+        match (a, b) {
+            (Some(a), Some(b)) => Some(self.op(format!("comb.or {}, {} : i1", a, b))),
+            (a, b) => a.or(b),
+        }
+    }
+
+    /// Emit operations for `e` in post-order. Returns its value and, if it can
+    /// fault, an `i1` that is set when computing it overflows.
+    fn value(&mut self, e: &Expr) -> (String, Option<String>) {
         match e {
-            Expr::Input { name, .. } => format!("%in_{}", name),
-            Expr::Literal { value, width } => {
-                let v = self.fresh();
-                let _ = writeln!(
-                    self.out,
-                    "  {} = hw.constant {}",
-                    v,
-                    constant(*value, *width)
-                );
-                v
-            }
-            Expr::Mux { lhs, rhs, yes, no, width } => {
-                let (a, b) = (self.value(lhs), self.value(rhs));
-                let pred = self.fresh();
-                let _ = writeln!(self.out, "  {pred} = comb.icmp eq {a}, {b} : i{}", lhs.width());
-                let (y, n) = (self.value(yes), self.value(no));
-                let v = self.fresh();
-                let _ = writeln!(self.out, "  {v} = comb.mux {pred}, {y}, {n} : i{width}");
-                v
+            Expr::Input { name, .. } => (format!("%in_{}", name), None),
+            Expr::Literal { value, width } => (
+                self.op(format!("hw.constant {}", constant(*value, *width))),
+                None,
+            ),
+            Expr::Mux {
+                lhs,
+                rhs,
+                yes,
+                no,
+                width,
+            } => {
+                let (a, fa) = self.value(lhs);
+                let (b, fb) = self.value(rhs);
+                let pred = self.op(format!("comb.icmp eq {}, {} : i{}", a, b, lhs.width()));
+                let (y, fy) = self.value(yes);
+                let (n, fnn) = self.value(no);
+                let v = self.op(format!("comb.mux {}, {}, {} : i{}", pred, y, n, width));
+                // Only the selected arm can fault.
+                let arm = if fy.is_none() && fnn.is_none() {
+                    None
+                } else {
+                    let fy = fy.unwrap_or_else(|| self.op("hw.constant false".into()));
+                    let fnn = fnn.unwrap_or_else(|| self.op("hw.constant false".into()));
+                    Some(self.op(format!("comb.mux {}, {}, {} : i1", pred, fy, fnn)))
+                };
+                let operands = self.either(fa, fb);
+                (v, self.either(operands, arm))
             }
             Expr::Binary {
                 op,
@@ -82,18 +115,29 @@ impl Body<'_> {
                 rhs,
                 width,
             } => {
-                let (a, b) = (self.value(lhs), self.value(rhs));
-                let v = self.fresh();
-                let _ = writeln!(
-                    self.out,
-                    "  {} = comb.{} {}, {} : i{}",
-                    v,
-                    mnemonic(*op),
-                    a,
-                    b,
-                    width
-                );
-                v
+                let (a, fa) = self.value(lhs);
+                let (b, fb) = self.value(rhs);
+                let operands = self.either(fa, fb);
+                let name = mnemonic(*op);
+                if !op.is_checked() {
+                    let v = self.op(format!("comb.{} {}, {} : i{}", name, a, b, width));
+                    return (v, operands);
+                }
+                // One extra bit holds the carry or borrow.
+                let zero = self.op("hw.constant false".into());
+                let a = self.op(format!("comb.concat {}, {} : i1, i{}", zero, a, width));
+                let b = self.op(format!("comb.concat {}, {} : i1, i{}", zero, b, width));
+                let wide = width + 1;
+                let t = self.op(format!("comb.{} {}, {} : i{}", name, a, b, wide));
+                let v = self.op(format!(
+                    "comb.extract {} from 0 : (i{}) -> i{}",
+                    t, wide, width
+                ));
+                let f = self.op(format!(
+                    "comb.extract {} from {} : (i{}) -> i1",
+                    t, width, wide
+                ));
+                (v, self.either(operands, Some(f)))
             }
         }
     }
@@ -101,8 +145,8 @@ impl Body<'_> {
 
 fn mnemonic(op: BinOp) -> &'static str {
     match op {
-        BinOp::Add => "add",
-        BinOp::Sub => "sub",
+        BinOp::Add | BinOp::WrappingAdd => "add",
+        BinOp::Sub | BinOp::WrappingSub => "sub",
         BinOp::And => "and",
         BinOp::Or => "or",
         BinOp::Xor => "xor",

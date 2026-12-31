@@ -20,12 +20,12 @@ test('HDL backend refuses module-qualified time imports and any scheduler sleep'
       e=>e instanceof HardwareSourceError && e.code.startsWith('HDL_'));
   }
 });
-test('deterministic u64 arithmetic remains executable but wraps, not a safe Deadline API',()=>{
+test('deterministic u64 arithmetic is checked, and is still not a safe Deadline API',()=>{
   const {program,systemVerilog}=compileSource(
     'pub fnc tick_add(u64 ticks,u64 delta):u64 { return ticks + delta; }');
-  assert.match(systemVerilog,/assign out_result = \(in_ticks \+ in_delta\);/);
+  assert.match(systemVerilog,/assign out_fault = t_0\[64\];/);
   assert.equal(evaluateReference(program,{ticks:3n,delta:4n}),7n);
-  assert.equal(evaluateReference(program,{ticks:18446744073709551615n,delta:1n}),0n);
-  // Overflow-wrapping RTL arithmetic must not be misreported as the checked
-  // signed-64 std/time Deadline contract.
+  assert.throws(()=>evaluateReference(program,{ticks:18446744073709551615n,delta:1n}),RangeError);
+  // Checked unsigned ticks must not be misreported as the signed-64
+  // std/time Deadline contract.
 });

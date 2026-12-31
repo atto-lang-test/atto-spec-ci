@@ -47,10 +47,10 @@ export function createRtlEvidence({env=process.env,read=readFileSync,run=command
   };
   if(!exactlyOne(logs.simulation,'HDL_ADD8_65536_PASS'))
     reject('missing exhaustive Icarus RTL simulation sentinel');
-  if(!exactlyOne(logs.rtlMatrix,'RTL_MATRIX_PASS: 2070 vectors across 30 synthesized designs'))
+  if(!exactlyOne(logs.rtlMatrix,'RTL_MATRIX_PASS: 2760 vectors across 40 synthesized designs'))
     reject('missing complete cross-width RTL matrix sentinel');
   if(!exactlyOne(logs.formal,
-    'HDL_SAT_EQUIVALENCE_PASS: 30 complete-width proofs; 1 mutated RTL counterexample'))
+    'HDL_SAT_EQUIVALENCE_PASS: 40 complete-width proofs; 2 mutated RTL counterexamples'))
     reject('missing real SAT equivalence plus negative-mutant sentinel');
   // CI invokes Yosys with -T, which suppresses its optional end-of-script
   // footer. The preceding pipefail-bound synthesis command must exit zero.
@@ -84,10 +84,10 @@ export function createRtlEvidence({env=process.env,read=readFileSync,run=command
     workflowSha:hex40(env.GITHUB_WORKFLOW_SHA)?env.GITHUB_WORKFLOW_SHA:null,
     ciEvidenceClass:'RTL_SIMULATION_GENERIC_SYNTHESIS_SAT_EQUIVALENCE_ONLY',
     simulationVectors:65536,
-    rtlMatrixDesigns:30,
-    rtlMatrixVectors:2070,
-    formalEquivalenceProofs:30,
-    negativeMutantsKilled:1,
+    rtlMatrixDesigns:40,
+    rtlMatrixVectors:2760,
+    formalEquivalenceProofs:40,
+    negativeMutantsKilled:2,
     toolVersions:{node,iverilog,yosys},
     logSha256:Object.fromEntries(Object.entries(logs).map(([key,value])=>[key,sha256(value)])),
     fpgaBoardVerified:false,
