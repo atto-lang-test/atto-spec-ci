@@ -11,6 +11,9 @@
     {"id": "GCG-04", "obligation": "a backend parses #![deny(unsafe)] with a reserved word as the attribute argument", "kind": "positive", "status": "NOT_EXECUTED"},
     {"id": "GCG-05", "obligation": "a backend parses const Pattern p = regex! digits; and [on 5, is int, regex! digits] as Pattern values", "kind": "positive", "status": "NOT_EXECUTED"},
     {"id": "GCG-06", "obligation": "a backend parses name(mut self)(int foo) -> void { } and name(mut this)(int foo) -> void { } and rejects a receiver written twice", "kind": "positive", "status": "NOT_EXECUTED"},
-    {"id": "GCG-07", "obligation": "a backend parses consume(borrow! value) and consume(borrow! mut value) and rejects borrow! in a parameter", "kind": "positive", "status": "NOT_EXECUTED"}
+    {"id": "GCG-07", "obligation": "a backend parses consume(borrow! value) and consume(borrow! mut value) and rejects borrow! in a parameter", "kind": "positive", "status": "NOT_EXECUTED"},
+    {"id": "GCG-08", "obligation": "a backend parses drop! ticket; and rejects drop! ticket without its semicolon", "kind": "positive", "status": "NOT_EXECUTED"},
+    {"id": "GCG-09", "obligation": "a backend lexes the string escapes of spec/16, including \\\" inside a string, and rejects a string left open by an escaped quote", "kind": "positive", "status": "NOT_EXECUTED"},
+    {"id": "GCG-10", "obligation": "a backend parses assert.true(c) and assert.false(c) and still rejects true and false as binding names", "kind": "positive", "status": "NOT_EXECUTED"}
   ]
 }

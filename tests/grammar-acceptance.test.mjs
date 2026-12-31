@@ -325,6 +325,15 @@ test("forms the atto-poc corpus needs that the spec already defines", () => {
   // (decisions/2026-12-31-ownership-operators-call-site-only.md).
   accept("expression", "consume(borrow! value)", "consume(borrow! mut value)", "f(take! a, borrow! b)");
   reject("param", "borrow! T x");
+  // GCG-08: drop! ends with its semicolon (decisions/2026-12-22-drop-cleanup-ordering.md).
+  accept("statement", "drop! ticket;");
+  reject("statement", "drop! ticket", "drop! ;");
+  // GCG-09: string escapes (spec/16-lexical-and-grammar-reference.md).
+  accept("expression", "\"a \\\"b\\\" c\"", "\"tab\\tend\"", "'it\\'s'", "\"\\\\\"");
+  reject("expression", "\"open \\\"", "\"a\nb\"");
+  // GCG-10: assert.true and assert.false (language/standard-assert-module-v1.md).
+  accept("statement", "assert.true(1 eq 1);", "assert.false(1 eq 2);");
+  reject("statement", "val true = 1;", "val false = 0;");
 });
 
 test("block comments nest at most 128 deep", () => {

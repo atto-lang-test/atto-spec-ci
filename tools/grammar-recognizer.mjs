@@ -127,7 +127,8 @@ export class Grammar {
     const simple = [
       ["skip", /(?:\s+|\/\/[^\n]*)/y],
       ["fence", /\|'[\s\S]*?'\|/y],
-      ["string", /"[^"\n]*"|'[^'\n]*'/y],
+      // A backslash escapes the next character (spec/16).
+      ["string", /"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'/y],
       ["symbol", /#(?:"[^"\n]*"|[A-Za-z_]\w*)/y],
       ["duration", /\d+(?:ns|us|ms|s|m|h)\b/y],
       ["float", /\d+\.\d+(?:[eE][+-]?\d+)?\b/y],

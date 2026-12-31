@@ -9,7 +9,7 @@ not lag the spec. No backend has been verified against it.
 `tools/grammar-recognizer.mjs` was run over every top-level declaration in the
 101 tracked `.atto` / `.ores` files of the eight most recently updated atto-poc
 repositories (999 declarations, 242 rejected). Each rejection was checked
-against the spec. Seven were forms that a spec document already defines but the
+against the spec. Ten were forms that a spec document already defines but the
 grammar did not derive. They are fixed here. The rest are errors in those
 repositories, or forms that no spec document defines yet; they are not added.
 
@@ -47,6 +47,16 @@ repositories, or forms that no spec document defines yet; they are not added.
    ([call-site ownership](2026-12-31-ownership-operators-call-site-only.md)).
    It stays rejected in a parameter.
 
+8. **`drop! x;` ends with its semicolon**, which `drop_stmt` lacked
+   ([drop and cleanup ordering](2026-12-22-drop-cleanup-ordering.md)).
+9. **Strings take escapes.** A backslash escapes the next character, as
+   [chapter 16](../spec/16-lexical-and-grammar-reference.md) lists:
+   `"a \"b\" c"`. The grammar and the recognizer both ended a string at the
+   first `"`.
+10. **`assert.true(c)` and `assert.false(c)`** name members of the standard
+    [assert module](../language/standard-assert-module-v1.md), so `true` and
+    `false` may follow a `.`. They stay reserved everywhere else.
+
 ## Recognizer
 
 `tools/grammar-recognizer.mjs` skipped block comments with a non-nesting
@@ -72,7 +82,7 @@ stay rejected until one does:
 ## Conformance
 
 [`conformance/grammar-corpus-gaps-v1.json`](../conformance/grammar-corpus-gaps-v1.json)
-cases GCG-01 to GCG-07, one per rule. `tests/grammar-acceptance.test.mjs` checks
+cases GCG-01 to GCG-10, one per rule. `tests/grammar-acceptance.test.mjs` checks
 each rule's accepted and rejected examples against the grammar. They are not
 compiler evidence; each case stays `NOT_EXECUTED` until a backend parses it
 with recorded evidence.
