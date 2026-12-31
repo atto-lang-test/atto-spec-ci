@@ -1,8 +1,8 @@
 # What happens to actors when `main` ends
 
 Status: **PROPOSED** 2026-12-31, for the language owner to confirm (S-68). No
-chapter settles this today. Chapter 13 says a root shutdown stops descendants
-before it completes, and `language/actor-spawns-effect-v1.md` says a parent that
+chapter settles this today. Chapter 13 gives the stop order for a supervisor's
+subtree, but not when a program starts stopping, and `language/actor-spawns-effect-v1.md` says a parent that
 ends "cancels or drains" its children, without saying which.
 
 ## The rule
@@ -24,10 +24,19 @@ between working actors are accepted as usual.
 a server runs. There is no default time limit. The program ends when the actors
 stop themselves or the host stops the process.
 
-**3. When no work is left, actors stop one at a time, newest first.** A child
-therefore stops before the actor that created it. Each one refuses new mail,
-runs `tear_down`, and retires. Mail that a `tear_down` sends to an actor that is
-still open is accepted and finished before the next actor stops.
+**3. When no work is left, actors stop one at a time, and a child always stops
+before the actor that created it.** Newest first gives this order, because a
+child is always created after its creator. A restarted actor must keep its
+original place. If it were counted as new, it would stop before the children it
+already had. This matches chapter 13, which retires children in reverse
+registration order and descendants before ancestors.
+
+Each actor refuses new mail, runs `tear_down`, and retires. Mail that a
+`tear_down` sends to an actor that is still open is accepted and finished before
+the next actor stops, so a child can hand its last results to its parent. This
+differs from chapter 13's shutdown of a supervisor's subtree, which refuses new
+mail for the whole subtree first. Nothing is in progress here, so there is no
+need to.
 
 **4. The program then ends with the value `main` returned.** An actor failure
 that its supervisor handled does not change that value.
@@ -81,12 +90,16 @@ Checked 2026-12-31 on local development builds, with small programs.
 |---|---|---|
 | `main` returns while actors still send to each other | finishes the mail | finishes the mail |
 | `main` returns, one receive suspended for 3 seconds | waits, then `tear_down` | waits, then `tear_down` |
+| three actors, stop order | newest first | newest first |
+| an actor created by another actor's receive | child stops first | child stops first |
+| `tear_down` sends mail to an older actor | delivered before that actor stops | delivered before that actor stops |
 | `stop!` with one receive suspended and one message queued | finishes both | finishes both |
 | `main` panics, one receive suspended for 3 seconds | ends at once, no `tear_down` | **finishes the receive**, `tear_down`, then fails |
 
 So both follow rules 1, 3 and 5 in these cases, and neither follows rule 6
 fully. LLVM's source uses the counter and stop order described here, but was not
-run. Java was not run. Rule 7 and repeating timers were not tested on any.
+run. Java was not run. Rule 7, repeating timers and the stop order after a
+restart were not tested on any.
 
 ## Not settled here
 
@@ -94,4 +107,5 @@ run. Java was not run. Rule 7 and repeating timers were not tested on any.
 - What a failure that reaches the root supervisor after `main` returned does to
   the program's status.
 - A call that ends the program immediately.
+- Whether a `tear_down` may create an actor while the program is ending.
 - Durable actors, whose stored mail outlives the process.
