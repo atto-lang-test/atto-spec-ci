@@ -66,30 +66,33 @@ The name-first forms change the same way: `x: take! T` becomes
 - Record the parameter's modifiers in exported signature metadata, so that a
   separately compiled caller gets the same answer.
 
-## Open
+## Declarations without a body
 
-A declaration without a body (interface method, foreign function, callable
-type) does not show whether a `mut` or `rebind` parameter keeps the value, so
-a caller cannot tell from it whether lending is enough. Until this is decided,
-a backend must reject a call it cannot prove.
-
-### Proposal: the signature decides
-
-Status: **proposed, not an owner decision**. Cranelift, LLVM and .NET already
-work this way for interface methods.
+Owner decision, 2026-12-31. An interface method, foreign function or callable
+type has no body that shows whether a parameter keeps its value. Its signature
+alone decides:
 
 | Parameter without a body | The caller may | An implementation may |
 | --- | --- | --- |
-| `rebind T x`, `rebind mut T x` | only transfer, with `take!` | keep the value or not |
+| `T x` | only lend | only read it |
 | `mut T x` | lend with `borrow!`, or transfer with `take!` | write through it, but not keep it |
+| `rebind T x`, `rebind mut T x` | only transfer, with `take!` | keep the value or not |
 
-- An implementation that keeps a `mut T x` parameter does not match the
-  declaration and is rejected where it is declared.
-- A body decides for itself: `rebind T x` with a body that only reads can be
-  lent a value, also in a class that implements an interface. A call through the
-  interface still needs `take!`.
+```atto
+define interface Sink as
+  bump(mut Job job): void;       // sink.bump(borrow! a) or sink.bump(take! a)
+  accept(rebind Job job): void;  // sink.accept(take! a) only
+end
+```
 
-The alternative is to look at every implementation. Adding a class could then
+- Reject a call through the interface that lends to a `rebind` parameter with
+  `E_OWNERSHIP`, also when every known implementation only reads the value.
+- Reject an implementation that keeps a `mut T x` parameter where the
+  implementation is declared, not at its callers.
+- A call to a known class still follows that class's body, so it may lend to a
+  `rebind` parameter that the body only reads.
+
+The rule does not look at the implementations, because adding a class could then
 break callers in other packages, and a separately compiled caller could not know
 the answer.
 
