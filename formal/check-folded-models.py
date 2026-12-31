@@ -30,6 +30,7 @@ SKIP = ('/experiments/rir1/', '/sqlite-authority-v3/', '.test.mjs')
 TACTIC = '(check-sat-using (then simplify propagate-values solve-eqs bit-blast sat))'
 BIT_BLAST = {'verification/models/queue-lease-aggregate-v1.smt2'}
 # Unfinished after 50 seconds either way with Z3 5.4.2, so not checked here.
+# Z3 4.8.12 finishes it in 18 seconds with the answers the file expects.
 TOO_SLOW = '/physical-receipt-width-v1.smt2'
 
 
