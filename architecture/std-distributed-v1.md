@@ -217,6 +217,12 @@ replicas through Raft
 plays the part of the actor, and the replicas run in one process without a
 network, so no obligation is claimed as passed.
 
+On Java, [atto-source.java #4128](https://github.com/atto-lang/atto-source.java/pull/4128)
+covers steps 1 to 4 for one node with the real actor runtime on SQLite. It kills
+the owner process with SIGKILL, including at random moments. `decide` and
+`apply_event` are compiled Atto; the order of steps is host code. It covers a
+process crash, not power loss.
+
 Obligations: [`../conformance/std-distributed-v1.json`](../conformance/std-distributed-v1.json).
 
 ## 7. Choices made here
