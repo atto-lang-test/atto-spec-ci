@@ -3,15 +3,15 @@ define actor Counter as
   let int total;
   on_start(): void {
     const data = self.take_init();
-    handle_state(critical-write |s| -> { s.total = data.seed; });
+    self.handle_state(critical-write |s| -> { s.total = data.seed; });
     return;
   }
   receive(ActorMail<int> mail): void {
     if mail.value == 0; do
-      handle_state(critical-write |s| -> { s.total = s.total / mail.value; });
+      self.handle_state(critical-write |s| -> { s.total = s.total / mail.value; });
     fi
-    handle_state(critical-write |s| -> { s.total = s.total + mail.value; });
-    self.send(handle_state(critical-read |s| -> s.total));
+    self.handle_state(critical-write |s| -> { s.total = s.total + mail.value; });
+    self.send(self.handle_state(critical-read |s| -> s.total));
     return;
   }
 end

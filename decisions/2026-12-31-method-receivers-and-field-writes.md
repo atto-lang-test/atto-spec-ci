@@ -114,8 +114,9 @@ requests:
 
 Java first implemented the earlier version of rule 4 in #4095. #4111, merged,
 refuses direct access in every actor, and #4148 brings its static Native Image
-pilot in line. LLVM #2698 and Rust #2471 are open for the same change. LLVM's
-`on_message` handlers have no `handle_state` yet.
+pilot and durable counter in line. LLVM #2717 and #2733 and Rust #2471 are open
+for the same change. .NET #1360, merged, covers mailbox actors, and #1379 covers
+its durable counter and typed startup.
 
 Java, LLVM and Cranelift still allow only one constructor per class.
 
