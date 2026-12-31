@@ -5,7 +5,7 @@ import test from "node:test";
 import {existsSync, readFileSync, readdirSync} from "node:fs";
 
 const root = new URL("../", import.meta.url);
-const UNREVIEWED_LIMIT = 334;
+const UNREVIEWED_LIMIT = 331;
 const grammar = readFileSync(new URL("grammar/grammar.ebnf", root), "utf8");
 const productions = new Set(
   [...grammar.replace(/\(\*[\s\S]*?\*\)/g, "").matchAll(/^([a-z_][a-z0-9_]*)\s*=/gm)].map((m) => m[1]),

@@ -3,8 +3,8 @@
 // grammar is checked against examples in the spec and not only for
 // well-formedness. This is NOT an AttoLang parser and no backend uses it.
 //
-// Limits: string interpolation, `|'...'|` templates and nested generic closers
-// (`>>`) are not lexed. Comments are skipped.
+// Limits: a string is one token, so an interpolation inside it is not checked.
+// Comments are skipped.
 import {readFileSync} from "node:fs";
 
 const EBNF_TOKEN = /\s+|"(?:\\"|[^"])*"|'[^']*'|\?[^?]*\?|\.\.|[A-Za-z_]\w*|[=|;(){}[\],]/y;
@@ -68,6 +68,7 @@ const LEXICAL = {
   float_literal: (t) => t.kind === "float",
   duration_literal: (t) => t.kind === "duration",
   string_literal: (t) => t.kind === "string",
+  template_fence: (t) => t.kind === "fence",
   symbol_literal: (t) => t.kind === "symbol",
   semicolon: (t) => t.text === "\u003b" && t.kind === "punct",
 };
@@ -86,7 +87,9 @@ export class Grammar {
     const terminals = new Set([...this.productions.values()].flatMap((p) => collect(p, "term").map((t) => t.text)));
     const longest = (list) => list.sort((a, b) => b.length - a.length);
     this.compoundWords = longest([...terminals].filter((t) => /^[A-Za-z_]/.test(t) && /\W/.test(t)));
-    this.punctuation = longest([...terminals, ";"].filter((t) => /^[^\w\s"]/.test(t)));
+    // Operators such as `>>` are read as single `>` tokens, each marked when it
+    // touches the one before, so that `Array<Array<int>>` closes twice.
+    this.punctuation = longest([...terminals, ";"].filter((t) => /^[^\w\s"]/.test(t) && !/^>>/.test(t)));
     this.rules = new Map();
     this.helpers = 0;
     for (const [name, body] of this.productions) this.rules.set(name, this.#flatten(body));
@@ -104,7 +107,10 @@ export class Grammar {
   }
 
   #flatten(node) {
-    return node.items.map((seq) => seq.items.map((item) => {
+    return node.items.map((seq) => seq.items.flatMap((item) => {
+      if (item.kind === "term" && /^>>/.test(item.text)) {
+        return item.text.match(/>=|>/g).map((text, i) => ({text, glued: i > 0}));
+      }
       if (item.kind === "term") return {text: item.text};
       if (item.kind === "special") return {never: true};
       if (item.kind === "ref") return {ref: item.name};
@@ -120,7 +126,8 @@ export class Grammar {
     const tokens = [];
     const simple = [
       ["skip", /(?:\s+|\/\/[^\n]*|\/\*[\s\S]*?\*\/)/y],
-      ["string", /"[^"\n]*"/y],
+      ["fence", /\|'[\s\S]*?'\|/y],
+      ["string", /"[^"\n]*"|'[^'\n]*'/y],
       ["symbol", /#(?:"[^"\n]*"|[A-Za-z_]\w*)/y],
       ["duration", /\d+(?:ns|us|ms|s|m|h)\b/y],
       ["float", /\d+\.\d+(?:[eE][+-]?\d+)?\b/y],
@@ -144,7 +151,7 @@ export class Grammar {
         text = this.punctuation.find((p) => source.startsWith(p, at));
         if (!text) return {tokens, error: `cannot lex at: ${source.slice(at, at + 20)}`};
       }
-      if (kind !== "skip") tokens.push({kind, text});
+      if (kind !== "skip") tokens.push({kind, text, glued: at > 0 && source[at - 1] === ">"});
       at += text.length;
     }
     // Grammar note on contextual_keyword: `set` before a name, `++` or `--`
@@ -159,11 +166,17 @@ export class Grammar {
 
   // Earley recognition; handles the grammar's left recursion and ambiguity.
   accepts(start, source) {
+    return this.recognize(start, source).accepted;
+  }
+
+  // `reached` is the number of tokens that some derivation can still match.
+  recognize(start, source) {
     if (!this.productions.has(start)) throw new Error(`unknown production ${start}`);
     const {tokens, error} = this.tokenize(source);
-    if (error) return false;
+    if (error) return {accepted: false, reached: tokens.length, tokens, error};
     const matches = (symbol, token) => {
-      if (symbol.text !== undefined) return ["word", "punct"].includes(token.kind) && token.text === symbol.text;
+      if (symbol.text !== undefined) return ["word", "punct"].includes(token.kind) && token.text === symbol.text
+        && (!symbol.glued || token.glued);
       return !token.commits && LEXICAL[symbol.ref](token, this);
     };
     const columns = [];
@@ -196,8 +209,11 @@ export class Grammar {
           add(next, item.name, item.alt, item.dot + 1, item.from);
         }
       }
-      if (at === tokens.length) return col.items.some((x) => x.name === start && x.from === 0 && x.dot === x.rule.length);
-      if (next.items.length === 0) return false;
+      if (at === tokens.length) {
+        const accepted = col.items.some((x) => x.name === start && x.from === 0 && x.dot === x.rule.length);
+        return {accepted, reached: at, tokens};
+      }
+      if (next.items.length === 0) return {accepted: false, reached: at, tokens};
       columns.push(next);
     }
   }
