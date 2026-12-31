@@ -265,7 +265,7 @@ an object. `Owned<T>` may be considered as an explicit API type qualifier
 only where annotation aids readability. In the new target call model, a bare
 nonprimitive parameter `T x` denotes an **implicit non-owning loan**, not an
 implicit consuming/owned formal; explicit transfer requires `take!` at the call
-site **and** an explicit consuming formal contract in the opt-in profile. Existing
+site **and** a parameter marked `mut` or `rebind` in the opt-in profile. Existing
 compiler code that moves objects into bare `T` formals is legacy behavior and
 must migrate under a versioned compatibility profile. Type aliases, names and
 qualifiers must not
@@ -346,7 +346,7 @@ These examples describe target semantics; none of the above new generic/returned
 - `lt! a` and `lt=a` affect compile-time constraints only; they cannot lengthen an owner, coerce a read-only loan to mutable, authorize actor/isolate transport or make a local reference `lt=static`.
 - Borrowed results crossing `await` or actor/critical boundaries require proven pinning, quiescence and generation/authority fences. Until these exist, reject and emit no artifact.
 - A public signature must export a stable, independently checked lifetime/effect contract so separate compilation and AOT can check a call without inspecting the callee implementation. If the source body changes, metadata is revalidated.
-- The migration from implicit owned `Foo` formal to default borrowed `Foo` formal is a **source-breaking target change**. Until an explicit consuming formal grammar and feature/version migration are approved, compilers must not silently switch legacy code without diagnostics.
+- The migration from implicit owned `Foo` formal to default borrowed `Foo` formal is a **source-breaking target change**. Until the feature/version migration is approved, compilers must not silently switch legacy code without diagnostics.
 
 **Implementation boundary:** [Rust compiler #336](https://github.com/atto-lang/atto-source.rs/pull/336) supports only checked `Borrow<Class>` synchronous call loans with named local owners, not bare `Foo` default, result lifetime inference or method/actor/async parity. See [conformance #74](https://github.com/atto-lang/atto-platform-conformance/pull/74) for the target matrix. Keep compiler admission gated until verified guests and the canonical typed checker agree.
 

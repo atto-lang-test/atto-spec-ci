@@ -18,7 +18,10 @@ test("take! transfers ownership and the retired prefix has no compatibility slot
     assert.ok(text.includes("Reject `rt take`"));
     assert.ok(!text.includes("`rt take value`"));
   }
-  assert.ok(chapter04.includes("consume(take! T value)"));
+  assert.ok(!chapter04.includes("consume(take! T value)"));
+  for (const formal of ["rebind T value", "mut T value", "rebind mut T value"]) {
+    assert.ok(chapter04.includes(`fnc consume(${formal})`), formal);
+  }
   assert.ok(chapter04.includes("consume(take! value)"));
   assert.ok(chapter16.includes("| Transfer unique owner | `take! value` | None |"));
 });

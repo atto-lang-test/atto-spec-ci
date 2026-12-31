@@ -39,6 +39,14 @@
       ]
     },
     {
+      "doc": "decisions/2026-12-31-ownership-operators-call-site-only.md",
+      "productions": [
+        "ownership_arg",
+        "param",
+        "ref_type"
+      ]
+    },
+    {
       "doc": "language/actor-event-sourcing-v1.md",
       "productions": [
         "actor_modifier"
