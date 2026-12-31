@@ -79,4 +79,4 @@ HU17 to HU20 in [cbc-verified-hot-upgrade-v1](cbc-verified-hot-upgrade-v1.md). H
 
 ## What was removed
 
-The first version defined portable SHA-256 schema and layout digests, digest-keyed migrations and rename anchors. The accepted migration syntax replaced most of that. The first version also required a migration for every layout change. That matches chapter 27, section 3.3, but not the accepted syntax, which carries matching fields without a block. Chapter 27 still needs a separate update to agree with it.
+The first version defined portable SHA-256 schema and layout digests, digest-keyed migrations and rename anchors. The accepted migration syntax replaced most of that. The first version also required a migration for every layout change. The accepted syntax and chapter 27, section 3.3, instead carry matching fields without a block.

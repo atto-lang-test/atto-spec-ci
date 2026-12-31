@@ -200,7 +200,9 @@ A supported actor hot upgrade MUST satisfy the remaining drain, generation, migr
     - **Derived.** The change is derivable when every old field has a field with the same
       name and type in the new schema, and every other new field has a literal
       initializer. The matching fields are carried and the new ones start from their
-      literals. The author writes nothing.
+      literals. The author writes nothing. A
+      [draft rule](../proposals/canonical-type-digests-v1.md) proposes when two types
+      count as the same.
     - **Written.** Any other change needs a compiler-checked migration function
       `migrate(N -> N+1)`. Its accepted source form is an
       [`upgrade from` block](../proposals/actor-upgrade-from-syntax-v1.md). Without one
