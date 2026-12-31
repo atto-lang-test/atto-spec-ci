@@ -46,7 +46,7 @@ The guest may override **none** of the control-plane operations above. The compi
 | Class | `constructor(...)` | After storage reservation, before publishing an initialized value; no async suspension by default |
 | Class | optional `on_drop()` (**PROPOSED**) | Synchronous compiler-inserted cleanup on owned-value retirement; no throw/raise/panic/await, blocking I/O or access after move |
 | Actor | `on_start(): void` | At most once **per incarnation**, after owned state initialization but before READY or any user DATA receive |
-| Actor | `receive(Message)` | One invocation per started mailbox envelope, with distinct stack/continuation; concurrent by default, single-live-invocation for `serial actor` |
+| Actor | `receive(ActorMail<Message>)` | One invocation per started mailbox envelope, with distinct stack/continuation; concurrent by default, single-live-invocation for `serial actor` |
 | Actor | `on_throw(UncaughtThrow<Error>)` | **TARGET, not source-parity proven**; one nonrecursive local error disposition after an uncaught throw, never resumes failed instruction |
 | Actor | `on_raise(UnrecoveredRaise<Error>)` | **TARGET, not source-parity proven**; similarly handles uncaught raise after recover scopes |
 | Actor | `tear_down(): void` | At most once on allowed graceful shutdown, after all admitted receive invocations and conflicting loans quiesce, before resource retirement; Java sync subset exists |

@@ -1,6 +1,6 @@
 # Extension methods v1
 
-**Status: PROPOSED / NOT_EXECUTED.** Source-language design only. No parser, checker, backend or guest execution is claimed. Tracked as S-66 in [open questions](../spec/12-open-questions.md) and as feature F12 in the [full-AOT feature matrix](../language/full-aot-feature-coverage-v1.md).
+**Status: PROPOSED / NOT_EXECUTED.** Source-language design only. No parser, checker, backend or guest execution is claimed. Tracked as S-69 in [open questions](../spec/12-open-questions.md) and as feature F12 in the [full-AOT feature matrix](../language/full-aot-feature-coverage-v1.md).
 
 ## 1. Motivation
 

@@ -159,8 +159,8 @@ Historical v0.6 operator table (not current target precedence; see the operator 
 - Backend status on 2026-11-14: Java main and LLVM main accept `&&` and `||`. .NET main accepts only the `and`/`or`/`xor` words. All three mains still reject `^^` as reserved. The fixes are oreslang-source.java#3009, oreslang-source.llvm#1728 / #1739 and oreslang-source.net#521, which adds `&&`, `^^` and `||` to the structured frontend.
 - The current target uses statement-leading `^` for return, not infix XOR or exponentiation. Integer `^^`, `&`, `|`, `~`, and checked `<<<`, `>>>`, `ashr` follow the separate operator contract; `<<` and `>>` are typed I/O.
 - Open: whether the condition-only `,` and `|` spellings stay. oreslang-source.java#3009 proposes removing them in favor of `&&` and `||`.
-- Assignment is an expression, but `if x = y then` is rejected.
-- `name = value` in a call is never a named argument. Named value arguments use `name: value` ([chapter 03](03-functions-and-effects.md)).
+- Simple reassignment uses `set place <- value`. Reject `if x = y then` and `set x = y`.
+- At immediate call-item depth, `name: value` (preferred) and `name = value` select the same declared parameter. A call may mix the two separators. Evaluate supplied arguments once in lexical order and check their loans in that order before arranging the values in parameter slots. See the [checked binding plan](03-functions-and-effects.md#named-function-method-and-constructor-arguments-v1-target) and the [runtime label amendment](27-optional-and-named-arguments.md#runtime-labels-and-value-producing-mutation).
 - `++` and `--` exist only in a `for` update clause.
 
 ### Current target bitwise precedence and token boundaries
