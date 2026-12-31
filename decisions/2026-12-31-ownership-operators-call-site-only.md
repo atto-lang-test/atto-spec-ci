@@ -73,6 +73,38 @@ type) does not show whether a `mut` or `rebind` parameter keeps the value, so
 a caller cannot tell from it whether lending is enough. Until this is decided,
 a backend must reject a call it cannot prove.
 
+### Proposal: the signature decides
+
+Status: **proposed, not an owner decision**. Cranelift, LLVM and .NET already
+work this way for interface methods.
+
+| Parameter without a body | The caller may | An implementation may |
+| --- | --- | --- |
+| `rebind T x`, `rebind mut T x` | only transfer, with `take!` | keep the value or not |
+| `mut T x` | lend with `borrow!`, or transfer with `take!` | write through it, but not keep it |
+
+- An implementation that keeps a `mut T x` parameter does not match the
+  declaration and is rejected where it is declared.
+- A body decides for itself: `rebind T x` with a body that only reads can be
+  lent a value, also in a class that implements an interface. A call through the
+  interface still needs `take!`.
+
+The alternative is to look at every implementation. Adding a class could then
+break callers in other packages, and a separately compiled caller could not know
+the answer.
+
+## Backend status
+
+As of 2026-12-31. All of these still accept `take! T x` in a signature, so that
+libraries can move first. Rejecting it is the remaining step.
+
+- Cranelift: atto-source.cranelift #1244 on `main`, and #1252 on
+  `land/cranelift-demos-20261231`.
+- LLVM: atto-source.llvm #2738, on `land/llvm-demos-20261231` and not yet on `main`.
+- .NET: atto-source.net #1377, on `land/net-demos-20261231` and not yet on `main`.
+- Rust: atto-source.rs #2478.
+- Java: atto-source.java #4149, open.
+
 ## Conformance
 
 GTS-06 in `conformance/grammar-tip-sync-v1.json` is now a required negative
