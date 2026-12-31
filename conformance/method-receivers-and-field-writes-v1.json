@@ -19,6 +19,7 @@
     {"id": "MRF-12", "obligation": "one class declares two methods with the same name and argument count that differ only in receiver form, receiver name or mut", "kind": "negative", "status": "NOT_EXECUTED"},
     {"id": "MRF-13", "obligation": "a constructor declares a receiver", "kind": "negative", "status": "NOT_EXECUTED"},
     {"id": "MRF-14", "obligation": "an actor that is not serial reads or writes a field directly", "kind": "negative", "status": "NOT_EXECUTED"},
-    {"id": "MRF-15", "obligation": "any actor, serial included, reads or writes a state { } field outside handle_state", "kind": "negative", "status": "NOT_EXECUTED"}
+    {"id": "MRF-15", "obligation": "any actor, serial included, reads or writes a state { } field outside handle_state", "kind": "negative", "status": "NOT_EXECUTED"},
+    {"id": "MRF-16", "obligation": "a method writes its receiver more than once, under the same name or two names", "kind": "negative", "status": "NOT_EXECUTED"}
   ]
 }
