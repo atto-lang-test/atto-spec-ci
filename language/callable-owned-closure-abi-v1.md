@@ -7,10 +7,9 @@ explicitly negotiated callable feature version is required before emission.
 
 ## Language semantics
 
-The canonical type of a unary callback is 'fnc(int) => int'. The fat arrow
-is required for callable **type expressions** (parameters, returns, fields,
-local type annotations); using 'fnc(int) -> int' is invalid. By contrast,
-the thin arrow introduces a **lambda body**, e.g. '|n| : int -> n + offset'.
+This page writes the type of a unary callback as 'fnc(int) => int'. The other
+spellings in [the function type decision](../decisions/2026-12-31-function-types-and-async.md),
+including 'fnc(int) -> int', name the same type. In a value, the thin arrow introduces a **lambda body**, e.g. '|n| : int -> n + offset'.
 Parameter types
 and result types are invariant and must be checked before generating guest code.
 The canonical lambda spelling is '|n| : int -> n + offset'; an explicit result

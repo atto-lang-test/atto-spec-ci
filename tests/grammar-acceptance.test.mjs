@@ -304,6 +304,19 @@ test("types close nested generics and name lifetimes, callables and entries", ()
   reject("type", "Array<int", "Array<int>>", "|int|. int");
 });
 
+test("every spelling of a function type is a type", () => {
+  // decisions/2026-12-31-function-types-and-async.md
+  accept("type",
+    "fnc(int, int) => int", "fnc(int, int) -> int", "(int, int) => int", "(int, int) -> int",
+    "(int, int). => int", "(int, int). -> int", "|int, int|. => int", "|int, int|. -> int",
+    "Fnc<int, (int, int)>", "Fnc<int, .(int, int)>", "Fnc<int, (|int, int|)>",
+    "fnc() => int", "() -> int", "||. => int", "Fnc<int, ()>", "async fnc(int) => int");
+  accept("function_decl",
+    "async fnc f(): int { return 42; }",
+    "fnc apply(fnc(int) -> int f, |int|. => int g): int { return f(g(1)); }");
+  reject("type", "fnc(int) =>", "fnc(int) int", "(int).. => int", "|int| => int", "Fnc<int, (int)");
+});
+
 test("module names may be dotted and take either body form", () => {
   // decisions/2026-12-31-dotted-module-names.md
   accept("module_decl",

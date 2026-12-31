@@ -177,17 +177,18 @@ type_arg         = type | identifier "=" type | additive ;
 array_type       = type "[" "]" | type "[" integer_literal "]" ;
 option_type      = "Option" "<" type ">" | type "?" ;
 result_type      = "Result" "<" type "," type ">" ;
-function_type    = "(" [ type_list ] ")" "->" type ;
+function_type    = "(" [ type_list ] ")" ( "->" | "=>" ) type ;
 tuple_type       = "(" type_list ")" ;
 union_type       = type "|" type { "|" type } ;
 ref_type         = "mut" type ;
 (* R3: `borrow!`, `take!`, `share!`, `copy!` and `copy!!` are not types and
    do not appear in signatures (spec/04-ownership-and-memory.md,
    decisions/2026-12-31-ownership-operators-call-site-only.md). *)
-callable_type    = [ "susp" | "suspends" ] "fnc" "(" [ type_list ] ")" "->" type
+callable_type    = [ effect ] "fnc" "(" [ type_list ] ")" ( "->" | "=>" ) type
                  | "Fnc" "<" type [ "," type_list ] ">" ;
 (* TARGET 2026-12-26: return-first `Fnc<R, Params>` (language/unit-tuple-
-   record-v3.md), and `susp fnc(A) -> R` callable formals. *)
+   record-v3.md), and `susp fnc(A) -> R` callable formals. Both arrows name
+   the same type (decisions/2026-12-31-function-types-and-async.md). *)
 dotted_callable_type = [ generic_params ] callable_formals "." ( "->" | "=>" ) type ;
 callable_formals = "(" [ type_list ] ")" | "|" [ type_list ] "|" | "||" ;
 type_query       = "typeof" ( identifier | "(" identifier ")" ) ;
@@ -325,6 +326,8 @@ return_first_mark = "<-" | "•" ;
    spelling of spec/16-lexical-and-grammar-reference.md. *)
 visibility       = "pub" [ "[" "pkg" "]" ] | "private" | "protected" ;
 effect           = "susp" | "suspends" | "async" ;
+(* Three spellings of one effect
+   (decisions/2026-12-31-function-types-and-async.md). *)
 callable_clause  = "requires" expression [ semicolon ]
                  | "ensures" lambda_expr [ semicolon ]
                  | failure_clause
