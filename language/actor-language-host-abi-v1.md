@@ -39,7 +39,8 @@ Substrate names follow the [TenantVM per-toolchain mapping](../spec/tenant-vm-te
 
 | Frontend | Host substrate | Candidate guest languages | Notes |
 | --- | --- | --- | --- |
-| `atto-source.java` | GraalVM / Truffle | Java plus any Truffle language (R, Python via GraalPy, Ruby, JS, LLVM-interpolated dialects); F# **not** here — F# is a .NET language | The only frontend whose substrate is natively polyglot; per-language Truffle implementations still need confinement evidence individually |
+| `atto-source.graal` | GraalVM / Truffle | Java plus any Truffle language (R, Python via GraalPy, Ruby, JS, LLVM-interpolated dialects); F# **not** here — F# is a .NET language | The only frontend whose substrate is natively polyglot; per-language Truffle implementations still need confinement evidence individually |
+| `atto-source.java` | JVM classes or Native Image | Java and other languages compiled to JVM classes | The direct compiler hosts no Truffle guest language. Those belong to `atto-source.graal` since the two split on 2026-12-31 ([execution modes](../decisions/2026-12-31-backend-execution-modes.md)) |
 | `atto-source.net` | CLR / Native AOT host | C#, F#, VB and any language compiling to CLI | F# actors land here, not on GraalVM; AOT profile must state which CLI languages are precompiled vs. JIT |
 | `atto-runtime.wasm`, `atto-source.wasmtime` | Wasm instance per actor | Any language with a sound Wasm target (C, Rust, Zig, Go, AssemblyScript, …) | Wasm's flat typed ABI is the natural language-neutral boundary; host functions must satisfy the ffi-boundary import validation |
 | `atto-source.llvm`, `atto-source.cranelift` | Native process | C, C++, Rust and other native frontends | Native pointers exist but remain host-only authority per [hybrid actor memory v1](hybrid-actor-memory-v1.md) |
