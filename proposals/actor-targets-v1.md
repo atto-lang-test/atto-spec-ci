@@ -195,9 +195,9 @@ actors in a cycle could wait for each other.
 
 - **A failed turn sends nothing.** Every `send`, `broadcast` and `publish` of that turn is
   dropped and the reserved room is released.
-- **An `await` ends a turn.** This page assumes that every `await` commits the state and the sends made so far.
-  A later failure in the same receive does not take them back.
-  [Draft atto-spec#1212](https://github.com/atto-lang/atto-spec/pull/1212) recommends this rule, which is still open as S-67.
+- **Every `await` commits.** It ends one step of the receive and starts the next, and each step is one turn here.
+  The state and the sends made before the `await` stay, even if a later step fails.
+  [Chapter 18](../spec/18-runtime-guarantees.md#commit) has the rule (S-67, decided 2026-12-31).
 
 **Order from one sender.** Mail from one sender to one mailbox arrives in the order the
 sender's turns commit, and within a turn in the order it was sent. When one turn
