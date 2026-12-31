@@ -87,7 +87,7 @@ Singletons and shared symbol storage have one owning domain. Mutable singleton s
 
 Java, C#/.NET and C++/LLVM keep native ownership checks integrated with their existing type/IR passes. Collecting constraints in the same pass can avoid another AST walk; CFG joins, loops and lifetime analysis may still require a worklist/fixed point. Same-pass collection is not a claim that every borrow decision can be made in one traversal.
 
-The canonical Rust verifier lives in [atto-borrow-checker.rs](https://github.com/ores-truffle-oreslang/atto-borrow-checker.rs). Shared language rules, compiler-derived place/type provenance and independently checked positive/negative cases govern equivalence. A local/canonical disagreement blocks emission. The current bounded Rust model does not yet certify critical regions, actor generations, loops, singleton initialization or real backend execution.
+The canonical Rust verifier lives in [atto-borrow-checker.rs](https://github.com/atto-lang/atto-borrow-checker.rs). Shared language rules, compiler-derived place/type provenance and independently checked positive/negative cases govern equivalence. A local/canonical disagreement blocks emission. The current bounded Rust model does not yet certify critical regions, actor generations, loops, singleton initialization or real backend execution.
 
 Before any implementation/parity claim, execute the same `.atto` cases on Java, LLVM and .NET:
 
@@ -98,4 +98,4 @@ Before any implementation/parity claim, execute the same `.atto` cases on Java, 
 - Shared singleton/symbol identity obeys namespace and tenant boundaries; interning races do not duplicate ownership.
 - Compiler-local and canonical checks agree on supported operations, diagnostics and cleanup plans. Unsupported effects fail closed.
 
-New sources use `.atto`. Retain `.ores` only under the existing explicit migration compatibility contract. Historical execution reports remain historical and do not override this target.
+New sources use `.atto`. Retain the legacy extension only under the existing explicit migration compatibility contract. Historical execution reports remain historical and do not override this target.

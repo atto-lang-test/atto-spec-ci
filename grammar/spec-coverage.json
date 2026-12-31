@@ -10,7 +10,6 @@
         "block_kind",
         "capability_decl",
         "marker_decl",
-        "module_decl",
         "named_block_decl"
       ]
     },
@@ -18,7 +17,6 @@
       "doc": "decisions/2026-12-22-actor-hop-fences.md",
       "productions": [
         "actor_handler",
-        "actor_method",
         "handle_state_expr",
         "new_expr"
       ]
@@ -27,6 +25,46 @@
       "doc": "decisions/2026-12-22-suspension.md",
       "productions": [
         "do_nb_stmt"
+      ]
+    },
+    {
+      "doc": "decisions/2026-12-31-dotted-module-names.md",
+      "productions": [
+        "module_decl"
+      ]
+    },
+    {
+      "doc": "decisions/2026-12-31-function-types-and-async.md",
+      "productions": [
+        "callable_type",
+        "effect",
+        "visibility"
+      ]
+    },
+    {
+      "doc": "decisions/2026-12-31-method-receivers-and-field-writes.md",
+      "productions": [
+        "actor_method",
+        "callable_signature",
+        "inline_receiver",
+        "interface_decl",
+        "self_params",
+        "trait_decl"
+      ]
+    },
+    {
+      "doc": "decisions/2026-12-31-ownership-operators-call-site-only.md",
+      "productions": [
+        "array_type",
+        "function_type",
+        "option_type",
+        "ownership_arg",
+        "param",
+        "param_list",
+        "ref_type",
+        "result_type",
+        "tuple_type",
+        "union_type"
       ]
     },
     {
@@ -163,11 +201,9 @@
       "productions": [
         "callable_clause",
         "callable_result",
-        "effect",
         "failure_clause",
         "function_decl",
-        "return_first_mark",
-        "visibility"
+        "return_first_mark"
       ]
     },
     {
@@ -202,7 +238,6 @@
         "block_kind",
         "capability_decl",
         "marker_decl",
-        "module_decl",
         "named_block_decl"
       ]
     },
@@ -283,7 +318,6 @@
         "block_kind",
         "capability_decl",
         "marker_decl",
-        "module_decl",
         "named_block_decl"
       ]
     },
@@ -300,16 +334,9 @@
     {
       "doc": "language/implicit-argument-borrow-v1.md",
       "productions": [
-        "array_type",
-        "function_type",
-        "option_type",
         "ownership_arg",
         "param",
-        "param_list",
-        "ref_type",
-        "result_type",
-        "tuple_type",
-        "union_type"
+        "param_list"
       ]
     },
     {
@@ -331,6 +358,7 @@
         "mixed_import",
         "mixed_item",
         "mixed_items",
+        "module_decl",
         "module_kind",
         "namespace_import",
         "namespace_kind",
@@ -614,7 +642,6 @@
         "block_kind",
         "capability_decl",
         "marker_decl",
-        "module_decl",
         "named_block_decl"
       ]
     },
@@ -771,7 +798,6 @@
         "block_kind",
         "capability_decl",
         "marker_decl",
-        "module_decl",
         "named_block_decl"
       ]
     },
