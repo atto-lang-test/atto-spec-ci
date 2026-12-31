@@ -125,9 +125,10 @@ export class Grammar {
   tokenize(source) {
     const tokens = [];
     const simple = [
-      ["skip", /(?:\s+|\/\/[^\n]*|\/\*[\s\S]*?\*\/)/y],
+      ["skip", /(?:\s+|\/\/[^\n]*)/y],
       ["fence", /\|'[\s\S]*?'\|/y],
-      ["string", /"[^"\n]*"|'[^'\n]*'/y],
+      // A backslash escapes the next character (spec/16).
+      ["string", /"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'/y],
       ["symbol", /#(?:"[^"\n]*"|[A-Za-z_]\w*)/y],
       ["duration", /\d+(?:ns|us|ms|s|m|h)\b/y],
       ["float", /\d+\.\d+(?:[eE][+-]?\d+)?\b/y],
@@ -135,6 +136,22 @@ export class Grammar {
       ["word", /[\p{L}_][\p{L}\w]*/uy],
     ];
     for (let at = 0; at < source.length;) {
+      // Block comments nest, at most 128 deep (spec/16-lexical-and-grammar-reference.md).
+      if (source.startsWith("/*", at)) {
+        let depth = 0, i = at;
+        while (i < source.length) {
+          if (source.startsWith("/*", i)) {
+            if (++depth > 128) return {tokens, error: "block comment nesting exceeds 128"};
+            i += 2;
+          } else if (source.startsWith("*/", i)) {
+            i += 2;
+            if (--depth === 0) break;
+          } else i++;
+        }
+        if (depth > 0) return {tokens, error: "unterminated block comment"};
+        at = i;
+        continue;
+      }
       let kind, text;
       for (const [k, re] of simple) {
         re.lastIndex = at;
