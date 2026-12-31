@@ -30,7 +30,7 @@ Canonical module identity includes resolved package identity and full declared m
 
 Explicit declaration-kind imports must resolve only that kind; namespace, class, struct, trait and interface imports retain their distinct semantics. No fallback to another kind or package. Preserve std/pkg separation and AOT compilation.
 
-Acceptance: exact dotted and single-segment module imports; unrelated package/module prefixes; absent parent module; same module name in two packages; alias collision handling; reject missing exact module, private module, implicit prefix stripping, filesystem traversal and wrong declaration kind. Qualify all Tier-1 compilers and incremental dependency tracking. Alias grammar and binding conventions must be reconciled with existing specification before implementation.
+Acceptance: exact dotted and single-segment module imports; unrelated package/module prefixes; absent parent module; same module name in two packages; alias collision handling; reject missing exact module, a module without `pub` from another package, implicit prefix stripping, filesystem traversal and wrong declaration kind. Qualify all Tier-1 compilers and incremental dependency tracking. Alias grammar and binding conventions must be reconciled with existing specification before implementation.
 
 ## 3. Singular and plural kinds
 

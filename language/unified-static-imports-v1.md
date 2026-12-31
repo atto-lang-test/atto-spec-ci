@@ -62,7 +62,7 @@ import module http, http3 from "std.http";
 // Not equivalent to the wildcard import. Names must exist and be public.
 ```
 
-Public module selection requires an **explicit public declaration** in
+Selecting a module from another package requires an **explicit public declaration** in
 the supplying Atto source:
 
 ```atto
@@ -81,8 +81,10 @@ end
 import module http, http3 from "std.http";
 ```
 
-`define module hidden as ... end` is private by default and MUST NOT be
-selectable across source units using `import module hidden`. For compiler
+`define module hidden as ... end` is visible to the files of its own package,
+which may select it with `import module hidden`. It MUST NOT be selectable from
+another package ([decision](../decisions/2026-12-31-module-import-visibility.md)).
+For compiler
 backends that cannot yet preserve public/private module visibility in AST,
 linker, ABI digests and runtime exports, public selective-module imports MUST
 fail closed rather than defaulting all modules to public. The source-format

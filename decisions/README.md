@@ -17,6 +17,7 @@ a later decision supersedes an earlier one by reference.
 | 2026-12-31 | [Execution modes per backend](2026-12-31-backend-execution-modes.md) | — |
 | 2026-12-31 | [Equality: `eq` for values, `==` for identity on reference types](2026-12-31-equality.md) | S-56 (operator meaning) |
 | 2026-12-31 | [`int / int` gives a `double`](2026-12-31-int-division.md) | S-25 (supersedes the 2026-12-22 division rule) |
+| 2026-12-31 | [A plain module can be imported inside its own package](2026-12-31-module-import-visibility.md) (proposed) | — |
 
 Every decision states: the rule, what backends must do, what must be
 rejected, and the conformance obligations that prove it. Host-only
