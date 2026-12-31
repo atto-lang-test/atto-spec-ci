@@ -2,7 +2,8 @@
 
 **Status:** Normative from 2026-12-31. Language-owner decision (alex). Rules 1 to 4
 are the owner's rulings; the owner approved the consequences in rules 5 to 7 the
-same day.
+same day. The paragraph on overrides in rule 6 was added afterwards. It follows from
+chapter 27 and has no separate owner ruling.
 
 ## Owner rulings
 
@@ -96,15 +97,19 @@ error needs an update.
 
 ## Backend status
 
-Rules 5 to 7 are in open pull requests, checked locally on 2026-12-31 and not yet
-by hosted CI:
+As of 2026-12-31. Java has merged most of rules 5 to 7; the others are open pull
+requests:
 
 - Cranelift: atto-source.cranelift #1221 for `main` and #1225 for the branch that
   LLVM's frontend is copied from.
 - LLVM: atto-source.llvm #2691 refreshes that copy.
 - .NET: atto-source.net #1357.
-- Java: renamed receivers merged in atto-source.java #4101. Writes through a
-  nested object or another method are in #4104.
+- Java: merged in atto-source.java #4101 (renamed receivers) and #4104 (writes
+  through a nested object or another method). The rule for overrides of a `(self)`
+  method is in draft #4109. Three gaps remain: `mut self` in an interface method
+  is a parse error, a writing method can implement an interface method without
+  `mut self`, and a write in an override is missed when the caller's file does not
+  import the file that holds it.
 
 Java, LLVM and Cranelift still allow only one constructor per class.
 
