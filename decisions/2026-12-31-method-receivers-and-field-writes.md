@@ -104,12 +104,12 @@ requests:
   LLVM's frontend is copied from.
 - LLVM: atto-source.llvm #2691 refreshes that copy.
 - .NET: atto-source.net #1357.
-- Java: merged in atto-source.java #4101 (renamed receivers) and #4104 (writes
-  through a nested object or another method). The rule for overrides of a `(self)`
-  method is in draft #4109. Three gaps remain: `mut self` in an interface method
-  is a parse error, a writing method can implement an interface method without
-  `mut self`, and a write in an override is missed when the caller's file does not
-  import the file that holds it.
+- Java: merged in atto-source.java #4101 (renamed receivers), #4104 (writes
+  through a nested object or another method) and #4109 (overrides of a `(self)`
+  method). Three gaps remain: `mut self` in an interface method is a parse error, a
+  writing method can implement an interface method without `mut self`, and a write
+  in an override is missed when the caller's file does not import the file that
+  holds it.
 
 Java, LLVM and Cranelift still allow only one constructor per class.
 
