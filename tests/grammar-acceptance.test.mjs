@@ -269,3 +269,14 @@ test("types close nested generics and name lifetimes, callables and entries", ()
   reject("expression", "a > > > 1", "\"a\" => 1 => 2");
   reject("type", "Array<int", "Array<int>>", "|int|. int");
 });
+
+test("module names may be dotted and take either body form", () => {
+  // decisions/2026-12-31-dotted-module-names.md
+  accept("module_decl",
+    "define module foo as end", "define module foo { }",
+    "define module foo.bar.baz as pub fnc one() -> int { return 1; } end",
+    "define pub module foo.bar.baz { pub fnc one() -> int { return 1; } }");
+  reject("module_decl",
+    "define module foo. as end", "define module .foo as end", "define module foo..bar { }",
+    "define module foo.bar { end", "define module foo.bar as }");
+});
