@@ -26,7 +26,7 @@ Boolean logic uses `&&` and `||` with strict `bool` operands and short-circuit e
 
 The signed 64-bit `int` operations `& | ^^ ~ <<< >>> ashr` act on two's-complement bit patterns. Left shift discards high bits, logical right shift zero-fills, and arithmetic right shift sign-extends. Counts outside `0..63` are checked language failures, not masked. Examples: `12 & 10` gives 8, `12 ^^ 10` gives 6, `-1 >>> 1` gives 9223372036854775807, `-8 ashr 1` gives -4, and `1 <<< 63` gives -9223372036854775808. These are bit operations, not arithmetic overflow or type coercion. Single `^` means return in statement position, `Xor` is Boolean XOR, and `<<`/`>>` are typed I/O. See [chapter 16](16-lexical-and-grammar-reference.md#current-target-bitwise-precedence-and-token-boundaries) and the [operator contract](../language/bitwise-and-stream-operators-v1.md). Backend execution remains separately verified.
 
-The [numerical semantics v1 target](../language/numeric-semantics-v1.md) extends the decided checked-integer and truncating division rules to exact decimal contexts, fixed-point, vector kernels and dimensions. Host reference tests do not establish guest support.
+The [numerical semantics v1 target](../language/numeric-semantics-v1.md) extends the decided checked-integer and division rules to exact decimal contexts, fixed-point, vector kernels and dimensions. Host reference tests do not establish guest support.
 
 ## Integer rules
 
@@ -57,7 +57,7 @@ Backends must emit the checked guest-error path or reject operations whose safet
 
 Outside an actor, unhandled overflow ends the root invocation as described in [chapter 07](07-errors-and-failure.md).
 
-**DECIDED (2026-11-23):** `int / int` truncates toward zero and returns an `int`. Explicit floating operands select floating division. Zero division and signed minimum divided by minus one are distinct ordinary guest errors; see the [numeric reconciliation](../language/cross-backend-semantics-reconciliation-v1.md#numeric-semantics).
+**DECIDED (2026-12-31):** `int / int` gives a `double` and never raises an arithmetic error. `Integer.div_trunc(a, b)` is whole-number division: it truncates toward zero and returns an `int`, and zero division and signed minimum divided by minus one are distinct ordinary guest errors. See the [decision](../decisions/2026-12-31-int-division.md) and the [numeric reconciliation](../language/cross-backend-semantics-reconciliation-v1.md#numeric-semantics).
 
 ## Equality and identity
 
