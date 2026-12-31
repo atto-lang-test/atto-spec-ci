@@ -6,7 +6,7 @@ not an implementation.
 
 **Owner direction (2026-12-31).** `atto.distributed` is for distributed-systems
 work; Atto Theatre is like Erlang/OTP. They overlap, and they stay separate.
-Everything else on this page is a proposed reading of that direction and is
+The import name is `std.distributed`. Everything else on this page is a proposed reading of that direction and is
 open to change.
 
 ## 1. The two libraries
@@ -22,10 +22,9 @@ open to change.
 `std.distributed` must not import `std.theatre` or any `actor` unit, directly
 or through another import. A program without actors can use a distributed lock.
 
-**Name.** This page writes `std.distributed` because
-[static imports v2](../language/static-imports-v2.md) spells built-in libraries
-`std.<name>`, as it does for `std.theatre`. Making `distributed` a separate
-library root, as `actor` is, would need its own amendment.
+**Name.** The import name is `std.distributed` (owner decision, 2026-12-31). It
+follows [static imports v2](../language/static-imports-v2.md), which spells
+built-in libraries `std.<name>`.
 
 ## 2. Contents
 
@@ -121,8 +120,7 @@ Deployment configuration chooses this, never guest code:
 consensus is needed for ownership changes and not for every event.
 
 That an actor is event sourced should be visible in its source, so the
-compiler can check rule 6 and purity. How it is written is a separate language
-decision, not made here.
+compiler can check rule 6 and purity. The proposed form is in section 7.
 
 ## 4. Shared words
 
@@ -172,11 +170,14 @@ the replicated journal:
 
 Obligations: [`../conformance/std-distributed-v1.json`](../conformance/std-distributed-v1.json).
 
-## 7. Open questions
+## 7. Choices made here
 
-- Is `std.distributed` the import name, or should `distributed` be its own root?
-- atto-consensus and atto-consensus.rs both cover consensus. Which is the
-  provider behind `std.distributed.consensus`?
-- atto-storage in atto-cluster also lists journals. Does it use the same
-  journal contract as atto-eventlog.rs?
-- How is an event-sourced actor marked in source?
+- **Import name:** `std.distributed` (owner decision, 2026-12-31).
+- **Consensus provider (proposed):** atto-cluster/atto-consensus, because it
+  already replicates Atto state. atto-consensus.rs supplies the etcd-backed
+  lock provider.
+- **Journal contract (proposed):** one contract, the one in section 3, for both
+  atto-cluster/atto-storage and atto-eventlog.rs.
+- **Source form (proposed):** a `define durable actor` that implements the
+  existing target interface `EventSourced<State, Command, Event>`. No new
+  keyword.
