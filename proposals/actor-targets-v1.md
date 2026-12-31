@@ -68,7 +68,22 @@ Both `of` and `build` return a `Result`, keep insertion order, allow an empty li
 **Holding a list.** The field is private and fixed. `self.<field>.broadcast(x)` is
 the only operation on it. The field name is free. Reading, returning or replacing the list
 is a compile error, and so is a broadcast inside a critical callback. The payload is evaluated once,
-before the first admission. `copy! list` gives another actor the same targets.
+before the first admission.
+
+**Passing a list on.** A named list given to `spawn` or `slot.spawn` needs `copy!` or `take!`,
+even when it is not used again:
+
+```atto
+val siren = spawn Siren(copy! panel_targets);   // panel_targets is still usable
+val lamp = spawn Lamp(take! panel_targets);     // panel_targets is not usable after this
+```
+
+Without a marker, Atto [lends an argument for the length of the call](../language/implicit-argument-borrow-v1.md)
+and never turns that into a copy or a move. The new actor keeps the list for longer than the call, so a loan is a
+compile error. A last use is no exception, because adding a line below it would change what the call means.
+A list made in the argument itself, such as `ActorTargets<T>.of(a)?`, has no other owner and needs no marker.
+An ordinary function that only reads the list, or copies it, takes it without a marker.
+A parameter of `init` always belongs to the new actor. A named `PubSub` follows the same rule.
 
 **Effects.** `broadcast` reads the sealed list, so its callable declares `using state.read`,
 like any [state access](../language/actor-attached-state-and-lifecycle-v1.md#effects-and-guarded-capabilities).
@@ -81,12 +96,35 @@ recipients is specified.
 
 ## init(...)
 
-`spawn Sensor(alarms, Zone.Hall)` passes its arguments to `init`. It runs once per actor
+`spawn Sensor(copy! alarms, Zone.Hall)` passes its arguments to `init`. It runs once per actor
 instance, before `on_start` and before any mail. A `val` field without an initial
 value must be assigned exactly once in `init`. `init` cannot suspend, send, or be called.
 
 A restart does not run `init` again, because the actor restarts from stored state.
-`on_start` still runs for each incarnation. This replaces the header form
+`on_start` still runs for each incarnation, on that state.
+
+**Initial values and restarts.** A field gets its initial value once per instance: from its
+declaration, from `init`, or, if neither sets it, from `on_start`.
+
+| Field that `on_start` assigns | First start | After a restart |
+|---|---|---|
+| Has no value from its declaration or `init` | The assignment is its initial value | The stored value stays and the assignment is skipped |
+| Already has a value from its declaration or `init` | Ordinary write, kept | Ordinary write, kept |
+
+```atto
+state {
+  let int count;        // set to 0 in on_start: keeps counting after a restart
+  let int starts = 0;   // starts = starts + 1 in on_start: counts every start
+}
+```
+
+The compiler decides this for each field from the source. It does not matter whether the actor has an `init`,
+so adding one cannot change what `on_start` does to other fields. `init` must set a field on every path or on none.
+If the first start fails before `on_start` commits, nothing is stored and the next start counts as the first.
+New code should give a field its value in the declaration or in `init`, and use `on_start` for work that
+each start repeats, such as subscribing.
+
+This replaces the header form
 `define actor X(ActorTargets<int> downstream)` from the first version of this page.
 [Grouped spawn options](../language/actor-spawn-options-v1.md) keep their `with { init { ... } }`
 section for spawns that also set scheduling or resources. One spawn cannot use both.
@@ -100,7 +138,7 @@ exists before its actor does.
 val slot = ActorSlot<Panel>.reserve();
 val panel = slot.actor_ref();
 val alarm_targets = ActorTargets<PanelMsg>.of(panel)?;
-val alarm = spawn Alarm(alarm_targets);
+val alarm = spawn Alarm(take! alarm_targets);
 // The panel sends to the alarm, and the alarm reports back to the panel.
 slot.spawn(ActorTargets<AlarmMsg>.of(alarm)?);
 ```
