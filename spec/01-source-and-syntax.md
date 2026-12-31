@@ -66,9 +66,27 @@ end
 
 A local binding and class field are distinct syntactic contexts. No implicit assignment is allowed in a condition: `if x = y then` must be rejected; use `eq` or `==`, which differ on reference types ([chapter 17](17-primitives-and-core-types.md#equality-and-identity)).
 
-**Parameters accept both orders** (owner decision, 2026-12-26): type first (`int left`, `Failure f`) and name first (`left: int`, `f: Failure`). The two forms mean the same thing, may be mixed in one parameter list, and every compiler MUST accept both; see [chapter 27](27-optional-and-named-arguments.md) for optional and default forms. In a declaration, `name: Type` gives a parameter its type. In a call's argument list, a `:` after a name is a value label ([chapter 03](03-functions-and-effects.md)). Typed locals are written both ways in this specification (`let Task<int> work = ...` in chapter 06, `val box: Box<...>` in chapter 02); which order is canonical for locals is S-46.
+**Parameters accept both orders** (owner decision, 2026-12-26): type first (`int left`, `Failure f`) and name first (`left: int`, `f: Failure`). The two forms mean the same thing, may be mixed in one parameter list, and every compiler MUST accept both, in every kind of callable (see [parameter order](#parameter-order)); see [chapter 27](27-optional-and-named-arguments.md) for optional and default forms. In a declaration, `name: Type` gives a parameter its type. In a call's argument list, a `:` after a name is a value label ([chapter 03](03-functions-and-effects.md)). Typed locals are written both ways in this specification (`let Task<int> work = ...` in chapter 06, `val box: Box<...>` in chapter 02); which order is canonical for locals is S-46.
 
 **Redeclaration:** declaring a second `val`, `let` or `const` with the same name in the **same** scope is a compile error. Shadowing in an inner scope is PROPOSED (S-48); until settled, compilers MUST reject it rather than pick a rule.
+
+### Parameter order
+
+`fnc`, `routine` and `mtd` all take either order. In each row the two declarations are the same declaration:
+
+| Callable | Type first | Name first |
+| --- | --- | --- |
+| `fnc` | `fnc hi(int a, bool b) -> void {}` | `fnc hi(a: int, b: bool) -> void {}` |
+| `routine` | `routine hi(int a, bool b) -> void {}` | `routine hi(a: int, b: bool) -> void {}` |
+| `mtd` | `mtd (X self) hi(int a, bool b) -> void {}` | `mtd (X self) hi(a: int, b: bool) -> void {}` |
+
+- The same holds for methods declared inside a class or actor, constructors, `receive` handlers and lambdas.
+- Both orders are canonical ([chapter 27](27-optional-and-named-arguments.md)), so the formatter keeps the one the author wrote.
+- The order never changes the signature: parameter names, types, positions, defaults, effects, call syntax and ABI are identical. Two declarations that differ only in parameter order style are duplicates, not overloads, and MUST be rejected.
+- A method's receiver group is separate from its parameters. `(X self)` and `(self: X)` are both valid, and each works with either parameter order.
+- Parameter order is independent of the return spelling. `: void` and `-> void` work with both ([function forms](16-lexical-and-grammar-reference.md#function-forms)).
+
+The obligations are in [`conformance/parameter-order-v1.json`](../conformance/parameter-order-v1.json).
 
 ## Control flow
 

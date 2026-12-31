@@ -150,6 +150,21 @@ test("integer literals may use single digit separators", () => {
   assert.ok(literal.includes('"_"'), "the integer_literal production itself admits the separator");
 });
 
+test("fnc, routine and mtd take type-first and name-first parameters", () => {
+  // spec/01-source-and-syntax.md, "Parameter order"
+  for (const params of ["int a, bool b", "a: int, b: bool", "int a, b: bool", "a: int, bool b"]) {
+    accept("function_decl", `fnc hi(${params}) -> void {}`, `fnc hi(${params}): void {}`,
+      `routine hi(${params}) -> void {}`, `routine hi(${params}): void {}`);
+    accept("out_of_line_method", `mtd (X self) hi(${params}) -> void {}`, `mtd (self: X) hi(${params}) -> void {}`);
+    accept("actor_method", `hi(${params}) -> void {}`, `mtd hi(${params}) -> void {}`);
+    accept("constructor_decl", `constructor(${params}) {}`);
+    accept("actor_handler", `receive(${params}) -> void {}`);
+    accept("lambda_expr", `|${params}| -> { return; }`);
+  }
+  reject("function_decl", "fnc hi(a) -> void {}", "fnc hi(int a: int) -> void {}", "routine hi(a: int b: bool) -> void {}");
+  reject("out_of_line_method", "mtd (X self) hi(a) -> void {}", "mtd (X self) hi(int a: int) -> void {}");
+});
+
 test("ownership operators at call sites", () => {
   // language/implicit-argument-borrow-v1.md
   accept("expression", "inspect(borrow! foo)", "adjust(borrow! mut foo)", "consume(take! foo)", "f(copy!! x)");
