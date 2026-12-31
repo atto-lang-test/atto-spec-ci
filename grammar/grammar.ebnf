@@ -23,12 +23,10 @@
       `^ expr`; implicit results only in value conditionals
       (`if c then a else b fi`) and in `::` callable bodies.
    R2 `using expr as @name` (const alias) / `as mut @name` (const mut).
-   R3 NOT SETTLED. The recorded direction keeps ownership operators at
-      call sites (ownership_arg) and out of parameter, field and return
-      types. language/implicit-argument-borrow-v1.md and
-      spec/04-ownership-and-memory.md still define `borrow! T x` and
-      `take! T x` parameters, so this grammar keeps accepting them until
-      the owner decides.
+   R3 ownership operators appear at call sites (ownership_arg) and in
+      other expressions, never in a declaration. Parameters use `mut`,
+      `rebind` and `byval`. Settled 2026-12-31 by
+      decisions/2026-12-31-ownership-operators-call-site-only.md.
    R4 paren-free invocation and callable members: `f::do a, b;`.
    R5 field writes name their receiver: `set self.f <- v`. The decision
       itself is proposed in atto-spec pull request #1095.
@@ -177,12 +175,9 @@ result_type      = "Result" "<" type "," type ">" ;
 function_type    = "(" [ type_list ] ")" "->" type ;
 tuple_type       = "(" type_list ")" ;
 union_type       = type "|" type { "|" type } ;
-ref_type         = "borrow!" type | "take!" type | "share!" type
-                 | "copy!" type | "copy!!" type | "mut" type ;
-(* `borrow! T x` declares the same loan as `T x`, and `take! T x` marks a
-   consuming parameter (language/implicit-argument-borrow-v1.md,
-   spec/04-ownership-and-memory.md). Whether these stay legal in
-   declarations is the open question R3 above. *)
+ref_type         = "mut" type ;
+(* R3: `borrow!`, `take!`, `share!`, `copy!` and `copy!!` are not types and
+   do not appear in signatures. *)
 callable_type    = [ "susp" | "suspends" ] "fnc" "(" [ type_list ] ")" "->" type
                  | "Fnc" "<" type [ "," type_list ] ">" ;
 (* TARGET 2026-12-26: return-first `Fnc<R, Params>` (language/unit-tuple-
@@ -347,15 +342,18 @@ callable_body    = body | "::" { statement } [ expression ] "end"
 
 param_list       = param { "," param } ;
 param            = [ "mut" ] type identifier
-                 | identifier ":" type
+                 | [ "rebind" ] identifier ":" type
                  | [ "mut" ] ref_type identifier
+                 | [ "rebind" ] "byval" type identifier
                  | [ "rebind" ] [ "mut" ] type identifier [ "?" ] [ "=" expression ]
                  | identifier "?" ":" type [ "=" expression ]
                  | "using" ( type identifier | identifier ":" type ) ;
 (* TARGET 2026-12-26: `rebind` formals (language/implicit-argument-
    borrow-v1.md), omittable `T name?` and defaults (spec/27-optional-and-
    named-arguments.md), `using Capability name` (language/capability-
-   declarations-v1.md). R3: no ownership sigil in a formal. *)
+   declarations-v1.md). R3: no ownership operator in a formal; a `mut` or `rebind`
+   formal accepts `take!` from the caller. `byval` passes by value
+   (proposals/byval-byref-terminology-v1.md). *)
 
 body             = "{" { statement } "}" | statement_list "end" ;
 statement_list   = statement { statement } ;
