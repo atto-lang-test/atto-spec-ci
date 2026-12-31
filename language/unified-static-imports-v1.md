@@ -321,7 +321,7 @@ import sleep from "std.time";
 pub fnc main(): int { return 0; }
 ```
 
-For `src/commerce/storefront/main.atto`, `use folder namespace;` selects the tagged folder key `src/commerce/storefront`; `use default namespace;` and `use file namespace;` select that file's own key. These are alternative headers, never multiple headers in one file.
+For `src/commerce/storefront/main.atto`, `use folder namespace;`, or no header, selects `src.commerce.storefront` ([decision](../decisions/2026-12-31-folder-namespaces.md)); `use default namespace;` selects the package's default namespace, and `use file namespace;` a scope of the file's own. These are alternative headers, never multiple headers in one file.
 
 A source file without a namespace is also valid. An import before the namespace,
 a repeated namespace, or a namespace after any declaration is a compile-time
