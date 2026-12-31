@@ -1,7 +1,8 @@
 # Decision 2026-12-31 — Dotted module names
 
-**Status:** Rules 1 and 2 are owner direction (alex, 2026-12-31). Rules 3 to 7
-are PROPOSED and need owner review. Extends section 4 of
+**Status:** Normative from 2026-12-31. Rules 1 and 2 are owner direction (alex).
+Rules 3 to 7 were proposed by Claude and merged at the owner's direction.
+Extends section 4 of
 [import selectors v1](../language/import-selectors-v1.md).
 
 ## Rule
