@@ -23,6 +23,7 @@ a later decision supersedes an earlier one by reference.
 | 2026-12-31 | [`int / int` gives a `double`](2026-12-31-int-division.md) | S-25 (supersedes the 2026-12-22 division rule) |
 | 2026-12-31 | [Import from files inside a package, from namespaces across packages](2026-12-31-module-import-visibility.md) | — |
 | 2026-12-31 | [Files share the namespace of their folder by default](2026-12-31-folder-namespaces.md) | — |
+| 2026-12-31 | [Open surface forms (draft, awaiting the owner's ruling)](2026-12-31-open-surface-forms.md) | — |
 
 Every decision states: the rule, what backends must do, what must be
 rejected, and the conformance obligations that prove it. Host-only
