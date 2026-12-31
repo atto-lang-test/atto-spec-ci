@@ -1,6 +1,6 @@
 # Proposal: AttoAssembly tenant profile v1
 
-**Status: PROPOSED (2026-12-31).** Target contract only. No backend implements it and it certifies nothing. AttoAssembly v3 must not run untrusted code.
+**Status: PROPOSED (2026-12-31).** Target contract only. Backends implement parts of it, none implements all of it, and it certifies nothing. No AttoAssembly version may run untrusted code yet.
 
 This builds on the [linear memory proposal](attoassembly-linear-memory.md), [TenantVM terminology](../spec/tenant-vm-terminology.md), [chapter 18](../spec/18-runtime-guarantees.md) and [chapter 27](../spec/27-actor-heaps-stacks-and-hot-upgrade.md). It applies to the existing TenantVm runtime and does not define another one. Memory layout and access lowering are in the [v4 memory profile](https://github.com/atto-lang/atto-assembly/blob/main/spec/v4-memory.md).
 
@@ -53,10 +53,10 @@ No complete defense against speculative execution attacks is known. This profile
 
 ## Existing contracts to reconcile
 
-This proposal does not change atto-platform-conformance. Its `tenant-isolation-v2` contract differs in three places, and each needs a decision there before this profile can be qualified:
+This proposal does not change atto-platform-conformance. Its `tenant-isolation-v2` contract differed in three places. Each open one needs a decision there before this profile can be qualified:
 
 1. It admits only validated Wasm and Truffle in a Graal isolate as untrusted guest code. AttoAssembly is on neither list.
-2. It says "no actor reentrancy". Owner decision 4 and [chapter 22](../spec/22-concurrency-and-shared-ownership.md) make ordinary actors concurrent. The TenantVm runtime also runs one turn at a time per actor today.
+2. Resolved on 2026-12-31. It said "no actor reentrancy". It now allows parallel turns of an ordinary actor, following owner decision 4 and [chapter 22](../spec/22-concurrency-and-shared-ownership.md). The TenantVm runtime runs them for modules that ask for it, which [v5 modules](https://github.com/atto-lang/atto-assembly/blob/main/spec/v5-tenant.md) do by default.
 3. It lists speculative and timing side channels as an accepted risk. ATP-03 to ATP-07 would narrow that.
 
 ## Negative cases
