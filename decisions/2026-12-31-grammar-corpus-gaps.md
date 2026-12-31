@@ -9,7 +9,7 @@ not lag the spec. No backend has been verified against it.
 `tools/grammar-recognizer.mjs` was run over every top-level declaration in the
 101 tracked `.atto` / `.ores` files of the eight most recently updated atto-poc
 repositories (999 declarations, 242 rejected). Each rejection was checked
-against the spec. Ten were forms that a spec document already defines but the
+against the spec. Thirteen were forms that a spec document already defines but the
 grammar did not derive. They are fixed here. The rest are errors in those
 repositories, or forms that no spec document defines yet; they are not added.
 
@@ -57,6 +57,29 @@ repositories, or forms that no spec document defines yet; they are not added.
     [assert module](../language/standard-assert-module-v1.md), so `true` and
     `false` may follow a `.`. They stay reserved everywhere else.
 
+11. **Parametric bundles and inference binders**, from a review of
+    [parametric bundles](../language/parametric-bundles-inference-v1.md),
+    which the orleans corpus needs for `Tuple<infer T>`. A bundle is a
+    compile-time map of named formals, `type T = <type=int, size=5>;`, derived
+    with `type X = T with {size=6};` and parameterized as
+    `type Fixed<E, const N> = <type=E, size=N>;`. A type argument may bind by
+    inference: `Array<infer X from T>`, `Array<infer X>`,
+    `Array<type=infer E, size=infer N>`. `X.type` and `X.size` project a
+    bundle formal.
+12. **Literals specialized by a bundle**: `[1, 2, 3] with {type=int, size=3}`,
+    `[...] with T`, `[...] as T`, `[...] as <type=int, size=3>`, `T[1, 2, 3]`,
+    `Array<T>[1, 2, 3]`, and the seeded refinement `[...] with {size=infer}`.
+    This `with {k=v}` is a compile-time clause; runtime copy-update keeps
+    `with {f: v}`.
+13. **Contextual nominal construction** (owner-approved in the same document):
+    `make {x: 10}` constructs a value and `new {x: 10}` a reference of the
+    unique expected nominal owner; `make Particle {...}` and
+    `new Widget {...}` name the owner.
+
+The same document's candidate extensions are not added: the spelling
+`infer X extends T`, the initializer binder `x = infer literal`, bundle
+composition (`Array<Element, Shape>` of bundles) and `params_of(...)`.
+
 ## Recognizer
 
 `tools/grammar-recognizer.mjs` skipped block comments with a non-nesting
@@ -82,7 +105,7 @@ stay rejected until one does:
 ## Conformance
 
 [`conformance/grammar-corpus-gaps-v1.json`](../conformance/grammar-corpus-gaps-v1.json)
-cases GCG-01 to GCG-10, one per rule. `tests/grammar-acceptance.test.mjs` checks
+cases GCG-01 to GCG-13, one per rule. `tests/grammar-acceptance.test.mjs` checks
 each rule's accepted and rejected examples against the grammar. They are not
 compiler evidence; each case stays `NOT_EXECUTED` until a backend parses it
 with recorded evidence.

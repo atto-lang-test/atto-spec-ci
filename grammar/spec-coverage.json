@@ -80,16 +80,30 @@
       "doc": "decisions/2026-12-31-grammar-corpus-gaps.md",
       "productions": [
         "break_stmt",
+        "bundle_clause",
+        "bundle_entry",
+        "bundle_key",
+        "bundle_literal",
+        "bundle_value",
         "const_decl",
+        "construct_expr",
+        "contextual_literal",
         "continue_stmt",
         "defer_stmt",
         "drop_stmt",
         "for_binding",
         "for_update",
+        "generic_type",
         "loop_stmt",
         "match_arm",
         "match_stmt",
-        "ownership_arg"
+        "named_type",
+        "ownership_arg",
+        "primary",
+        "primitive_type",
+        "type",
+        "type_alias",
+        "type_arg"
       ]
     },
     {
@@ -399,7 +413,6 @@
         "arm_binding",
         "arm_body",
         "pattern_value",
-        "primary",
         "switch_arm"
       ]
     },
@@ -519,18 +532,20 @@
     {
       "doc": "language/opaque-newtypes-bounds-const-generics-v1.md",
       "productions": [
+        "array_type",
         "bracket_tuple_type",
+        "function_type",
         "generic_param",
         "generic_params",
-        "generic_type",
         "mut_type",
-        "named_type",
         "newtype_decl",
-        "primitive_type",
+        "option_type",
+        "ref_type",
         "refined_type",
-        "type",
-        "type_arg",
-        "type_list"
+        "result_type",
+        "tuple_type",
+        "type_list",
+        "union_type"
       ]
     },
     {
@@ -568,6 +583,25 @@
         "reexport_decl",
         "reexport_kind",
         "reexport_spec"
+      ]
+    },
+    {
+      "doc": "language/parametric-bundles-inference-v1.md",
+      "productions": [
+        "bundle_clause",
+        "bundle_entry",
+        "bundle_key",
+        "bundle_literal",
+        "bundle_value",
+        "construct_expr",
+        "contextual_literal",
+        "generic_type",
+        "named_type",
+        "primary",
+        "primitive_type",
+        "type",
+        "type_alias",
+        "type_arg"
       ]
     },
     {
@@ -615,8 +649,7 @@
     {
       "doc": "language/regex-bang-patterns-v1.md",
       "productions": [
-        "pattern_value",
-        "primary"
+        "pattern_value"
       ]
     },
     {
@@ -815,6 +848,7 @@
       "productions": [
         "brace_record_literal",
         "callable_type",
+        "const_decl",
         "entry_expr",
         "entry_type",
         "explicit_tuple_type",
@@ -826,8 +860,7 @@
         "map_literal",
         "record_entry",
         "record_literal",
-        "tuple_literal",
-        "type_alias"
+        "tuple_literal"
       ]
     },
     {
@@ -975,23 +1008,25 @@
       "doc": "spec/27-inferred-lifetimes.md",
       "productions": [
         "additive",
+        "array_type",
         "bang_intrinsic",
         "bracket_tuple_type",
         "comparison",
         "equality",
+        "function_type",
         "generic_param",
         "generic_params",
-        "generic_type",
         "multiplicative",
         "mut_type",
-        "named_type",
-        "primitive_type",
+        "option_type",
+        "ref_type",
         "refined_type",
+        "result_type",
         "shift",
-        "type",
-        "type_arg",
+        "tuple_type",
         "type_list",
-        "unary"
+        "unary",
+        "union_type"
       ]
     },
     {
