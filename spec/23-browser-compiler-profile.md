@@ -14,8 +14,8 @@ The experimental browser profile accepts source-defined actors of this form:
 define actor Counter as
   let int total = 0;
   receive(ActorMail<int> mail): void {
-    self.total = self.total + mail.value;
-    stdio.println(self.total);
+    handle_state(critical-write |s| -> { s.total = s.total + mail.value; });
+    stdio.println(handle_state(critical-read |s| -> s.total));
     return;
   }
 end
@@ -30,7 +30,7 @@ pub fnc main(): int {
 
 This is an executable compatibility fixture, not replacement syntax for the full actor target. The profile currently has int/bool mail, constant field initializers, FIFO delivery, checked signed-i64 arithmetic, bounded print capabilities and host-managed execution termination. It rejects actor-to-actor spawn/send, general shared ownership, suspension and unsupported types rather than interpreting them through host JavaScript.
 
-In particular, direct `self.total` writes and serial mailbox processing in this profile do **not** satisfy the newer sealed-state callbacks and concurrent-default actor amendment in [chapter 22](22-concurrency-and-shared-ownership.md). Supervision, authenticated CONTROL, persistent restart, incarnation-safe authority, ownership transfer and full async/channel behavior retain their target requirements in chapters 05, 13, 18 and 22. Compatibility support must not be presented as implementation of those guarantees.
+In particular, serial mailbox processing in this profile does **not** satisfy the concurrent-default actor amendment in [chapter 22](22-concurrency-and-shared-ownership.md). Supervision, authenticated CONTROL, persistent restart, incarnation-safe authority, ownership transfer and full async/channel behavior retain their target requirements in chapters 05, 13, 18 and 22. Compatibility support must not be presented as implementation of those guarantees.
 
 ## Memory and tenant execution
 
