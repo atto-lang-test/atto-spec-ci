@@ -1,12 +1,12 @@
 # Does an `await` commit?
 
-**Open question, for the language owner to decide.** Recommendation: yes, for
-ordinary and `serial` actors alike.
+**Working answer, 2026-12-31:** yes, for ordinary and `serial` actors alike.
+[Chapter 18](../spec/18-runtime-guarantees.md#commit) now says so. The language
+owner has not confirmed it and may change it. This page gives the reasons.
 
-[Chapter 18](../spec/18-runtime-guarantees.md#commit) says a successful turn
-commits its state and its mail together and a failed turn commits neither. It
-describes a turn as "the current message's uncommitted work". It does not say
-whether an `await` ends a turn.
+A successful turn commits its state and its mail together, and a failed turn
+commits neither. Chapter 18 used to describe a turn as "the current message's
+uncommitted work", which did not say whether an `await` ends one.
 
 It matters when a receive fails after an `await`:
 
@@ -59,7 +59,7 @@ the work between two awaits is all or nothing.
 
 Choose A, and make it visible:
 
-1. State in chapter 18 that a turn ends at each `await` and at the end of the
+1. A turn ends at each `await` and at the end of the
    receive, whether or not the operation really had to wait. Otherwise timing
    would decide what a failure undoes.
 2. Warn when a receive changes state both before and after an `await`. The usual
@@ -75,41 +75,39 @@ The rule for programmers is then short: **state must make sense at every
 in [`lean/actors`](https://github.com/atto-lang/atto-spec/tree/main/formal/verification/lean/actors)
 require exactly this, for both kinds of actor.
 
-## Proposed text for chapter 18
+## Not settled here
 
-> A turn is the work of one receive from its start, or from its last commit, to
-> its next `await` or its end. Reaching an `await` commits the turn. A failure
-> discards the current turn only. Work committed earlier by the same receive
-> stays, and its message is not redelivered.
-
-Printing to standard output may wait for room but is not an `await`, and does
-not commit.
+Whether `select` and channel operations that wait also commit. Other receives
+may run then too, so the same rule is the natural one, but no backend was
+checked.
 
 ## Related gap: message sequence numbers
 
 Runtimes are adding `mail.sequence`. A send takes its number when it is
 accepted, and the message arrives when the turn commits. A receiver can then see
 a higher number before a lower one, and a failed turn leaves a gap. The
-specification does not define `mail.sequence`, so nothing forbids this, and
-nothing tells programmers to expect it. Proposed text:
+specification did not define `mail.sequence`, so nothing told programmers to
+expect this. The rule proposed in chapter 18:
 
 > `mail.sequence` identifies an accepted send to this mailbox. Numbers are never
 > reused. They may have gaps, and mail from different turns may arrive out of
-> number order. Mail published by one turn to one mailbox arrives in the order it
-> was sent. Do not use a gap to detect lost mail.
+> number order. Do not use a gap to detect lost mail.
 
 Alternatively, number messages when they are published. Order and gaps then
 behave as readers expect, but `send` cannot return the number.
 
-If several segments of one ordinary actor may run in parallel
-([chapter 25](../spec/25-receive-invocation-stacks.md)), two of its turns can
-commit in either order. Per-sender order should therefore be promised per turn,
-not per actor. The [ActorTargets draft](actor-targets-v1.md) assumes per-sender
-FIFO and needs the same wording.
+Mail from one sender to one mailbox arrives in the order the sender's turns
+commit, and within a turn in the order it was sent. When one turn starts after
+another has committed, its mail always arrives later. Two overlapping turns can
+land in either order, and there is no order between senders or across mailboxes.
+This is [proved for the actor model](https://github.com/atto-lang/atto-spec/tree/main/formal/verification/lean/actors),
+which runs one segment of an actor at a time. A backend that runs several in
+parallel ([chapter 25](../spec/25-receive-invocation-stacks.md)) must publish
+turns to a mailbox in the order they commit.
 
 ## Evidence
 
 The `actor-turns` programs in `atto-platform-conformance` were run on local
 development builds of the Cranelift and .NET backends on 2026-12-31. LLVM was
 not run. `await-commits.atto`, a runnable form of the example above, printed a total
-of 10 before the failure and 0 after it on both. Its manifest accepts either result until this is decided.
+of 10 before the failure and 0 after it on both. Its manifest accepts either result until the owner confirms the rule.

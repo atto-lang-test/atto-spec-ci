@@ -14,7 +14,7 @@ Every failure ends exactly one of these domains. A failure must never take down 
 
 | Domain | What ends | What survives |
 | --- | --- | --- |
-| Turn | The current message's uncommitted work | The actor, after restart |
+| Turn | The current message's work since it started or last [reached an `await`](#commit) | The actor, after restart |
 | Actor incarnation | One actor's memory and in-flight message | Its queued mail and stored state, then its siblings |
 | Pipeline | One actor graph, once restarts are exhausted | The rest of the tenant |
 | Tenant VM | All of one tenant's actors and memory | Other tenants and the process |
@@ -100,6 +100,20 @@ Fixed-size state is straightforward. Heap-backed state is an open problem, becau
 **TARGET (decided):** a successful turn commits its state and its outbound mail together, and a failed turn commits neither.
 
 A send during a turn reserves mailbox capacity and returns its admission result straight away. The message is published at commit, and a failed turn releases the reservation. Without this, a producer that sends sequence 5 and crashes before saving would restart at 4 and send 5 a second time.
+
+**Working choice (2026-12-31), which the language owner may change:** every `await` commits, in ordinary and `serial` actors alike.
+
+- A turn is the work of one receive from its start, or from its last commit, to its next `await` or its end. The `await` commits whether or not the operation really has to wait.
+- A failure discards the current turn only. What the same receive committed earlier stays, and its message is not redelivered. State must therefore make sense at every `await`.
+- In an ordinary actor another receive may run during the `await`, so state read before it must be read again after it.
+- Printing to standard output may wait for room, but it is not an `await` and does not commit.
+- A compiler should warn when a receive changes state both before and after an `await`. The usual fix is to work in locals and write once, after the last `await`.
+
+The [reasons and alternatives](../proposals/await-commit-boundary-v1.md) are written up separately.
+
+**PROPOSED:** mail from one sender to one mailbox arrives in the order the sender's turns commit, and within a turn in the order it was sent. When one turn starts after another has committed, its mail always arrives later. Turns that overlap may commit in either order. There is no order between senders or across mailboxes.
+
+**PROPOSED:** `mail.sequence` identifies an accepted send to a mailbox. Numbers are never reused. They may have gaps and may arrive out of number order, so a gap does not mean lost mail.
 
 Effects outside the language runtime, such as a network call already made, cannot be undone by this rule.
 

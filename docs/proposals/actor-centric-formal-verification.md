@@ -13,14 +13,14 @@ removes reasoning about who else might hold a pointer.
 It does not remove reasoning about overlap. Actors are concurrent by default,
 and several receives of one actor may be in progress. `serial` stops receives
 from overlapping, but a failure after an `await` still leaves the work committed
-there. Whether an `await` should commit is
-[open](../../proposals/await-commit-boundary-v1.md).
+there. That every `await` commits is the
+[working choice](../../proposals/await-commit-boundary-v1.md).
 
 ## What exists
 
 | Piece | Where | What it shows |
 |---|---|---|
-| Proofs about a model of actors | [`lean/actors`](https://github.com/atto-lang/atto-spec/tree/main/formal/verification/lean/actors) | Rules for actor invariants, isolation of heaps, one holder for a moved object, one-time wake-ups, and when two steps can be swapped |
+| Proofs about a model of actors | [`lean/actors`](https://github.com/atto-lang/atto-spec/tree/main/formal/verification/lean/actors) | Rules for actor invariants, isolation of heaps, one holder for a moved object, one-time wake-ups, message order, and when two steps can be swapped |
 | Schedule explorer | [atto-model-checker.rs](https://github.com/atto-lang/atto-model-checker.rs#actor-models), `--actors` | Every schedule of one small model, with the shortest failing one |
 | Programs | [`fixtures/actor-turns`](https://github.com/atto-lang/atto-platform-conformance/tree/main/fixtures/actor-turns) in atto-platform-conformance | What real backends do for the same small cases |
 
@@ -45,7 +45,7 @@ is one useful way to write an invariant. It is not required.
 
 ## Next steps, in order
 
-1. Decide the `await` question. Every proof rule depends on it.
+1. Confirm that every `await` commits. Every proof rule depends on it.
 2. Generate the explorer's model from the compiler's checked intermediate form,
    so that a result is about the program and not a copy of it.
 3. Compare traces from compiled programs with the model's allowed traces.
