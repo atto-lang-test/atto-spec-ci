@@ -32,8 +32,8 @@ twice, or leaves one object with two owners.
   from [chapters 5, 18, 25 and 27](../../../../spec/) and from reading the runtimes. No
   proof here is evidence about compiled code.
 - That every compiled load and store is checked. `Heap` assumes it.
-- That an `await` should commit. The model takes that rule from chapter 18, where
-  it is a working choice.
+- That a backend commits at every `await`. The model takes that rule from chapter
+  18, where it is decided. Two backends skip it when the receive does not pause.
 - Progress: that mail is eventually handled, or that actors do not deadlock.
 - Mailbox size, restart limits, timers, child tasks, independent methods,
   borrows and frozen sharing.
