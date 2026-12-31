@@ -13,8 +13,8 @@ removes reasoning about who else might hold a pointer.
 It does not remove reasoning about overlap. Actors are concurrent by default,
 and several receives of one actor may be in progress. `serial` stops receives
 from overlapping, but a failure after an `await` still leaves the work committed
-there. That every `await` commits is the
-[working choice](../../proposals/await-commit-boundary-v1.md).
+there. Every `await` commits, by
+[decision](../../proposals/await-commit-boundary-v1.md).
 
 ## What exists
 
@@ -45,7 +45,8 @@ is one useful way to write an invariant. It is not required.
 
 ## Next steps, in order
 
-1. Confirm that every `await` commits. Every proof rule depends on it.
+1. Make every backend commit at every `await`, including one that does not pause.
+   Every proof rule depends on it.
 2. Generate the explorer's model from the compiler's checked intermediate form,
    so that a result is about the program and not a copy of it.
 3. Compare traces from compiled programs with the model's allowed traces.

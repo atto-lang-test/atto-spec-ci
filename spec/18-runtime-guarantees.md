@@ -101,18 +101,22 @@ Fixed-size state is straightforward. Heap-backed state is an open problem, becau
 
 A send during a turn reserves mailbox capacity and returns its admission result straight away. The message is published at commit, and a failed turn releases the reservation. Without this, a producer that sends sequence 5 and crashes before saving would restart at 4 and send 5 a second time.
 
-**PROPOSED (S-67), not yet agreed by the language owner:** an `await` splits a receive into steps. When a step finishes, its `handle_state` changes and its mail are saved together. If a later step fails, only that step is undone.
+**DECIDED 2026-12-31 (language owner, S-67):** every `await` commits, in ordinary and `serial` actors alike. If a receive fails later, only the work since its last `await` is undone.
 
-- A step runs from the start of the receive, or from the last `await`, to the next `await` or the end of the receive. The `await` ends it whether or not the operation really has to wait. Each step is one turn in the decided rule above.
-- The end of a `handle_state` block only releases access to the state. It saves nothing by itself, so a failure later in the same step undoes the block. A block cannot contain an `await`, so a half-finished block is never saved.
-- The message that failed is not redelivered, although its finished steps are kept. State must therefore make sense at the end of every step.
-- The rule is the same for ordinary and `serial` actors. In an ordinary actor another receive may run during the `await`, so state read before it must be read again after it.
-- Printing to standard output may wait for room, but it is not an `await` and does not end a step.
+- An `await` splits a receive into **steps**. A step runs from the start of the receive, or from the last `await`, to the next `await` or the end of the receive. Each step is one turn in the rule above: its `handle_state` changes and its mail are committed together, or neither is.
+- The commit is in memory, inside the actor's heap. Nothing is written to disk.
+- **PROPOSED:** an `await` commits even when the awaited work has already finished and the receive does not pause. Otherwise timing would decide what a failure undoes.
+- The end of a `handle_state` block only releases access to the state. It does not commit, so a failure later in the same step undoes the block. A block cannot contain an `await`, so a half-finished block is never committed.
+- A failure still restarts the actor. The failed message is not redelivered, although its finished steps stay. State must therefore make sense at the end of every step.
+- Another receive of an ordinary actor may run during the `await`, so state read before it must be read again after it.
+- Printing to standard output may wait for room, but it is not an `await` and does not commit.
 - A compiler should warn when a receive changes state in more than one step. The usual fix is to work in locals and change state once, after the last `await`.
 
-**OPEN (S-69):** what receives of one actor may see of each other's unsaved changes when they run in parallel. [Recommended rule](../proposals/await-commit-boundary-v1.md#receives-that-run-in-parallel).
+**How this fits stacks and continuations.** Each live receive has its own logical stack and execution context ([chapter 25](25-receive-invocation-stacks.md)). An `await` is where the receive's state machine can pause. The step commits first. Only then may the continuation resume, or another receive use the state. Locals stay in the receive's frame and are never part of a commit. Actor state stays in the actor's heap, behind `handle_state`.
 
-The [reasons and alternatives](../proposals/await-commit-boundary-v1.md) are written up separately.
+**PROPOSED (S-70):** a receive never sees another receive's uncommitted state. A step that may change state has the state to itself from its first use of it until the step ends. Steps that only read may share it, and work that does not touch state can still run in parallel.
+
+The [reasons and details](../proposals/await-commit-boundary-v1.md) cover failure, cancellation, restart, cost and durable actors.
 
 **PROPOSED:** mail from one sender to one mailbox arrives in the order the sender's turns commit, and within a turn in the order it was sent. When one turn starts after another has committed, its mail always arrives later. Turns that overlap may commit in either order. There is no order between senders or across mailboxes.
 
