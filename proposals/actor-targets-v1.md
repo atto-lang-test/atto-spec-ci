@@ -46,13 +46,13 @@ define actor Sensor receives int as
     val ActorTargets<AlarmMsg> targets;
     val Zone zone;
   }
-  init(ActorTargets<AlarmMsg> alarms, Zone zone): void {
+  init(ActorTargets<AlarmMsg> alarms, Zone zone): void using state.write {
     self.handle_state(critical-write |s| -> { s.targets = alarms; s.zone = zone; });
   }
-  receive(ActorMail<int> mail): void {
+  receive(ActorMail<int> mail): void using state.read {
     val zone = self.handle_state(critical-read |s| -> s.zone);
     val report = self.targets.broadcast(AlarmMsg.Raise { zone: zone, level: mail.value });
-    if (report.admitted_count < report.count) { panic! "an alarm refused a message"; }
+    if (report.admitted_count < report.count) { panic! Error("an alarm refused a message"); }
   }
 end
 ```
@@ -69,6 +69,11 @@ Both `of` and `build` return a `Result`, keep insertion order, allow an empty li
 the only operation on it. The field name is free. Reading, returning or replacing the list
 is a compile error, and so is a broadcast inside a critical callback. The payload is evaluated once,
 before the first admission. `copy! list` gives another actor the same targets.
+
+**Effects.** `broadcast` reads the sealed list, so its callable declares `using state.read`,
+like any [state access](../language/actor-attached-state-and-lifecycle-v1.md#effects-and-guarded-capabilities).
+`publish` and `subscribe` on a `PubSub` field do too. Each also needs the same outbound effect and
+authority as a direct send of `T`. `init` declares `using state.write` to store its arguments.
 
 **Payload.** `T` must be a fixed-size value that can be copied: `int`, `bool`, or an
 enum whose fields are. Owned values are rejected until sharing one payload among
@@ -162,14 +167,14 @@ define actor RoomView receives ChatEvent as
     val PubSub<ChatTopic, ChatEvent> chat;
     val int room;
   }
-  init(PubSub<ChatTopic, ChatEvent> chat, int room): void {
+  init(PubSub<ChatTopic, ChatEvent> chat, int room): void using state.write {
     self.handle_state(critical-write |s| -> { s.chat = chat; s.room = room; });
   }
-  on_start(): void {
+  on_start(): void using state.read {
     val room = self.handle_state(critical-read |s| -> s.room);
     do match self.chat.subscribe(ChatTopic.Room { id: room }) over
       on Ok(_) -> { }
-      on Err(_) -> { panic! "could not subscribe"; }
+      on Err(_) -> { panic! Error("could not subscribe"); }
     end
   }
   receive(ActorMail<ChatEvent> mail): void {
