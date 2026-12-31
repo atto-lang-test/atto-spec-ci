@@ -56,7 +56,7 @@ define class Calculator as
     fnc subtract(int a, int b): int -> { return a - b; }
     multiply(int a, int b) -> int { return a * b; }
     divide(int a, int b) -> int
-        let int result = a / b,
+        let int result = Integer.div_trunc(a, b),
         result
     end
     square(int x) -> int :: x * x end
@@ -66,7 +66,7 @@ mtd (self: Calculator) add(int a, int b): int { return a + b; }
 mtd (self: Calculator) subtract(int a, int b): int -> { return a - b; }
 mtd (self: Calculator) multiply(int a, int b) -> int { return a * b; }
 mtd (self: Calculator) divide(int a, int b) -> int
-    let int result = a / b,
+    let int result = Integer.div_trunc(a, b),
     result
 end
 mtd (self: Calculator) square(int x) -> int :: x * x end
