@@ -61,8 +61,11 @@ Outside an actor, unhandled overflow ends the root invocation as described in [c
 
 ## Equality and identity
 
-- `a eq b` compares values, using AttoLang's rules and never host `equals()`. Records, tuples, arrays, `Option` and `Result` compare by content. Class and actor instances compare by identity unless a future protocol says otherwise.
-- `a is b` compares identity. It needs reference or handle values, and scalars are rejected.
+- **Decided 2026-12-31:** `eq` and `neq` always compare values. `==` and `!=` compare identity on types that have it, and values on primitives and other types that do not. See the [decision](../decisions/2026-12-31-equality.md).
+- `a eq b` compares values, using AttoLang's rules and never host `equals()`. Records, tuples, arrays, enums, `Option` and `Result` compare by content. Class instances also compare structurally, field by field. Actor references have no readable content, so they are equal when they refer to the same actor.
+- `a == b` on class instances, arrays, lists, actor references and other handles is true when both operands are the same object. It does not look at content or run user code.
+- `a == b` on primitives, `string`, enums, records, structs, tuples, `Option` and `Result` means the same as `a eq b`.
+- `a is b` always compares identity. Scalars are rejected.
 - `switch` constants and literal `match` patterns use the same value equality as `eq`.
 - Cross-type numeric equality remains profile-dependent: the Java strict Atto profile requires identical statically resolved numeric types; historical legacy behavior is not silently changed. See the `1 eq 1.0` row above and [reference baseline](../language/java-reference-baseline-v1.md).
 
