@@ -54,6 +54,10 @@ function parseSelectors(options){
 }
 const [command,file,...options]=process.argv.slice(2);
 try{
+ if(command==="targets"){
+  const {inspectTargets}=await import("../src/portable64.mjs");
+  console.log(JSON.stringify(await inspectTargets(file,options)));
+ }else{
  const profiles=await loadProfiles();
  let result;
  if(command==="list"||command==="validate-registry"){
@@ -92,4 +96,5 @@ try{
  if(!result.ok){console.error(result.errors.join("\n"));process.exitCode=1}
  else if(command==="check-rt-candidate")console.log("STRUCTURAL_ONLY (NOT CERTIFIED; no compiled guest, hardware timing, or source provenance proof)");
  else console.log("OK"+(result.visited?" ("+result.visited+" units checked)":""));
+ }
 }catch(e){console.error(e.message);process.exitCode=2}
