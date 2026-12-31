@@ -9,6 +9,7 @@
     "decisions/2026-12-31-backend-execution-modes.md",
     "decisions/2026-12-31-folder-namespaces.md",
     "decisions/2026-12-31-int-division.md",
+    "decisions/2026-12-31-int-is-i64.md",
     "decisions/2026-12-31-module-import-visibility.md",
     "decisions/README.md",
     "decisions/2026-12-31-equality.md",
