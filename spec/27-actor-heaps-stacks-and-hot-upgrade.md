@@ -195,8 +195,20 @@ A supported actor hot upgrade MUST satisfy the remaining drain, generation, migr
     types and offsets of the actor's persistent state.
 15. If the schemas are identical, the heap is kept as is. Offsets are actor-relative,
     so no fixups are needed.
-16. If the schemas differ, a compiler-checked **migration function** `migrate(N -> N+1)`
-    runs as one CONTROL turn, after the drain:
+16. If the schemas differ, a **migration** runs as one CONTROL turn, after the drain. It
+    has one of two sources:
+    - **Derived.** The change is derivable when every old field has a field with the same
+      name and type in the new schema, and every other new field has a literal
+      initializer. The matching fields are carried and the new ones start from their
+      literals. The author writes nothing.
+    - **Written.** Any other change needs a compiler-checked migration function
+      `migrate(N -> N+1)`. Its accepted source form is an
+      [`upgrade from` block](../proposals/actor-upgrade-from-syntax-v1.md). Without one
+      the upgrade is refused, at compile time where the old schema is available and
+      always at staging, before the old heap is touched. A change that removes, renames
+      or retypes a field is never derivable.
+
+    Both kinds follow the same rules:
     - it reads the old heap and writes a **new** heap;
     - it is total and bounded, and performs no I/O and no `await`;
     - it translates offsets explicitly; there are no raw pointers to rewrite.
@@ -253,8 +265,10 @@ A supported actor hot upgrade MUST satisfy the remaining drain, generation, migr
    loan blocks retirement and quarantines the incarnation.
 5. During an upgrade, a generation-N continuation resumes on generation N's code, and
    no generation-N+1 invocation starts until the drain completes.
-6. A schema-changing upgrade reads the result of `migrate` from the new heap. A failing
-   `migrate` leaves generation N and its unchanged heap installed.
+6. A schema-changing upgrade reads the migrated state from the new heap, whether the
+   migration is derived or written. A failing migration leaves generation N and its
+   unchanged heap installed. A change that is not derivable and has no written migration
+   is refused before the old heap is touched.
 7. Mail of a removed message type is rejected to its sender after the upgrade.
 8. A restart's new incarnation cannot be reached through handles, tickets or
    continuations bound to the old one. A `spawn` reference reaches the new incarnation.
