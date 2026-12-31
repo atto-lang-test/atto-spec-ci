@@ -169,13 +169,13 @@ An upstream failure must never look like normal completion. Otherwise a consumer
 
 ### Tenant VMs
 
-**TARGET (decided):** one OS process hosts up to 1000 tenants, with one in-process VM per tenant. A tenant is never given its own OS process as the design. On GraalVM a VM is a Graal isolate. LLVM, Wasm and .NET provide the equivalent: guest code is compiled from `.atto` through validated Wasm into a memory cage, so tenants never supply native code. Bounds checks are the default for lowered guests, and they are what separates actors within a tenant.
+**TARGET (decided):** one OS process hosts up to 1000 tenants, with one in-process VM per tenant. A tenant is not given its own OS process as the design; moving a suspicious tenant out is a permitted exception that is not yet specified. On GraalVM a VM is a Graal isolate. LLVM, Wasm and .NET provide the equivalent: guest code is compiled from `.atto` through validated Wasm into a memory cage, so tenants never supply native code. Validated AttoAssembly is the intended server-side alternative once the [AttoAssembly tenant profile](../proposals/attoassembly-tenant-profile-v1.md) is qualified. Bounds checks are the default for lowered guests, and they are what separates actors within a tenant.
 
 Sharing a process has real costs:
 
 - A bug in the runtime, validator or compiler path can reach every tenant.
 - A crash outside guest code ends every tenant.
-- Speculative side channels between tenants are not addressed.
+- Speculative side channels between tenants are not addressed by any backend today. The [AttoAssembly tenant profile](../proposals/attoassembly-tenant-profile-v1.md) proposes a first set of requirements.
 
 ## What is not guaranteed
 
