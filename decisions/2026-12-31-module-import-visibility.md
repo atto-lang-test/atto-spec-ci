@@ -1,7 +1,9 @@
 # Decision 2026-12-31 — Import from files inside a package, from namespaces across packages
 
-**Status:** Proposed. The rule in the first section is the language owner's
-direction of 2026-12-31. The sections after it fill in details and are proposed.
+**Status:** Normative from 2026-12-31. The rule in the first section is the
+language owner's direction. Its details under "Details" and "Selecting from
+another package" were chosen to complete it, and the owner can change them. No
+compiler implements all of it.
 
 ## Rule
 
@@ -26,16 +28,43 @@ import module arena from "./arena.atto";   // accepted
 pub fnc main(): int { return arena.remaining(2, 44); }
 ```
 
-## Proposed details
+## Which keyword to use
+
+These meanings are already defined; the owner's direction is to use them. They
+apply to declarations in a file and to the members of a module.
+
+| Written | Who can use it |
+| --- | --- |
+| Nothing | Its own file or module only |
+| `pub[pkg]` | Every file of the same package |
+| `pub` | Other packages too, when its namespace is published |
+
+The one exception is the module declaration itself: rule 1 lets files of the
+package import a plain `define module`.
+
+- `export pub name;` and `export pub[pkg] name;` say the same on a separate line
+  at the top level of the file ([declarative exports](../language/declarative-exports.md)).
+- `external fnc` declares a function that is implemented outside Atto. It does
+  not make anything visible to other files or packages
+  ([linkage and visibility](../language/visibility-linkage-and-final-v1.md)).
+
+So a helper that only the package needs is written like this:
+
+```atto
+define module arena as
+  pub[pkg] fnc align(int used): int { return used; }
+end
+```
+
+## Details
 
 - `define module m` and `define pub[pkg] module m` mean the same thing: visible
   to the files of the package.
 - "Its own package" means the authenticated package identity of both files. An
   equal namespace name in another package does not count. A quoted `./`, `../` or
   `+` path cannot leave its package, so such an import always qualifies.
-- **Members do not change.** A function, class or constant without `pub` stays
-  private to its module, also for importers in the same package. In the example,
-  `arena.align` is an error in `main.atto`.
+- Importing a plain module does not open its members. In the first example,
+  `arena.align` has no keyword, so it is an error in `main.atto`.
 - The unit files of `core`, `alloc` and `std` form one package for this rule, so
   they may import each other by selector. Programs reach a unit through its
   registered selector, as [core/alloc/std libraries v1](../language/core-alloc-std-libraries-v1.md)
@@ -60,9 +89,7 @@ import trait ns1.Readable from pkg '@acme.demo.tools';
   Other kinds bind the last part, here `Client` and `Readable`
   ([unified static imports v1](../language/unified-static-imports-v1.md)). `as`
   binds only the alias.
-- Module names may contain dots, so `ns1.foo` could mean module `foo` in `ns1` or
-  a module named `ns1.foo` in the default namespace. A package that publishes
-  both is rejected when it is built.
+- `ns1.foo` always means one module, because names in a namespace are unique (below).
 - An exported subpath such as `pkg '@acme.demo.tools/public/router'` names a
   published namespace, not a file, and stays valid.
 
@@ -70,6 +97,17 @@ import trait ns1.Readable from pkg '@acme.demo.tools';
 [import selectors v1](../language/import-selectors-v1.md#1-aliased-wildcards)
 reaches the public members of a namespace through the required alias. Nothing
 enters the file's own scope.
+
+## One name, one module
+
+A namespace holds at most one module of a given name. Two files of a package that
+both define `foo` in `ns1` are a duplicate declaration, and the package is
+rejected.
+
+This holds for the full name, which is the namespace followed by the module name.
+Module `foo` in `ns1` and a [dotted module](2026-12-31-dotted-module-names.md)
+`ns1.foo` in the default namespace have the same full name, so they are
+duplicates too. Another package may have its own `ns1.foo`.
 
 ## Backends
 
@@ -80,11 +118,12 @@ files are in one package, and must keep refusing it from another package.
 
 - Accept a plain module imported by a relative path and by a `+` path in one package.
 - Reject the same module imported through `pkg` from another package.
-- Reject a call to a member without `pub` in both cases.
+- Reject a call to a member without a keyword in both cases. Accept a `pub[pkg]`
+  member in the same package and reject it from another package.
 - Accept `import module foo` for the default namespace and `import module ns1.foo`
   for `ns1`, and reach the right module when both exist.
 - Do the same for a class and a trait.
 - Reject `import module foo` when only `ns1` has it, and reject a package in which
-  two public modules have the same full name.
+  two modules have the same full name.
 
 Host-only models are not guest evidence.
