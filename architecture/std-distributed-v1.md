@@ -104,12 +104,16 @@ read(stream, after_sequence, limit)           -> Events | CorruptHistory | Unava
 append(stream, owner_epoch, expected_sequence,
        operation_id, request_digest,
        events, receipt, outbox)               -> Committed(receipt) | Rejected(reason) | OutcomeUnknown
-resolve(stream, operation_id, request_digest) -> Committed(receipt) | Aborted | Pending | Conflict
+resolve(stream, owner_epoch, operation_id,
+        request_digest)                       -> Committed(receipt) | Aborted | Pending | Conflict | StaleEpoch
 ```
 
 `append` is all or nothing. After `OutcomeUnknown` the caller uses `resolve`
 with the same operation ID, and must not retry under a new one. `Pending` means
 a late commit is still possible, so it does not permit a different operation.
+`Aborted` means it did not commit and no longer can; the caller may submit it
+again under the same ID. `resolve` checks the epoch so that a replaced owner
+cannot act on an old receipt.
 
 ### Which commit to use
 
@@ -194,6 +198,14 @@ the replicated journal:
 3. Retry the same `operation_id`. It returns the original receipt and adds no event.
 4. Wake the old owner. Its append is refused.
 5. Compact the Raft log, restart every voter and replay the full history.
+
+Draft code for steps 1 to 4 on the local profile:
+[atto-eventlog.rs #3](https://github.com/atto-open-infra/atto-eventlog.rs/pull/3)
+is the journal and
+[#4](https://github.com/atto-open-infra/atto-eventlog.rs/pull/4) is the
+account, with `decide` and `apply_event` in Atto compiled by the Cranelift
+backend. A Rust host plays the part of the actor, so no obligation is claimed as
+passed. Step 5 has not been started.
 
 Obligations: [`../conformance/std-distributed-v1.json`](../conformance/std-distributed-v1.json).
 
