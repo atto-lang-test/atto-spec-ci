@@ -49,6 +49,17 @@ test("Boolean XOR is Xor(a, b), a xor b or a ^^ b, on the ^^ tier", () => {
   reject("set_expr", "set x xor= true");
 });
 
+test("and, or and xor may name a callable but not a variable", () => {
+  // docs/CANONICAL_BOOLEAN_OPERATORS_V1.md
+  for (const word of ["and", "or", "xor"]) {
+    accept("expression", `option.${word}(b)`, `x.${word}(1).${word}(2)`, `a ${word} x.${word}(b)`, `${word}(a, b)`);
+    accept("function_decl", `fnc ${word}(int a, int b) -> int { return a; }`);
+    reject("statement", `val ${word} = 1;`, `let ${word} = 1;`);
+    reject("param", `int ${word}`, `${word}: int`);
+    reject("expression", `a ${word}`, `${word} b`);
+  }
+});
+
 test("ranges bind below logical_or and do not chain", () => {
   // spec/23-range-iteration-and-value-blocks.md
   accept("range_expr", "a + 1..n", "1..=80", "a or b..c");
