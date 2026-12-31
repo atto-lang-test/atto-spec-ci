@@ -4,6 +4,7 @@ on:
     paths:
       - 'core/types.atto'
       - 'src/compiler.mjs'
+      - 'crates/atto-hdl/**'
       - 'tests/core-types-source.test.mjs'
       - 'tests/core-types-matrix-source.test.mjs'
       - 'tests/fixtures/core-types-v1/**'
@@ -75,12 +76,20 @@ jobs:
             esac
           done
           echo 'CORE_TYPES_HDL_NAMESPACE_FRAGMENT=EMITTED_RTL'
-          # Full signed-i64 library needs distinct boolean, constant and
-          # signed-width lowering; no simulation parity is inferred here.
-          node bin/oreslang-hdl.mjs core/types.atto "$RUNNER_TEMP/core-types.sv"
-          test -s "$RUNNER_TEMP/core-types.sv"
-          grep -Eq '^module[[:space:]]' "$RUNNER_TEMP/core-types.sv"
+          # Signed int, bool and multi-function files are supported by the
+          # Rust compiler only; the JavaScript reference still rejects them.
+          cargo run --locked --quiet --manifest-path crates/atto-hdl/Cargo.toml -- \
+            --profile=int core/types.atto "$RUNNER_TEMP/core-types.sv"
+          diff <(grep -oE '^pub fnc [a-z0-9_]+' core/types.atto | sed 's/^pub fnc /ores_/') \
+               <(grep -oE '^module [a-z0-9_]+' "$RUNNER_TEMP/core-types.sv" | sed 's/^module //')
           echo 'CORE_TYPES_HDL_RTL_GENERATED=YES'
+      - name: Simulate the generated RTL at every range boundary
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends iverilog
+          node tests/core-types-rtl.mjs "$RUNNER_TEMP/core-types.sv" | tee "$RUNNER_TEMP/core-types.log"
+          grep -E '^CORE_TYPES_RTL_SIM_PASS: ' "$RUNNER_TEMP/core-types.log"
       - name: Evidence limitations
         if: always()
-        run: echo 'RTL source generation only. Hardware simulation, signed-width equivalence, synthesis and 8 negative guests require separate evidence. Zero actual runner steps means NOT_EXECUTED.' >> "$GITHUB_STEP_SUMMARY"
+        run: echo 'RTL generation and boundary simulation only. Proofs for all inputs run in the circt job of atto-hdl-rust.yml. Linked guests and physical synthesis require separate evidence. Zero actual runner steps means NOT_EXECUTED.' >> "$GITHUB_STEP_SUMMARY"

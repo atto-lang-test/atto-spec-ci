@@ -18,7 +18,7 @@ cargo run --manifest-path crates/atto-hdl/Cargo.toml -- tests/fixtures/add8.atto
 cargo run --manifest-path crates/atto-hdl/Cargo.toml -- --emit=mlir tests/fixtures/add8.atto
 ```
 
-`atto-hdl [--emit=sv|--emit=mlir] INPUT.atto [OUTPUT]` writes to OUTPUT
+`atto-hdl [--profile=int] [--emit=sv|--emit=mlir] INPUT.atto [OUTPUT]` writes to OUTPUT
 (which must not already exist) or to stdout.
 
 ## What is supported
@@ -29,8 +29,25 @@ cargo run --manifest-path crates/atto-hdl/Cargo.toml -- --emit=mlir tests/fixtur
 | Fail-closed admission diagnostics for that profile | yes, same codes and offsets | yes |
 | SystemVerilog output | byte-identical | yes |
 | CIRCT `hw`/`comb` MLIR output | yes | no |
+| `int` profile (`--profile=int`, below) | yes | no |
 | Closed checked-quantity profile (`fnc main(): int`, units, dimensions) | `HDL_PROFILE_NOT_PORTED` | yes |
 | Checked signed namespace providers, boolean reduction, index declarations, typed recovery | not yet | yes |
+
+### The `int` profile
+
+`--profile=int` compiles a file of one or more functions over `int` (signed
+64-bit; `i64` and `int64` are the same type) and `bool` (one bit), such as
+[`core/types.atto`](../../core/types.atto). Each `fnc` becomes one module.
+
+* `+`, `-` and unary `-` are checked. A module that can overflow gets an
+  `out_fault` port; on a fault `out_result` is 0. Constants are computed at
+  compile time, so a constant overflow is a compile error.
+* `&&`/`and` and `||`/`or` short-circuit: a fault on the right counts only if
+  the right side is reached.
+* `==` and `!=` compare two values of the same type; `<`, `<=`, `>` and `>=`
+  compare `int`. There is no truthiness and comparisons do not chain.
+* Not supported yet: calls between functions, conditionals, local variables,
+  multiplication and division, and clocked state.
 
 ## Evidence
 
@@ -54,6 +71,10 @@ cargo run --manifest-path crates/atto-hdl/Cargo.toml -- --emit=mlir tests/fixtur
   equal to this compiler's SystemVerilog, and must refute a deliberately wrong
   design. Locally, with `circt-opt` and `yosys` on PATH, run
   `cargo test --test circt -- --ignored`.
+
+* `tests/int_profile.rs` checks the `int` profile's semantics and rejections.
+  `tests/circt.rs` proves `core/types.atto` and every operator, for all
+  inputs and through both back ends, against Verilog written by hand.
 
 These checks cover combinational logic only. They say nothing about timing,
 placement or a physical device.

@@ -50,14 +50,14 @@ const RTL_RESERVED: &[&str] = &[
     "supply1",
 ];
 
-fn is_ident(v: &str) -> bool {
+pub(crate) fn is_ident(v: &str) -> bool {
     let mut cs = v.chars();
     cs.next()
         .is_some_and(|c| c.is_ascii_alphabetic() || c == '_')
         && cs.all(|c| c.is_ascii_alphanumeric() || c == '_')
 }
 
-fn rtl_ident(v: &str) -> bool {
+pub(crate) fn rtl_ident(v: &str) -> bool {
     !RTL_RESERVED.contains(&v.to_ascii_lowercase().as_str()) && v != "out_result"
 }
 

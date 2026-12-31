@@ -7,12 +7,14 @@
 //! [`parse`] so that front end can replace this module without touching
 //! the IR or back ends.
 
+mod int_parser;
 mod lexer;
 mod parser;
 mod source;
 
 use crate::error::{Fail, HdlError};
 use crate::hir::Module;
+use crate::int_hir::Library;
 
 /// Parse and admit `.atto` source in the scalar combinational subset.
 pub fn parse(text: &str) -> Result<Module, HdlError> {
@@ -25,10 +27,20 @@ pub fn parse(text: &str) -> Result<Module, HdlError> {
                 "closed checked-quantity profile is implemented only by the JavaScript reference compiler",
             );
         }
-        let tokens = lexer::lex(&src)?;
+        let tokens = lexer::lex(&src, false)?;
         lexer::reject_declarations(&tokens)?;
         parser::parse_module(&tokens)
     })();
+    result.map_err(|f| to_error(text, f))
+}
+
+/// Parse and admit a file of functions over `int` and `bool`.
+pub fn parse_int(text: &str) -> Result<Library, HdlError> {
+    let src = source::admit(text).map_err(|f| to_error(text, f))?;
+    let result = lexer::lex(&src, true).and_then(|tokens| {
+        lexer::reject_declarations(&tokens)?;
+        int_parser::parse_library(&tokens)
+    });
     result.map_err(|f| to_error(text, f))
 }
 

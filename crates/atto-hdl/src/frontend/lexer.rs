@@ -25,6 +25,9 @@ const EXCEPTION_WORDS: &[&str] = &["trap", "throw", "raise", "panic"];
 const SINGLE_PUNCT: &str = "()+-,;.:{}[]~&|^?";
 const BULLET: char = '\u{2022}';
 
+/// Operators of the `int` profile. The scalar profile rejects all of them.
+const INT_OPERATORS: &[&str] = &["==", "!=", "<=", ">=", "&&", "||", "<", ">", "!"];
+
 fn is_admitted_token(v: &str) -> bool {
     let mut cs = v.chars();
     let first = match cs.next() {
@@ -43,7 +46,7 @@ fn is_admitted_token(v: &str) -> bool {
 }
 
 /// Next raw token at `i` in the masked source: (length in chars, is_space).
-fn scan(m: &[char], i: usize) -> (usize, bool) {
+fn scan(m: &[char], i: usize, int_profile: bool) -> (usize, bool) {
     let c = m[i];
     let at = |k: usize| m.get(k).copied();
     if is_js_space(c) {
@@ -71,6 +74,14 @@ fn scan(m: &[char], i: usize) -> (usize, bool) {
     if matches!(pair, ('<', Some('-')) | ('-', Some('>')) | ('^', Some('^'))) {
         return (2, false);
     }
+    if int_profile
+        && matches!(
+            pair,
+            ('=' | '!' | '<' | '>', Some('=')) | ('&', Some('&')) | ('|', Some('|'))
+        )
+    {
+        return (2, false);
+    }
     (1, false)
 }
 
@@ -94,7 +105,7 @@ fn json_quote(s: &str) -> String {
     out
 }
 
-pub(crate) fn lex(src: &Source) -> Result<Vec<Token>, Fail> {
+pub(crate) fn lex(src: &Source, int_profile: bool) -> Result<Vec<Token>, Fail> {
     let (orig, masked) = (&src.chars[..], &src.masked[..]);
     let o = |k: usize| orig.get(k).copied();
     // `!` directly after a keyword, not `!=` and not the `!eq` operator.
@@ -108,7 +119,7 @@ pub(crate) fn lex(src: &Source) -> Result<Vec<Token>, Fail> {
     let mut tokens: Vec<Token> = Vec::new();
     let mut i = 0;
     while i < masked.len() {
-        let (len, space) = scan(masked, i);
+        let (len, space) = scan(masked, i, int_profile);
         let start = i;
         i += len;
         if space {
@@ -272,7 +283,7 @@ pub(crate) fn lex(src: &Source) -> Result<Vec<Token>, Fail> {
                 "clocked devices require the virtual hardware target",
             );
         }
-        if !is_admitted_token(v) {
+        if !(is_admitted_token(v) || int_profile && INT_OPERATORS.contains(&v)) {
             return fail(
                 "HDL_TOKEN",
                 start,
