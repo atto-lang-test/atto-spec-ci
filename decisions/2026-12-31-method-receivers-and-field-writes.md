@@ -106,10 +106,10 @@ requests:
 - .NET: atto-source.net #1357.
 - Java: merged in atto-source.java #4101 (renamed receivers), #4104 (writes
   through a nested object or another method), #4109 (overrides of a `(self)`
-  method) and #4110 (`mut self` in interface methods, which implementations must
-  match). Two gaps remain, both across files: a write in an override is missed when
-  the caller's file does not import the file that holds it, and the interfaces of an
-  imported base class are checked only when the file imports them too.
+  method), #4110 (`mut self` in interface methods, which implementations must
+  match) and #4116 (writes in overrides that the caller's file does not import).
+  One gap remains: the interfaces of an imported base class are checked only when
+  the file imports them too.
 
 Java, LLVM and Cranelift still allow only one constructor per class.
 
