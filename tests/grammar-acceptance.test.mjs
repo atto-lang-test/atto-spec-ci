@@ -321,4 +321,8 @@ test("forms the atto-poc corpus needs that the spec already defines", () => {
   accept("member", "name_of_mtd(int foo) -> void { }", "name_of_mtd(mut self)(int foo) -> void { }",
     "name_of_mtd(mut this)(int foo) -> void { }", "name_of_mtd(mut self, int foo) -> void { }");
   reject("member", "name_of_mtd(mut self)(mut self)(int foo) -> void { }", "name_of_mtd(mut)(int foo) -> void { }");
+  // GCG-07: borrow! is a call-site operator
+  // (decisions/2026-12-31-ownership-operators-call-site-only.md).
+  accept("expression", "consume(borrow! value)", "consume(borrow! mut value)", "f(take! a, borrow! b)");
+  reject("param", "borrow! T x");
 });

@@ -10,6 +10,7 @@
     {"id": "GCG-03", "obligation": "a backend resolves import ids from +src/durable/ids; where a path segment is a reserved word", "kind": "positive", "status": "NOT_EXECUTED"},
     {"id": "GCG-04", "obligation": "a backend parses #![deny(unsafe)] with a reserved word as the attribute argument", "kind": "positive", "status": "NOT_EXECUTED"},
     {"id": "GCG-05", "obligation": "a backend parses const Pattern p = regex! digits; and [on 5, is int, regex! digits] as Pattern values", "kind": "positive", "status": "NOT_EXECUTED"},
-    {"id": "GCG-06", "obligation": "a backend parses name(mut self)(int foo) -> void { } and name(mut this)(int foo) -> void { } and rejects a receiver written twice", "kind": "positive", "status": "NOT_EXECUTED"}
+    {"id": "GCG-06", "obligation": "a backend parses name(mut self)(int foo) -> void { } and name(mut this)(int foo) -> void { } and rejects a receiver written twice", "kind": "positive", "status": "NOT_EXECUTED"},
+    {"id": "GCG-07", "obligation": "a backend parses consume(borrow! value) and consume(borrow! mut value) and rejects borrow! in a parameter", "kind": "positive", "status": "NOT_EXECUTED"}
   ]
 }

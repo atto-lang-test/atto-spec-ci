@@ -9,7 +9,7 @@ not lag the spec. No backend has been verified against it.
 `tools/grammar-recognizer.mjs` was run over every top-level declaration in the
 101 tracked `.atto` / `.ores` files of the eight most recently updated atto-poc
 repositories (999 declarations, 242 rejected). Each rejection was checked
-against the spec. Six were forms that a spec document already defines but the
+against the spec. Seven were forms that a spec document already defines but the
 grammar did not derive. They are fixed here. The rest are errors in those
 repositories, or forms that no spec document defines yet; they are not added.
 
@@ -42,6 +42,11 @@ repositories, or forms that no spec document defines yet; they are not added.
    `name_of_mtd(mut this)(int foo) -> void { }`, the forms of the
    [method receiver decision](2026-12-31-method-receivers-and-field-writes.md).
 
+7. **`borrow!` is a reserved compound word**, like `take!`, so the call-site
+   operator in `consume(borrow! value)` is one token
+   ([call-site ownership](2026-12-31-ownership-operators-call-site-only.md)).
+   It stays rejected in a parameter.
+
 ## Not added
 
 These forms appear in the corpus but no spec document defines them, so they
@@ -60,7 +65,7 @@ stay rejected until one does:
 ## Conformance
 
 [`conformance/grammar-corpus-gaps-v1.json`](../conformance/grammar-corpus-gaps-v1.json)
-cases GCG-01 to GCG-06, one per rule. `tests/grammar-acceptance.test.mjs` checks
+cases GCG-01 to GCG-07, one per rule. `tests/grammar-acceptance.test.mjs` checks
 each rule's accepted and rejected examples against the grammar. They are not
 compiler evidence; each case stays `NOT_EXECUTED` until a backend parses it
 with recorded evidence.

@@ -120,7 +120,7 @@ contextual_keyword = "enum" | "state" | "pipe" | "final" | "record"
                  | "eq" | "neq" | "lt" | "lte" | "gt" | "gte"
                  | "throws" | "raises" | "panics" | "finally" | "readch" | "writech" | "regex!"
                  | "throw!" | "raise!" | "panic!" | "take!" | "share!"
-                 | "copy!" | "copy!!" | lifecycle_bang ;
+                 | "copy!" | "copy!!" | "borrow!" | lifecycle_bang ;
 (* TARGET 2026-12-26: contextual words are keywords only in the positions
    where the productions below use them; elsewhere they remain ordinary
    identifiers (spec/23-keyword-taxonomy-and-highlighting.md). The words in
@@ -824,7 +824,9 @@ bang_intrinsic   = ( "expand!" | "seq!" | "lt!" | "deref!" | "ref!" | "unref!"
    mut! and lifetime! are OBSERVED in atto-platform-conformance fixtures. *)
 ownership_arg    = ( "take!" | "share!" | "copy!" | "copy!!"
                    | "borrow!" [ "mut" ] | "mut" ) unary ;
-(* language/implicit-argument-borrow-v1.md; `borrow! x` is optional where
+(* TARGET 2026-12-31 (decisions/2026-12-31-grammar-corpus-gaps.md): `borrow!`
+   is a reserved compound word like `take!`, so `f(borrow! x)` lexes it.
+   language/implicit-argument-borrow-v1.md; `borrow! x` is optional where
    the parameter is a readonly loan
    (decisions/2026-12-31-ownership-operators-call-site-only.md). *)
 postfix          = primary { postfix_op } [ "::" "ref" ] ;
