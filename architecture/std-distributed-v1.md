@@ -42,6 +42,11 @@ Proposed modules of `std.distributed`:
 These modules expose one contract over existing providers. They do not add a
 second consensus engine.
 
+**The log underneath.** `consensus`, `fencing`, `transaction` and `journal` all
+need durable storage. They share one node-wide log, [std.wal v1](std-wal-v1.md),
+or one SQLite database, instead of keeping a log each. `std.wal` is a separate
+library because a program with no cluster can use it too.
+
 **What moves.** The candidate path `std.theatre.transaction` becomes
 `std.distributed.transaction`. It was never one of the 17 agreed
 [Theatre paths](atto-theater-v1.md), and those 17 do not change.
@@ -106,13 +111,35 @@ resolve(stream, operation_id, request_digest) -> Committed(receipt) | Aborted | 
 with the same operation ID, and must not retry under a new one. `Pending` means
 a late commit is still possible, so it does not permit a different operation.
 
+### Which commit to use
+
+Use the first row that covers the change:
+
+| The change touches | Commit with |
+|---|---|
+| One actor or stream | One `append`. No transaction protocol. |
+| Several streams in one store on one node | One local transaction of that store |
+| One Raft group | One committed entry of that group |
+| Several stores or Raft groups | Two-phase commit: every participant prepares, then a coordinator replicated by Raft records the decision |
+| Long work, or systems outside Atto | A saga with compensating steps; not atomic |
+
+- **Idempotency is not a property of the log.** It comes from storing the
+  `operation_id`, the change, the receipt and the outbox in one atomic commit.
+- **A prepared participant never decides alone.** If it cannot reach the
+  coordinator it stays `InDoubt` and keeps its reservations.
+- **Three-phase commit is not offered.** It can commit on one side of a network
+  partition and abort on the other. Replicating the coordinator removes most of
+  the blocking it was meant to solve, without that risk.
+- **Calls to outside systems are at-least-once.** They carry the outbox ID so the
+  receiver can drop duplicates.
+
 ### Where the journal runs
 
 Deployment configuration chooses this, never guest code:
 
 | Profile | Who owns the stream | Where events are stored |
 |---|---|---|
-| Local | One process or node | Local journal; no consensus service needed |
+| Local | One process or node | Local journal on SQLite first, `std.wal` later; no consensus service needed |
 | Fenced store | An ownership authority, which may be Raft | A journal store that checks the epoch |
 | Replicated journal | A Raft group | Applied state on a majority of voters |
 
@@ -176,6 +203,10 @@ Obligations: [`../conformance/std-distributed-v1.json`](../conformance/std-distr
 - **Consensus provider (proposed):** atto-cluster/atto-consensus, because it
   already replicates Atto state. atto-consensus.rs supplies the etcd-backed
   lock provider.
+- **Durable log (proposed):** one shared log per node, [std.wal](std-wal-v1.md),
+  under both libraries. SQLite is the first provider.
+- **Commit protocol (proposed):** two-phase commit with a Raft-replicated
+  coordinator, only for changes that span stores or groups.
 - **Journal contract (proposed):** one contract, the one in section 3, for both
   atto-cluster/atto-storage and atto-eventlog.rs.
 - **Source form (proposed):** a `define durable actor` that implements the

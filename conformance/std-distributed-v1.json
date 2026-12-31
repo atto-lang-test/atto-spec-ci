@@ -76,6 +76,30 @@
       "obligation": "the local profile runs an event-sourced actor without any consensus service",
       "kind": "positive",
       "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "DIST-13",
+      "obligation": "a change to one stream commits with a single append and starts no transaction protocol",
+      "kind": "positive",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "DIST-14",
+      "obligation": "a prepared participant that cannot reach the coordinator stays InDoubt and neither commits nor aborts on its own",
+      "kind": "negative",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "DIST-15",
+      "obligation": "after the coordinator process is lost, a replicated coordinator's recorded decision is recovered and every participant reaches the same outcome",
+      "kind": "positive",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "DIST-16",
+      "obligation": "an outbox delivery repeated after a crash carries the same ID, so the receiver can drop it",
+      "kind": "positive",
+      "status": "NOT_EXECUTED"
     }
   ]
 }
