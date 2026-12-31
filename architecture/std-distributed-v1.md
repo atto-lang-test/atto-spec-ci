@@ -37,7 +37,7 @@ Proposed modules of `std.distributed`:
 | `lease` | Acquire, renew, release, expire | [atto-leases.rs](https://github.com/atto-open-infra/atto-leases.rs) |
 | `lock` | Mutual exclusion that returns a fenced guard | [atto-locks.rs](https://github.com/atto-open-infra/atto-locks.rs) |
 | `transaction` | Prepare, decide, recover | [atto-transactions.rs](https://github.com/atto-open-infra/atto-transactions.rs), [Theatre transactions v1](theatre-transactions-v1.md) |
-| `journal` | Fenced append-only event log, receipts, outbox | [atto-eventlog.rs](https://github.com/atto-open-infra/atto-eventlog.rs) (README only), [atto-inbox-outbox.rs](https://github.com/atto-open-infra/atto-inbox-outbox.rs) |
+| `journal` | Fenced append-only event log, receipts, outbox | [atto-eventlog.rs](https://github.com/atto-open-infra/atto-eventlog.rs), [atto-inbox-outbox.rs](https://github.com/atto-open-infra/atto-inbox-outbox.rs) |
 
 These modules expose one contract over existing providers. They do not add a
 second consensus engine.
@@ -207,15 +207,25 @@ the replicated journal:
 4. Wake the old owner. Its append is refused.
 5. Compact the Raft log, restart every voter and replay the full history.
 
-Code for all five steps is in
-[atto-eventlog.rs](https://github.com/atto-open-infra/atto-eventlog.rs): the
-journal ([#3](https://github.com/atto-open-infra/atto-eventlog.rs/pull/3)), the
-account ([#4](https://github.com/atto-open-infra/atto-eventlog.rs/pull/4)), with
-`decide` and `apply_event` in Atto compiled by the Cranelift backend, and five
-replicas through Raft
-([#5](https://github.com/atto-open-infra/atto-eventlog.rs/pull/5)). A Rust host
-plays the part of the actor, and the replicas run in one process without a
-network, so no obligation is claimed as passed.
+Code for these steps is in
+[atto-eventlog.rs](https://github.com/atto-open-infra/atto-eventlog.rs):
+
+- **Steps 1 to 4, with actors.** Two accounts are Atto actors, compiled by the
+  Cranelift backend and run on the native actor runtime
+  ([#7](https://github.com/atto-open-infra/atto-eventlog.rs/pull/7)). A host
+  process carries lines between them and the journal, because these actors
+  cannot open connections yet.
+- **Step 5, without actors.** A Rust host plays the part of the actor and calls
+  `decide` and `apply_event` in compiled Atto
+  ([#4](https://github.com/atto-open-infra/atto-eventlog.rs/pull/4),
+  [#5](https://github.com/atto-open-infra/atto-eventlog.rs/pull/5)).
+- **The journal.** It runs on one host
+  ([#3](https://github.com/atto-open-infra/atto-eventlog.rs/pull/3)), or as five
+  processes that use Raft over TLS
+  ([#6](https://github.com/atto-open-infra/atto-eventlog.rs/pull/6)).
+
+The tests run all processes on one machine and only simulate power loss. The
+actor is not a `define durable actor`. No obligation is claimed as passed.
 
 On Java, [atto-source.java #4128](https://github.com/atto-lang/atto-source.java/pull/4128)
 covers steps 1 to 4 for one node with the real actor runtime on SQLite. It kills

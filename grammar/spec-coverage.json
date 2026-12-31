@@ -848,6 +848,8 @@
         "arm_body",
         "expression_stmt",
         "if_test",
+        "param",
+        "param_list",
         "switch_arm"
       ]
     },

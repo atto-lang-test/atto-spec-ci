@@ -1,6 +1,6 @@
 # Actor state migration syntax v1: `upgrade from`
 
-Status: **accepted syntax design** (language owner, 2026-12-31). It is not in the grammar yet: that waits for the same source to run on the main backends. LLVM has a draft prototype for int fields; every conformance case is still `NOT_EXECUTED`.
+Status: **accepted syntax design** (language owner, 2026-12-31), merged for int-only actors on LLVM, Cranelift, Java and .NET, and for general actors on LLVM and Cranelift. It is not in the grammar yet; see [Next steps](#next-steps).
 Revised 2026-12-31 to match the rules merged since the first version (see [Changes](#changes-in-this-revision)).
 Refines the placeholder syntax in [cbc-verified-hot-upgrade-v1](cbc-verified-hot-upgrade-v1.md) (CBC21) and gives a source form to the migration function that [chapter 27, section 3.3](../spec/27-actor-heaps-stacks-and-hot-upgrade.md) requires.
 
@@ -102,10 +102,28 @@ Confirmed by the language owner on 2026-12-31.
 2. An actor may have several `upgrade from` blocks in v1, since fleets can skip versions.
 3. `renamed from` as shorthand is deferred until the block works on the main backends.
 
+## Implementation state
+
+| Backend | Actors with int fields only | General actors (`receive(ActorMail<T>)` with String, bool, enum or `ActorRef` fields) |
+| --- | --- | --- |
+| LLVM | merged, atto-source.llvm #2689 | merged, atto-source.llvm #2735 |
+| Cranelift | merged, atto-source.cranelift #1237 | merged, #1245; it runs on the runtime from atto-source.llvm #2735 |
+| Java | merged, atto-source.java #4117 | no blocks yet |
+| .NET | merged, atto-source.net #1365 | no blocks yet |
+
+The conformance registry stays `NOT_EXECUTED`. The [evidence file](https://github.com/atto-lang/atto-platform-conformance/blob/main/contracts/cbc21-verified-hot-upgrade-v1-evidence.json) records runs of HU05 to HU08 and HU15 with these blocks on LLVM and .NET.
+
+Not covered yet:
+
+- **Linear fields (HU04).** No backend has a linear or owned resource field that a block could move.
+- **Enums.** On the general actors, a field whose enum type changed its cases counts as a different type, so it can be neither carried nor read. This page does not say whether the header should be able to name the old cases.
+- **`await` in a block.** It is outside what a block may contain, but no test names it.
+
 ## Next steps
 
-1. Merge the LLVM prototype, atto-source.llvm #2689. Its gate runs HU02, HU03, HU07, HU08 and HU15 on int-only fields. HU06 is covered only by refusing impure blocks at compile time, and the linear-field rule cannot be exercised there yet.
-2. Repeat on Cranelift, Java and .NET from the same source.
-3. Record the results in the conformance evidence, then admit the grammar.
+1. Add the same blocks to general actors on Java and .NET.
+2. Record Java and Cranelift evidence from runs whose logs name the cases.
+3. Decide how a header names the old cases of an enum that changed.
+4. Admit the grammar.
 
 One trap for every backend: a rename keeps the number of fields, so a shape check cannot tell the old layout from the new one. After a failed block the runtime must refuse code for the new layout until the actor is routed back to its old schema.

@@ -241,6 +241,8 @@ fnc add(int a, int b) -> int
 end
 ```
 
+Each form also takes name-first parameters, so `fnc add(a: int, b: int): int { return a + b; }` declares the same function again. `routine` and `mtd` accept both orders too ([parameter order](01-source-and-syntax.md#parameter-order)).
+
 The same rule applies to methods. A file may mix forms, since one declaration's form does not affect another's.
 
 Only the first two forms run on free functions today. See [chapter 19](19-observed-status-2026-11-03.md).
