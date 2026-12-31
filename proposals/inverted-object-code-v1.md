@@ -36,6 +36,17 @@ pub fnc main(): int {
 
 **5. Actors own stores; actors are not rows.** An actor may keep an `InvertedArray<T>` in its state, under the existing state rules. A row borrowed from that state ends with the state access. `define inverted actor` stays a syntax error, as [chapter 10](../spec/10-dop-and-realtime.md) already says. Putting many actors' states into shared columns would break the rule that each actor has its own heap.
 
+**6. No `inverted` on actor state.** `define inverted state on actor A` and an `inverted { ... }` block inside a state declaration were considered and are not proposed. An actor has one state, so its columns would have one row each and no loop would gain. Columns help an actor that owns many objects, and there the marker belongs on the element type:
+
+```atto
+define state on actor World as {
+  int tick;
+  InvertedArray<Particle> ps;
+}
+```
+
+Grouping the busy fields of one state so that they share cache lines is a separate layout question.
+
 ## Decisions needed
 
 | Question | Choice made by the two implementations below |
