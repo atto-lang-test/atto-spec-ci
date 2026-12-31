@@ -363,7 +363,10 @@ param            = [ "mut" ] type identifier
    declarations-v1.md). R3: no ownership operator in a formal; a `mut` or `rebind`
    formal accepts `take!` from the caller. `byval` passes by value
    (proposals/byval-byref-terminology-v1.md). See
-   decisions/2026-12-31-ownership-operators-call-site-only.md. *)
+   decisions/2026-12-31-ownership-operators-call-site-only.md.
+   `type identifier` and `identifier ":" type` are the same parameter in
+   every fnc, routine, mtd, constructor, handler and lambda, and may be
+   mixed (spec/01-source-and-syntax.md, "Parameter order"). *)
 
 body             = "{" { statement } "}" | statement_list "end" ;
 statement_list   = statement { statement } ;

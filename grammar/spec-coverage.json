@@ -851,6 +851,8 @@
         "if_test",
         "match_arm",
         "match_stmt",
+        "param",
+        "param_list",
         "switch_arm"
       ]
     },
