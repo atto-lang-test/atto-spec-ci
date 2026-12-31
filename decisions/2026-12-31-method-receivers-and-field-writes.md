@@ -55,6 +55,10 @@ same day.
    without `mut` promises that the method changes nothing, and the compiler
    checks the promise. An interface method has no body, so chapter 27 still
    applies: `mut self` marks a method that may change the object.
+   A call through a base class can run an override. A base method with no written
+   receiver therefore counts as changing the object when an override in the
+   program does. A base method written `(self)` is a read-only slot in the sense
+   of chapter 27, so an override that changes the object is an error.
 7. **Overloading ignores the receiver.** Its form, name and `mut` are not part of
    the method's arity or overload key. Declaring `x(int n)` together with
    `x(mut self, int n)`, `x(mut self)(int n)` or `x(mut this)(int n)` in one
@@ -71,6 +75,7 @@ same day.
   access to `state { }` fields in any actor.
 - A call through a read-only borrow to a method that changes the object.
 - A write in a method whose receiver is written `(self)`.
+- An override that changes the object, where the base method is written `(self)`.
 - Two methods that differ only in how the receiver is written.
 - A receiver written twice in one method, as in `change(mut self)(mut self): int`
   or `change(mut this)(mut self): int`.
@@ -91,11 +96,17 @@ error needs an update.
 
 ## Backend status
 
-No backend implements rules 5 to 7 completely. Observed on the compilers that
-atto-spin pinned on 2026-12-31: LLVM, Cranelift and .NET reject a field write in
-a method without `mut self`. Java accepts a direct field write but rejects a
-change made through a nested object or another method. Java also does not parse a
-renamed receiver and allows one constructor per class.
+Rules 5 to 7 are in open pull requests, checked locally on 2026-12-31 and not yet
+by hosted CI:
+
+- Cranelift: atto-source.cranelift #1221 for `main` and #1225 for the branch that
+  LLVM's frontend is copied from.
+- LLVM: atto-source.llvm #2691 refreshes that copy.
+- .NET: atto-source.net #1357.
+- Java: renamed receivers merged in atto-source.java #4101. Writes through a
+  nested object or another method are in #4104.
+
+Java, LLVM and Cranelift still allow only one constructor per class.
 
 ## Conformance
 
