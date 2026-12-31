@@ -5,7 +5,7 @@
 //! cargo test --test circt -- --ignored
 //! ```
 
-use atto_hdl::{backend::mlir, backend::sv, compile, parse, Emit};
+use atto_hdl::{backend::mlir, backend::sv, compile, compile_int, parse, Emit};
 use serde_json::Value;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -61,11 +61,17 @@ const REFUTED: &str = "SAT proof finished - model found: FAIL!";
 
 /// Compare two designs, both named `ores_f`, with a Yosys SAT miter.
 fn check_equivalence(ours: &str, circt: &str, expect_equal: bool, dir: &Path) {
+    let gold = ours.replace("module ores_f(", "module gold(");
+    check_against_gold(&gold, circt, "f", expect_equal, dir);
+}
+
+/// Compare module `gold` with module `ores_<name>` of a design, for all inputs.
+fn check_against_gold(ours: &str, circt: &str, name: &str, expect_equal: bool, dir: &Path) {
     std::fs::write(dir.join("ours.sv"), ours).unwrap();
     std::fs::write(dir.join("circt.sv"), circt).unwrap();
     let script = format!(
-        "read_verilog -sv ours.sv; rename ores_f gold; read_verilog -sv circt.sv; \
-         proc; opt; miter -equiv -make_assert gold ores_f miter; flatten miter; \
+        "read_verilog -sv ours.sv; read_verilog -sv circt.sv; \
+         proc; opt; miter -equiv -make_assert gold ores_{name} miter; flatten miter; \
          sat {} -prove-asserts -show-inputs -show-outputs miter",
         if expect_equal { "-verify" } else { "-falsify" }
     );
@@ -166,4 +172,139 @@ fn circt_verilog_is_equivalent_to_ours() {
         "CIRCT_EQUIVALENCE_PASS: {} proofs; 2 mutants refuted",
         sources.len()
     );
+}
+
+/// `core/types.atto` against bit-pattern definitions written by hand, for
+/// every 64-bit input, through both back ends.
+#[test]
+#[ignore = "needs circt-opt and yosys"]
+fn core_types_rtl_is_proved_against_bit_patterns() {
+    let source = include_str!("../../../core/types.atto");
+    let ours = compile_int(source, Emit::SystemVerilog).unwrap();
+    let dir = TempDir::new("core-types");
+    let circt = export_verilog(&compile_int(source, Emit::Mlir).unwrap(), &dir.0);
+    // A signed value fits N bits when its top 65-N bits are all equal.
+    let constants = [
+        ("int_value_bits", "64'h40"),
+        ("bool_value_bits", "64'h1"),
+        ("byte_value_bits", "64'h8"),
+        ("int_min_value", "{1'b1, 63'b0}"),
+        ("int_max_value", "{1'b0, {63{1'b1}}}"),
+    ];
+    let predicates = [
+        ("fits_i8", "&in_value[63:7] | ~|in_value[63:7]"),
+        ("fits_i16", "&in_value[63:15] | ~|in_value[63:15]"),
+        ("fits_i32", "&in_value[63:31] | ~|in_value[63:31]"),
+        ("fits_i64", "1'b1"),
+        ("fits_u8", "~|in_value[63:8]"),
+        ("fits_u16", "~|in_value[63:16]"),
+        ("fits_u32", "~|in_value[63:32]"),
+        ("fits_u64", "~in_value[63]"),
+    ];
+    let constants = constants.map(|(n, e)| {
+        (
+            n,
+            format!("module gold(output [63:0] out_result); assign out_result = {e}; endmodule\n"),
+        )
+    });
+    let predicates = predicates
+        .map(|(n, e)| (n, format!("module gold(input [63:0] in_value, output out_result); assign out_result = {e}; endmodule\n")));
+    let mut proofs = 0;
+    for (name, gold) in constants.iter().chain(&predicates) {
+        for design in [&ours, &circt] {
+            check_against_gold(gold, design, name, true, &dir.0);
+            proofs += 1;
+        }
+    }
+    assert_eq!(proofs, 2 * ours.matches("endmodule").count());
+    // Negative controls: an off-by-one bound and an unsigned comparison.
+    let i8_gold = &predicates[0].1;
+    for (from, to) in [
+        ("<= 64'sh000000000000007f", "< 64'sh000000000000007f"),
+        ("64'sh", "64'h"),
+    ] {
+        let wrong = ours.replace(from, to);
+        assert_ne!(ours, wrong);
+        check_against_gold(i8_gold, &wrong, "fits_i8", false, &dir.0);
+    }
+    println!("CORE_TYPES_RTL_PASS: {proofs} proofs; 2 mutants refuted");
+}
+
+/// Every `int` profile operator against independent definitions of its value
+/// and fault, for all inputs, through both back ends.
+#[test]
+#[ignore = "needs circt-opt and yosys"]
+fn int_profile_operators_are_proved_for_all_inputs() {
+    // Overflow by sign rules; signed order by flipping the sign bit.
+    const DEFS: &str = "
+        wire [63:0] add = in_a + in_b, sub = in_a - in_b, inc = in_a + 64'd1;
+        wire add_f = (in_a[63] == in_b[63]) & (add[63] != in_a[63]);
+        wire sub_f = (in_a[63] != in_b[63]) & (sub[63] != in_a[63]);
+        wire inc_f = in_a == {1'b0, {63{1'b1}}};
+        wire lt = {~in_a[63], in_a[62:0]} < {~in_b[63], in_b[62:0]};
+        wire eq = ~|(in_a ^ in_b);
+    ";
+    // (type, source, value when there is no fault, fault)
+    let cases = [
+        ("int", "a + b", "add", Some("add_f")),
+        ("int", "a - b", "sub", Some("sub_f")),
+        ("int", "-a", "~in_a + 64'd1", Some("in_a == {1'b1, 63'b0}")),
+        ("int", "a + b - b", "in_a", Some("add_f")),
+        ("bool", "a < b", "lt", None),
+        ("bool", "a <= b", "lt | eq", None),
+        ("bool", "a > b", "~(lt | eq)", None),
+        ("bool", "a >= b", "~lt", None),
+        ("bool", "a == b", "eq", None),
+        ("bool", "a != b", "~eq", None),
+        ("bool", "c && !d", "c_only", None),
+        ("bool", "c || d", "in_c | in_d", None),
+        ("bool", "c == d", "~(in_c ^ in_d)", None),
+        ("bool", "c != d", "in_c ^ in_d", None),
+        ("bool", "c && a + 1 > b", "in_c & gt1", Some("in_c & inc_f")),
+        (
+            "bool",
+            "c || a + 1 > b",
+            "in_c | gt1",
+            Some("~in_c & inc_f"),
+        ),
+        ("bool", "a + 1 > b && c", "in_c & gt1", Some("inc_f")),
+        ("bool", "!(a + 1 > b)", "~gt1", Some("inc_f")),
+    ];
+    let dir = TempDir::new("int-operators");
+    let ports = "input [63:0] in_a, input [63:0] in_b, input in_c, input in_d";
+    let mut proofs = 0;
+    for (ty, expr, value, fault) in cases {
+        let source = format!("fnc f(int a, int b, bool c, bool d): {ty} {{ return {expr}; }}");
+        let range = if ty == "int" { "[63:0] " } else { "" };
+        let (fault_port, fault_body) = match fault {
+            Some(f) => (", output out_fault", format!("assign out_fault = {f};")),
+            None => ("", "wire out_fault = 1'b0;".into()),
+        };
+        let gold = format!(
+            "module gold({ports}, output {range}out_result{fault_port});{DEFS}
+             wire c_only = in_c & ~in_d;
+             wire gt1 = {{~in_b[63], in_b[62:0]}} < {{~inc[63], inc[62:0]}};
+             {fault_body}
+             assign out_result = out_fault ? 0 : ({value});
+             endmodule\n"
+        );
+        let ours = compile_int(&source, Emit::SystemVerilog).unwrap();
+        let circt = export_verilog(&compile_int(&source, Emit::Mlir).unwrap(), &dir.0);
+        for design in [&ours, &circt] {
+            check_against_gold(&gold, design, "f", true, &dir.0);
+            proofs += 1;
+        }
+        // Negative controls: a missing overflow check and a lost short circuit.
+        let mutation = match expr {
+            "a + b" => Some(("t_0[64] ^ t_0[63]", "1'b0")),
+            "c && a + 1 > b" => Some(("(in_c & (t_0", "(1'b1 & (t_0")),
+            _ => None,
+        };
+        if let Some((from, to)) = mutation {
+            let wrong = ours.replace(from, to);
+            assert_ne!(ours, wrong, "{ours}");
+            check_against_gold(&gold, &wrong, "f", false, &dir.0);
+        }
+    }
+    println!("INT_PROFILE_PASS: {proofs} proofs; 2 mutants refuted");
 }

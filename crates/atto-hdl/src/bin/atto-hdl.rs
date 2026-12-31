@@ -1,15 +1,16 @@
-//! `atto-hdl [--emit=sv|--emit=mlir] INPUT.atto [OUTPUT]`
+//! `atto-hdl [--profile=int] [--emit=sv|--emit=mlir] INPUT.atto [OUTPUT]`
 //!
+//! `--profile=int` selects files of functions over `int` and `bool`.
 //! Writes the artifact to OUTPUT (which must not exist yet) or to stdout.
 //! Exit codes: 0 success, 1 compile or I/O failure, 2 usage.
 
-use atto_hdl::{compile, Emit};
+use atto_hdl::{compile, compile_int, Emit};
 use std::fs::{self, OpenOptions};
 use std::io::{Read, Write};
 use std::process::ExitCode;
 
 const MAX_SOURCE_BYTES: u64 = 128 * 1024;
-const USAGE: &str = "Usage: atto-hdl [--emit=sv|--emit=mlir] INPUT.atto [OUTPUT]";
+const USAGE: &str = "Usage: atto-hdl [--profile=int] [--emit=sv|--emit=mlir] INPUT.atto [OUTPUT]";
 
 fn read_bounded_source(path: &str) -> Result<String, String> {
     // Do not follow symlinks or block on FIFOs/devices.
@@ -30,6 +31,10 @@ fn read_bounded_source(path: &str) -> Result<String, String> {
 fn run(args: &[String]) -> Result<(), (u8, String)> {
     let mut emit = Emit::SystemVerilog;
     let mut rest = args;
+    let int_profile = rest.first().is_some_and(|a| a == "--profile=int");
+    if int_profile {
+        rest = &rest[1..];
+    }
     if let Some(flag) = rest.first().filter(|a| a.starts_with("--emit=")) {
         emit = match flag.as_str() {
             "--emit=sv" => Emit::SystemVerilog,
@@ -42,6 +47,7 @@ fn run(args: &[String]) -> Result<(), (u8, String)> {
         return Err((2, USAGE.into()));
     }
     let source = read_bounded_source(&rest[0]).map_err(|e| (1, e))?;
+    let compile = if int_profile { compile_int } else { compile };
     let artifact = compile(&source, emit).map_err(|e| (1, e.to_string()))?;
     match rest.get(1) {
         Some(out) => {

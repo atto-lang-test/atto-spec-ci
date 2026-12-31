@@ -8,6 +8,7 @@ on:
     paths:
       - 'crates/atto-hdl/**'
       - 'src/**'
+      - 'core/**'
       - 'tests/**'
       - '.github/workflows/atto-hdl-rust.yml'
 permissions:
@@ -106,3 +107,5 @@ jobs:
             --ignored --nocapture --test-threads=1 | tee "$RUNNER_TEMP/circt.log"
           grep -F 'CIRCT_CORPUS_PASS:' "$RUNNER_TEMP/circt.log"
           grep -F 'CIRCT_EQUIVALENCE_PASS:' "$RUNNER_TEMP/circt.log"
+          grep -F 'CORE_TYPES_RTL_PASS:' "$RUNNER_TEMP/circt.log"
+          grep -F 'INT_PROFILE_PASS:' "$RUNNER_TEMP/circt.log"

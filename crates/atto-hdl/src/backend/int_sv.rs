@@ -1,0 +1,118 @@
+//! SystemVerilog back end for the `int` profile: one module per function.
+
+use crate::int_hir::{ArithOp, CmpOp, Expr, Function, Library, LogicOp, Ty, Value};
+use std::fmt::Write;
+
+pub fn emit(library: &Library) -> String {
+    let mut out = String::from(
+        "// Generated from EXPERIMENTAL AttoLang hardware subset (int profile)\n\
+         // int is signed 64-bit and bool is one bit\n\
+         // Checked arithmetic: on overflow out_fault is 1 and out_result is 0\n",
+    );
+    for f in library.functions() {
+        out.push('\n');
+        module(f, &mut out);
+    }
+    out
+}
+
+fn logic(ty: Ty) -> &'static str {
+    match ty {
+        Ty::Int => "logic signed [63:0]",
+        Ty::Bool => "logic",
+    }
+}
+
+fn module(f: &Function, out: &mut String) {
+    let mut ports: Vec<String> = f
+        .params
+        .iter()
+        .map(|p| format!("    input {} in_{}", logic(p.ty), p.name))
+        .collect();
+    let ty = f.body.ty();
+    ports.push(format!("    output {} out_result", logic(ty)));
+    let mut wires = String::new();
+    let mut next = 0;
+    let (value, fault) = lower(&f.body, &mut wires, &mut next);
+    if fault.is_some() {
+        ports.push("    output logic out_fault".into());
+    }
+    let _ = write!(
+        out,
+        "module ores_{}(\n{}\n);\n{}",
+        f.name,
+        ports.join(",\n"),
+        wires
+    );
+    let _ = match fault {
+        None => writeln!(out, "    assign out_result = {};", value),
+        Some(fault) => writeln!(
+            out,
+            "    assign out_fault = {};\n    assign out_result = out_fault ? {} : {};",
+            fault,
+            if ty == Ty::Int { "64'sd0" } else { "1'b0" },
+            value
+        ),
+    };
+    out.push_str("endmodule\n");
+}
+
+/// Returns the value and the condition under which computing it faults.
+/// Every `int` operand is a signed 64-bit name or literal, so comparisons are
+/// signed and the 65-bit wires below sign-extend their operands.
+fn lower(e: &Expr, wires: &mut String, next: &mut usize) -> (String, Option<String>) {
+    let either = |a: Option<String>, b: Option<String>| match (a, b) {
+        (Some(a), Some(b)) => Some(format!("({} | {})", a, b)),
+        (a, b) => a.or(b),
+    };
+    match e {
+        Expr::Input { name, .. } => (format!("in_{}", name), None),
+        Expr::Const(Value::Int(v)) => (format!("64'sh{:016x}", v), None),
+        Expr::Const(Value::Bool(v)) => (format!("1'b{}", *v as u8), None),
+        Expr::Arith { op, lhs, rhs } => {
+            let (a, fa) = lower(lhs, wires, next);
+            let (b, fb) = lower(rhs, wires, next);
+            let n = *next;
+            *next += 1;
+            let op = match op {
+                ArithOp::Add => "+",
+                ArithOp::Sub => "-",
+            };
+            let _ = write!(
+                wires,
+                "    wire signed [64:0] t_{n} = {a} {op} {b};\n    \
+                 wire signed [63:0] v_{n} = t_{n}[63:0];\n"
+            );
+            // The exact result fits when both top bits agree.
+            let fault = format!("(t_{n}[64] ^ t_{n}[63])");
+            (format!("v_{n}"), either(either(fa, fb), Some(fault)))
+        }
+        Expr::Compare { op, lhs, rhs } => {
+            let (a, fa) = lower(lhs, wires, next);
+            let (b, fb) = lower(rhs, wires, next);
+            let op = match op {
+                CmpOp::Eq => "==",
+                CmpOp::Ne => "!=",
+                CmpOp::Lt => "<",
+                CmpOp::Le => "<=",
+                CmpOp::Gt => ">",
+                CmpOp::Ge => ">=",
+            };
+            (format!("({} {} {})", a, op, b), either(fa, fb))
+        }
+        Expr::Logic { op, lhs, rhs } => {
+            let (a, fa) = lower(lhs, wires, next);
+            let (b, fb) = lower(rhs, wires, next);
+            let (symbol, reached) = match op {
+                LogicOp::And => ("&", a.clone()),
+                LogicOp::Or => ("|", format!("(!{})", a)),
+            };
+            let fb = fb.map(|fb| format!("({} & {})", reached, fb));
+            (format!("({} {} {})", a, symbol, b), either(fa, fb))
+        }
+        Expr::Not(e) => {
+            let (a, fa) = lower(e, wires, next);
+            (format!("(!{})", a), fa)
+        }
+    }
+}
