@@ -18,7 +18,8 @@ same day.
    name_of_mtd(mut this)(int foo) -> void { }   // the receiver is named this
    ```
 
-   `name_of_mtd(mut self, int foo)` stays supported but is not preferred.
+   `name_of_mtd(mut self, int foo)` stays supported but is not preferred. A method
+   names its receiver at most once.
 3. **Actor state changes through `handle_state`.** The mutable part of an actor
    is `self.state`, reached with `self.handle_state(critical-read |s| -> ...)`
    and `self.handle_state(critical-write |s| -> ...)`.
@@ -71,6 +72,8 @@ same day.
 - A call through a read-only borrow to a method that changes the object.
 - A write in a method whose receiver is written `(self)`.
 - Two methods that differ only in how the receiver is written.
+- A receiver written twice in one method, as in `change(mut self)(mut self): int`
+  or `change(mut this)(mut self): int`.
 - A receiver on a constructor.
 
 ## What this changes
@@ -97,7 +100,7 @@ renamed receiver and allows one constructor per class.
 ## Conformance
 
 Obligations are in `conformance/method-receivers-and-field-writes-v1.json`. All
-are `NOT_EXECUTED`. Six rejected programs are in `conformance/negative/` (`field-write-val`,
+are `NOT_EXECUTED`. Seven rejected programs are in `conformance/negative/` (`field-write-val`,
 `receiver-*`). They are not in its `manifest.json` yet, because each listed case
 needs recorded results from four backends. The diagnostic codes in them are
 proposed.
