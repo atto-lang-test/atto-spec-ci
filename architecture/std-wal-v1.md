@@ -175,10 +175,10 @@ should replace the others only after it passes the same tests and is measured to
 be faster.
 
 It is not faster so far. When SQLite also puts waiting callers in one transaction,
-the two are about equal in the
-[first comparison](https://github.com/atto-open-infra/atto-wal.rs/blob/main/docs/CONTRACT.md#compared-with-sqlite),
-which ran on a busy machine. The gain comes from sharing the sync, so a SQLite
-provider should do that first.
+SQLite wins every round of the
+[first comparison](https://github.com/atto-open-infra/atto-wal.rs/blob/main/docs/CONTRACT.md#compared-with-sqlite)
+on Linux, and neither is ahead on a Mac. The gain comes from sharing the sync, so
+a SQLite provider should do that first.
 
 ## 7. First proof
 
