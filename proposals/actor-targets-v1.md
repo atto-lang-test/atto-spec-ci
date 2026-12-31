@@ -142,8 +142,7 @@ in the same slot never receives its mail.
 `ActorGroup<T>.broadcast(x)` sends to every member at the moment of the call and
 returns a `DeliveryReport`. `dispatch_one` picks a single member. Joining a group
 does not subscribe an actor to anything. A group is typed by message, like a target
-list. The job envelope page currently writes `ActorGroup<A>` with an actor class and
-needs to be aligned.
+list, so its members may be different actor classes.
 
 ## PubSub keyed by an enum
 
