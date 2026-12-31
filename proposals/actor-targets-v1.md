@@ -121,18 +121,47 @@ in order and return a report that must be used.
 | Member | Meaning |
 |---|---|
 | `count` | Recipients attempted |
-| `admitted_count` | Mailboxes that accepted the message |
+| `admitted_count` | Mailboxes that reserved room for the message |
 | `status_at(index)` | `Admitted`, `Full`, `Closed`, `Terminated` or `Denied` |
 
 `Full` is a mailbox at its limit. `Closed` is an actor that is stopping. `Terminated`
 is one that has ended. `Denied` is missing authority, and is checked first so
-that it does not reveal whether the actor is alive. Admitted means queued, not
-processed. Mail that was accepted stays accepted when another recipient refuses.
-Each mailbox keeps the sender's order. There is no order across mailboxes.
+that it does not reveal whether the actor is alive.
+
+**`Admitted` means that room was reserved, not that the message will arrive.** A turn's
+sends are published when the turn commits, as [chapter 18](../spec/18-runtime-guarantees.md#commit)
+says. The message is lost if the turn fails, or if the recipient ends first.
+A refusal by one recipient does not undo the others. The room counts against each
+mailbox's limit until the turn ends.
+
 
 The sender chooses the policy: ignore a loss, count it, or panic when a barrier downstream
-would otherwise wait forever. Waiting for space is not offered because two
+would otherwise wait forever. A panic fails the turn, so nobody receives that turn's messages,
+including the recipients that reported `Admitted`. Waiting for space is not offered because two
 actors in a cycle could wait for each other.
+
+## Turns and order
+
+- **A failed turn sends nothing.** Every `send`, `broadcast` and `publish` of that turn is
+  dropped and the reserved room is released.
+- **An `await` ends a turn.** This page assumes that every `await` commits the state and the sends made so far.
+  A later failure in the same receive does not take them back.
+  [Draft atto-spec#1212](https://github.com/atto-lang/atto-spec/pull/1212) recommends this rule, which is still open as S-67.
+
+**Order from one sender.** Mail from one sender to one mailbox arrives in the order the
+sender's turns commit, and within a turn in the order it was sent. When one turn
+starts after another has committed, its mail always arrives later.
+
+| Two sends by one actor to one mailbox | Order |
+|---|---|
+| In the same turn | As sent |
+| In one receive, before and after an `await` | As sent |
+| In two receives of a `serial` actor | As the receives ran |
+| In two turns that overlap, such as receives of an ordinary actor or a child task | Either. Do not rely on it |
+
+There is no order between senders or across mailboxes. `mail.sequence` does not add one.
+It identifies an accepted send and is never reused, but it may have gaps and may arrive out of number order.
+A gap does not mean that mail was lost.
 
 ## Restarts
 
