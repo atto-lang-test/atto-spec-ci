@@ -2,7 +2,7 @@
 
 **Status: PROPOSED (2026-12-31).** Target contract only. No backend implements it and it certifies nothing. AttoAssembly v3 must not run untrusted code.
 
-This builds on the [linear memory proposal](attoassembly-linear-memory.md), [TenantVM terminology](../spec/tenant-vm-terminology.md), [chapter 18](../spec/18-runtime-guarantees.md) and [chapter 27](../spec/27-actor-heaps-stacks-and-hot-upgrade.md). Memory layout and access lowering are in the [v4 memory profile](https://github.com/atto-lang/atto-assembly/blob/main/spec/v4-memory.md).
+This builds on the [linear memory proposal](attoassembly-linear-memory.md), [TenantVM terminology](../spec/tenant-vm-terminology.md), [chapter 18](../spec/18-runtime-guarantees.md) and [chapter 27](../spec/27-actor-heaps-stacks-and-hot-upgrade.md). It applies to the existing TenantVm runtime and does not define another one. Memory layout and access lowering are in the [v4 memory profile](https://github.com/atto-lang/atto-assembly/blob/main/spec/v4-memory.md).
 
 ## Motivation
 
@@ -28,7 +28,7 @@ Trusted: the validator, the AOT compiler, the host runtime and the operating sys
 | ID | Requirement |
 | --- | --- |
 | ATP-01 | A tenant supplies a module, never native code. The host validates it and compiles it with its own compiler. The artifact is bound to the module digest, compiler version, target and policy |
-| ATP-02 | Each actor incarnation has its own region. No guest instruction can name memory outside the region of the actor it runs for |
+| ATP-02 | Each tenant has its own guarded window, and each actor incarnation its own region inside it. No guest instruction can name memory outside the region of the actor it runs for |
 | ATP-03 | Every guest memory access is bounds checked and also masked, so a mispredicted check stays inside the region |
 | ATP-04 | Function table and capability indexes are masked in the same way. A mispredicted index reaches only a valid entry of the same signature |
 | ATP-05 | Data races inside a region cannot affect the host. Host calls copy guest arguments once and validate the copy |
@@ -50,6 +50,14 @@ No complete defense against speculative execution attacks is known. This profile
 - Source syntax, typing, ownership and the formatter are unchanged.
 - The default concurrent actor and the `serial` modifier keep their meaning from [chapter 22](../spec/22-concurrency-and-shared-ownership.md).
 - Until this profile is qualified, untrusted guests use validated Wasm. A host asked to run an untrusted AttoAssembly module returns `UNSUPPORTED` or `DENIED`.
+
+## Existing contracts to reconcile
+
+This proposal does not change atto-platform-conformance. Its `tenant-isolation-v2` contract differs in three places, and each needs a decision there before this profile can be qualified:
+
+1. It admits only validated Wasm and Truffle in a Graal isolate as untrusted guest code. AttoAssembly is on neither list.
+2. It says "no actor reentrancy". Owner decision 4 and [chapter 22](../spec/22-concurrency-and-shared-ownership.md) make ordinary actors concurrent. The TenantVm runtime also runs one turn at a time per actor today.
+3. It lists speculative and timing side channels as an accepted risk. ATP-03 to ATP-07 would narrow that.
 
 ## Negative cases
 
