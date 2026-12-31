@@ -10,7 +10,6 @@
         "block_kind",
         "capability_decl",
         "marker_decl",
-        "module_decl",
         "named_block_decl"
       ]
     },
@@ -27,6 +26,12 @@
       "doc": "decisions/2026-12-22-suspension.md",
       "productions": [
         "do_nb_stmt"
+      ]
+    },
+    {
+      "doc": "decisions/2026-12-31-dotted-module-names.md",
+      "productions": [
+        "module_decl"
       ]
     },
     {
@@ -219,7 +224,6 @@
         "block_kind",
         "capability_decl",
         "marker_decl",
-        "module_decl",
         "named_block_decl"
       ]
     },
@@ -300,7 +304,6 @@
         "block_kind",
         "capability_decl",
         "marker_decl",
-        "module_decl",
         "named_block_decl"
       ]
     },
@@ -348,6 +351,7 @@
         "mixed_import",
         "mixed_item",
         "mixed_items",
+        "module_decl",
         "module_kind",
         "namespace_import",
         "namespace_kind",
@@ -631,7 +635,6 @@
         "block_kind",
         "capability_decl",
         "marker_decl",
-        "module_decl",
         "named_block_decl"
       ]
     },
@@ -788,7 +791,6 @@
         "block_kind",
         "capability_decl",
         "marker_decl",
-        "module_decl",
         "named_block_decl"
       ]
     },

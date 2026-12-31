@@ -510,11 +510,14 @@ layout_decl      = "define" [ visibility ] "layout" identifier "for" type "as"
 layout_member    = ( "representation" | "alignment" | "lanes" ) expression
                  | "groups" list_literal ;
 (* TARGET 2026-12-26: language/define-layout-v1.md. *)
+module_decl      = "define" [ visibility ] "module" qualified_name
+                   ( "as" { declaration } "end" | "{" { declaration } "}" ) ;
+(* TARGET 2026-12-31: decisions/2026-12-31-dotted-module-names.md and
+   language/import-selectors-v1.md section 4. The name is one flat logical
+   name of at most eight components, not a path of nested modules. *)
 capability_decl  = "define" [ visibility ] "capability" identifier "for"
                    effect_permission "as" { identifier expression } "end" ;
 annotation_decl  = "define" "annotation" identifier "{" { field_decl } "}" ;
-module_decl      = "define" [ visibility ] "module" identifier
-                   ( "as" { declaration } "end" | "{" { declaration } "}" ) ;
 marker_decl      = "define" [ visibility ] ( "marker" | "brand" ) symbol_literal semicolon ;
 named_block_decl = "define" [ visibility ] [ "static" ] block_kind identifier
                    [ "for" type ] "as" { block_item } "end" ;
