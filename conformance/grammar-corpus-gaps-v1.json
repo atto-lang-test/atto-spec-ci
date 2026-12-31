@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "contract": "grammar-corpus-gaps-v1",
+  "status": "NOT_EXECUTED",
+  "source": "decisions/2026-12-31-grammar-corpus-gaps.md",
+  "note": "tests/grammar-acceptance.test.mjs checks the grammar in CI. Parser cases stay NOT_EXECUTED until a backend parses them with recorded evidence.",
+  "cases": [
+    {"id": "GCG-01", "obligation": "a backend parses define pub const MAX: int = 1000; and define const C = add::curry $, $; and rejects a const declaration without its semicolon", "kind": "positive", "status": "NOT_EXECUTED"},
+    {"id": "GCG-02", "obligation": "a backend parses the direct arm is Type as binding -> e with an immutable branch-local binding, parses on is Type as val binding, and rejects on is Type as binding", "kind": "positive", "status": "NOT_EXECUTED"},
+    {"id": "GCG-03", "obligation": "a backend resolves import ids from +src/durable/ids; where a path segment is a reserved word", "kind": "positive", "status": "NOT_EXECUTED"},
+    {"id": "GCG-04", "obligation": "a backend parses #![deny(unsafe)] with a reserved word as the attribute argument", "kind": "positive", "status": "NOT_EXECUTED"},
+    {"id": "GCG-05", "obligation": "a backend parses const Pattern p = regex! digits; and [on 5, is int, regex! digits] as Pattern values", "kind": "positive", "status": "NOT_EXECUTED"},
+    {"id": "GCG-06", "obligation": "a backend parses name(mut self)(int foo) -> void { } and name(mut this)(int foo) -> void { } and rejects a receiver written twice", "kind": "positive", "status": "NOT_EXECUTED"}
+  ]
+}

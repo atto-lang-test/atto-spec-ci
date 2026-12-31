@@ -291,3 +291,34 @@ test("module names may be dotted and take either body form", () => {
     "define module foo. as end", "define module .foo as end", "define module foo..bar { }",
     "define module foo.bar { end", "define module foo.bar as }");
 });
+
+test("forms the atto-poc corpus needs that the spec already defines", () => {
+  // decisions/2026-12-31-grammar-corpus-gaps.md
+  // GCG-01: a const declaration ends with its semicolon; its initializer is
+  // an expression root (language/explicit-invocation-v1.md).
+  accept("const_decl", "define pub const MAX: int = 1000;", "define const C = add::curry $, $;",
+    "define pub const C: Fnc<int, int> = f::compose g;", "define const R = f::ref;",
+    "define const Q = sql<Db>\"SELECT 1\";", "define const F = |int x| -> 1;");
+  reject("const_decl", "define const MAX: int = 1000", "define const = 1;", "define const C = ;");
+  // GCG-02: `is T as x` without a binding kind (language/ready-or-future-v1.md).
+  // After `on` the kind stays required (language/type-tests-casts-and-using-v1.md).
+  accept("match_arm", "is Route as route -> 1", "on is Route as val route -> 1", "is Stop -> 2",
+    "is Route as route when route.ok -> 1");
+  reject("match_arm", "is Route as -> 1", "is Route as route route -> 1", "on is Route as route -> 1");
+  // GCG-03: reserved words as project path segments (language/static-imports-v2.md).
+  accept("import_decl", "import ids from +src/durable/ids;", "import a from +src/actor/state;");
+  reject("import_decl", "import ids from +src//ids;", "import ids from +/ids;");
+  // GCG-04: reserved words as attribute arguments
+  // (language/unified-annotations-attributes-v1.md).
+  accept("inner_attribute", "#![deny(unsafe)]", "#![permissions(net.listen(\"127.0.0.1:1\"))]");
+  reject("inner_attribute", "#![deny(unsafe]", "#![]");
+  // GCG-05: Pattern values (language/regex-bang-patterns-v1.md,
+  // language/first-class-pattern-values-v1.md).
+  accept("expression", "regex! digits", "[on 5, is int, regex! digits]", "[on \"foo\", is Int, implements Foo]");
+  reject("expression", "regex!", "[regex!]");
+  // GCG-06: written receivers named self or this
+  // (decisions/2026-12-31-method-receivers-and-field-writes.md).
+  accept("member", "name_of_mtd(int foo) -> void { }", "name_of_mtd(mut self)(int foo) -> void { }",
+    "name_of_mtd(mut this)(int foo) -> void { }", "name_of_mtd(mut self, int foo) -> void { }");
+  reject("member", "name_of_mtd(mut self)(mut self)(int foo) -> void { }", "name_of_mtd(mut)(int foo) -> void { }");
+});

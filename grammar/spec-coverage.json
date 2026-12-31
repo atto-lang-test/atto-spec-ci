@@ -34,6 +34,14 @@
       ]
     },
     {
+      "doc": "decisions/2026-12-31-grammar-corpus-gaps.md",
+      "productions": [
+        "const_decl",
+        "match_arm",
+        "match_stmt"
+      ]
+    },
+    {
       "doc": "decisions/2026-12-31-method-receivers-and-field-writes.md",
       "productions": [
         "actor_method",
@@ -238,35 +246,9 @@
     {
       "doc": "language/default-namespace-and-reexports-v1.md",
       "productions": [
-        "builtin_name",
-        "direct_import",
-        "direct_path",
-        "direct_tree",
-        "export_list",
-        "export_spec",
-        "external_source",
-        "group_leaf",
-        "import_decl",
-        "import_group",
-        "import_kind",
-        "import_root",
-        "import_source",
-        "mixed_import",
-        "mixed_item",
-        "mixed_items",
-        "module_kind",
-        "namespace_import",
-        "namespace_kind",
-        "namespace_list",
-        "namespace_spec",
-        "package_import",
-        "project_path",
-        "qualified_name",
         "reexport_decl",
         "reexport_kind",
-        "reexport_spec",
-        "typed_import",
-        "wildcard_import"
+        "reexport_spec"
       ]
     },
     {
@@ -287,6 +269,7 @@
       "doc": "language/explicit-invocation-v1.md",
       "productions": [
         "bare_call_stmt",
+        "const_decl",
         "explicit_bang",
         "explicit_call",
         "explicit_mark",
@@ -320,8 +303,8 @@
       "productions": [
         "arm_binding",
         "arm_body",
-        "match_arm",
-        "match_stmt",
+        "pattern_value",
+        "primary",
         "switch_arm"
       ]
     },
@@ -336,33 +319,10 @@
     {
       "doc": "language/import-selectors-v1.md",
       "productions": [
-        "builtin_name",
-        "direct_import",
-        "direct_path",
-        "direct_tree",
-        "export_list",
-        "export_spec",
-        "external_source",
-        "group_leaf",
-        "import_decl",
-        "import_group",
-        "import_kind",
-        "import_root",
-        "import_source",
-        "mixed_import",
-        "mixed_item",
-        "mixed_items",
         "module_decl",
-        "module_kind",
-        "namespace_import",
-        "namespace_kind",
-        "namespace_list",
-        "namespace_spec",
-        "package_import",
-        "project_path",
-        "qualified_name",
-        "typed_import",
-        "wildcard_import"
+        "reexport_decl",
+        "reexport_kind",
+        "reexport_spec"
       ]
     },
     {
@@ -426,8 +386,6 @@
       "productions": [
         "arm_binding",
         "arm_body",
-        "match_arm",
-        "match_stmt",
         "switch_arm"
       ]
     },
@@ -477,7 +435,6 @@
       "doc": "language/opaque-newtypes-bounds-const-generics-v1.md",
       "productions": [
         "bracket_tuple_type",
-        "const_decl",
         "generic_param",
         "generic_params",
         "generic_type",
@@ -523,32 +480,9 @@
     {
       "doc": "language/package-sources-and-authority-v1.md",
       "productions": [
-        "builtin_name",
-        "direct_import",
-        "direct_path",
-        "direct_tree",
-        "export_list",
-        "export_spec",
-        "external_source",
-        "group_leaf",
-        "import_decl",
-        "import_group",
-        "import_kind",
-        "import_root",
-        "import_source",
-        "mixed_import",
-        "mixed_item",
-        "mixed_items",
-        "module_kind",
-        "namespace_import",
-        "namespace_kind",
-        "namespace_list",
-        "namespace_spec",
-        "package_import",
-        "project_path",
-        "qualified_name",
-        "typed_import",
-        "wildcard_import"
+        "reexport_decl",
+        "reexport_kind",
+        "reexport_spec"
       ]
     },
     {
@@ -563,8 +497,6 @@
       "productions": [
         "arm_binding",
         "arm_body",
-        "match_arm",
-        "match_stmt",
         "pipe_expr",
         "subject_control",
         "switch_arm"
@@ -586,6 +518,20 @@
       "doc": "language/postfix-channel-read-expression-v1.md",
       "productions": [
         "channel_read_expr"
+      ]
+    },
+    {
+      "doc": "language/ready-or-future-v1.md",
+      "productions": [
+        "match_arm",
+        "match_stmt"
+      ]
+    },
+    {
+      "doc": "language/regex-bang-patterns-v1.md",
+      "productions": [
+        "pattern_value",
+        "primary"
       ]
     },
     {
@@ -695,8 +641,12 @@
         "namespace_list",
         "namespace_spec",
         "package_import",
+        "path_segment",
         "project_path",
         "qualified_name",
+        "reexport_decl",
+        "reexport_kind",
+        "reexport_spec",
         "typed_import",
         "wildcard_import"
       ]
@@ -757,8 +707,6 @@
         "arm_binding",
         "arm_body",
         "do_match_stmt",
-        "match_arm",
-        "match_stmt",
         "option_pattern",
         "pattern",
         "switch_arm"
@@ -777,8 +725,8 @@
         "annotation_arg",
         "annotation_args",
         "attribute",
-        "decoration",
-        "decorations",
+        "attribute_arg",
+        "attribute_args",
         "inner_attribute",
         "inner_attribute_list",
         "outer_attribute"
@@ -843,8 +791,6 @@
         "arm_body",
         "expression_stmt",
         "if_test",
-        "match_arm",
-        "match_stmt",
         "switch_arm"
       ]
     },
@@ -1017,7 +963,6 @@
         "option_expr",
         "param",
         "param_list",
-        "primary",
         "receive_stmt",
         "send_stmt",
         "set_expr",

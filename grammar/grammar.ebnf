@@ -143,7 +143,11 @@ annotation_arg   = expression | identifier ":" expression ;
 outer_attribute  = "#[" attribute { "," attribute } "]" ;
 inner_attribute  = "#![" attribute { "," attribute } "]" ;
 inner_attribute_list = inner_attribute { inner_attribute } ;
-attribute        = named_type [ "(" [ annotation_args ] ")" ] ;
+attribute        = named_type [ "(" [ attribute_args ] ")" ] ;
+attribute_args   = attribute_arg { "," attribute_arg } ;
+attribute_arg    = annotation_arg | keyword ;
+(* TARGET 2026-12-31: `#![deny(unsafe)]` names a lint with a reserved word
+   (language/unified-annotations-attributes-v1.md). *)
 decoration       = annotation | outer_attribute ;
 decorations      = { decoration } ;
 
@@ -252,7 +256,11 @@ import_source    = builtin_name | string_literal | external_source
 external_source  = "pkg" [ ":" identifier ] string_literal ;
 builtin_name     = ( "core" | "alloc" | "std" ) "." identifier ;
 qualified_name   = identifier { "." identifier } ;
-project_path     = identifier { ( "/" | "-" | "." ) identifier } ;
+project_path     = path_segment { ( "/" | "-" | "." ) path_segment } ;
+path_segment     = identifier | keyword ;
+(* TARGET 2026-12-31: a project path names files and folders, so a segment
+   may be a reserved word: `import ids from +src/durable/ids;`
+   (language/static-imports-v2.md). *)
 (* TARGET 2026-12-26: language/static-imports-v2.md sections 2 to 2.2.
    `namespace` is the default kind and `ns` its synonym. `default as name`
    selects a package's root namespace, and `default` without `as` is an error
@@ -400,7 +408,7 @@ field_decl       = [ "mut" ] type identifier [ "=" expression ]
                  | [ visibility ] identifier ":" type [ "=" expression ] semicolon ;
 (* TARGET 2026-12-26: `let int count: 0;` state fields and class field
    forms (language/class-field-binding-defaults-v2.md). *)
-inline_receiver  = "(" [ "mut" ] identifier ")" ;
+inline_receiver  = "(" [ "mut" ] ( identifier | "self" | "this" ) ")" ;
 self_params      = "(" [ "mut" ] "self" [ "," param_list ] ")" ;
 (* TARGET 2026-12-31: decisions/2026-12-31-method-receivers-and-field-
    writes.md. `x(mut this)(int n)` names the receiver. `x(mut self, int n)`
@@ -484,7 +492,11 @@ type_alias       = "define" [ "pub" ] "type" identifier [ generic_params ]
                  | [ "pub" ] "type" identifier [ generic_params ] "=" type semicolon ;
 (* The short form is language/unit-tuple-record-v3.md. *)
 const_decl       = "define" [ "pub" ] "const" identifier [ ":" type ]
-                   "=" expression ;
+                   "=" initializer semicolon ;
+(* TARGET 2026-12-31 (decisions/2026-12-31-grammar-corpus-gaps.md): the
+   declaration ends with its semicolon, and the initializer is an expression
+   root, so `define const C = add::curry $, $;` is a bare explicit call
+   (language/explicit-invocation-v1.md). *)
 newtype_decl     = "define" [ visibility ] "newtype" identifier
                    "(" type ")" ( semicolon | "where" expression semicolon "end" ) ;
 (* TARGET 2026-12-26: language/opaque-newtypes-bounds-const-generics-v1.md. *)
@@ -615,8 +627,14 @@ match_arm        = pattern "->" statement_list
                  | "on" pattern [ "as" arm_binding ] [ "when" expression ] [ ":" type ] "->" arm_body
                  | [ "on" ] "is" [ "~" | "structural" | "!" ] type [ "as" binding_kind identifier ]
                    [ "when" expression ] [ ":" type ] "->" arm_body
+                 | "is" [ "~" | "structural" | "!" ] type "as" identifier
+                   [ "when" expression ] [ ":" type ] "->" arm_body
                  | "when" expression [ ( "as" | ":" ) arm_binding ] "->" arm_body
                  | expression "->" arm_body ;
+(* TARGET 2026-12-31 (decisions/2026-12-31-grammar-corpus-gaps.md): the
+   direct arm `is Type as binding ->` takes an immutable binding with no
+   binding kind (language/ready-or-future-v1.md). After `on`, the capture
+   names its kind (language/type-tests-casts-and-using-v1.md). *)
 arm_binding      = [ binding_kind ] [ "rebind" ] [ "mut" ] [ type ] identifier
                  | "(" identifier { "," identifier } ")" ;
 switch_arm       = ( "case" | "on" ) pattern [ "when" expression ] [ ":" type ] "->" arm_body
@@ -837,7 +855,12 @@ primary          = literal | option_expr | identifier | "(" expression ")"
                  | map_literal | brace_record_literal | tuple_literal
                  | handle_state_expr | channel_read_expr | loop_expr
                  | channel_probe
-                 | "(" ( bare_call_group | explicit_call ) ")" | "self" ;
+                 | "(" ( bare_call_group | explicit_call ) ")" | "self"
+                 | pattern_value ;
+pattern_value    = "regex!" unary | "on" pattern | "is" type | "implements" type ;
+(* TARGET 2026-12-31: a Pattern value, as in `const Pattern p = regex! digits;`
+   and `[on 5, is int, regex! digits]` (language/regex-bang-patterns-v1.md,
+   language/first-class-pattern-values-v1.md). *)
 option_expr      = "Some" "(" expression ")" | "None" ;
 (* spec/27-optional-and-named-arguments.md: `Some(value)` and `None`. Both
    words are reserved, so neither is an ordinary call or name. *)

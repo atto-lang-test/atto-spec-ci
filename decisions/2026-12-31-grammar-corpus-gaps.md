@@ -1,0 +1,66 @@
+# Decision 2026-12-31 — Grammar gaps found by the atto-poc corpus
+
+**Status:** TARGET from 2026-12-31. Grammar-only change under the
+[grammar tip sync](2026-12-26-grammar-tip-sync.md) rule that the grammar must
+not lag the spec. No backend has been verified against it.
+
+## How the gaps were found
+
+`tools/grammar-recognizer.mjs` was run over every top-level declaration in the
+101 tracked `.atto` / `.ores` files of the eight most recently updated atto-poc
+repositories (999 declarations, 242 rejected). Each rejection was checked
+against the spec. Six were forms that a spec document already defines but the
+grammar did not derive. They are fixed here. The rest are errors in those
+repositories, or forms that no spec document defines yet; they are not added.
+
+## Rule
+
+1. **A `define … const` declaration ends with its semicolon, and its
+   initializer is an expression root.** `const_decl` had no statement
+   semicolon, so `define pub const MAX: int = 1000;` was rejected. Its
+   initializer is now `initializer`, so the bare explicit call
+   `define const C = add::curry $, $;` is accepted as the
+   [explicit invocation](../language/explicit-invocation-v1.md) document
+   requires of an initializer.
+2. **The direct arm `is Type as binding ->` names no binding kind**, as
+   [ready-or-future v1](../language/ready-or-future-v1.md) makes canonical.
+   After `on`, the capture still names its kind
+   ([type tests](../language/type-tests-casts-and-using-v1.md)):
+   `on is T as val x` is accepted and `on is T as x` stays rejected.
+3. **A project path segment may be a reserved word.** A path names files and
+   folders: `import ids from +src/durable/ids;`
+   ([static imports v2](../language/static-imports-v2.md)).
+4. **An attribute argument may be a reserved word**, as in
+   `#![deny(unsafe)]`
+   ([annotations and attributes](../language/unified-annotations-attributes-v1.md)).
+5. **A Pattern value is an expression**: `regex! digits`, `on 5`, `is int` and
+   `implements Foo`, as in `const Pattern p = regex! digits;`
+   ([regex patterns](../language/regex-bang-patterns-v1.md),
+   [first-class pattern values](../language/first-class-pattern-values-v1.md)).
+6. **A written receiver may be named `self` or `this`**:
+   `name_of_mtd(mut self)(int foo) -> void { }` and
+   `name_of_mtd(mut this)(int foo) -> void { }`, the forms of the
+   [method receiver decision](2026-12-31-method-receivers-and-field-writes.md).
+
+## Not added
+
+These forms appear in the corpus but no spec document defines them, so they
+stay rejected until one does:
+
+- `super(...)` calls in constructors. The spec builds `Error` subclasses with
+  fields and `new Foo()`
+  ([return-first callables](../language/return-first-and-begin-callables-v1.md)).
+- `const T f;` class fields without an initializer. A class `const` field is
+  compile-time evaluable and takes `= e`
+  ([class field defaults v2](../language/class-field-binding-defaults-v2.md)).
+- `using x` as a call argument, `std.a.b` builtin imports, `is T as _`, and
+  const expressions in expression-position generic arguments, such as
+  `Array<bool, W * W>.filled(false)`.
+
+## Conformance
+
+[`conformance/grammar-corpus-gaps-v1.json`](../conformance/grammar-corpus-gaps-v1.json)
+cases GCG-01 to GCG-06, one per rule. `tests/grammar-acceptance.test.mjs` checks
+each rule's accepted and rejected examples against the grammar. They are not
+compiler evidence; each case stays `NOT_EXECUTED` until a backend parses it
+with recorded evidence.
