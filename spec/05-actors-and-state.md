@@ -12,9 +12,9 @@ define actor Counter as
     let int count: 0
   }
 
-  receive(Increment message) -> void ::
+  receive(ActorMail<Increment> message) -> void ::
     self.handle_state(critical-write |s| -> {
-      s.count = s.count + message.amount
+      s.count = s.count + message.value.amount
     })
   end
 
@@ -26,6 +26,8 @@ end
 val counter = spawn Counter()
 val admitted = counter.send(Increment(1))
 ```
+
+**`receive` takes exactly one `ActorMail<T>`.** `T` is the message type, and `message.value` is the message that was sent. `receive(Increment message)`, or any other parameter type, MUST be rejected at compile time; a compiler MUST NOT wrap or unwrap it silently. Senders still pass the bare message, as in `counter.send(Increment(1))`.
 
 This is the intended **sealed-state target**, not proof that the displayed `state {}` and `handle_state` lowering execute on every backend. API casing/signatures are fixed only after a conformance amendment.
 
