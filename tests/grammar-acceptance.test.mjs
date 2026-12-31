@@ -378,3 +378,24 @@ test("block comments nest at most 128 deep", () => {
   accept("source_file", "/*".repeat(128) + "*/".repeat(128) + " val x = 1;");
   reject("source_file", "/*".repeat(129) + "*/".repeat(129) + " val x = 1;", "/* a /* b */ val x = 1;");
 });
+
+test("parametric bundles, inference binders and contextual literals", () => {
+  // language/parametric-bundles-inference-v1.md, decisions/2026-12-31-grammar-corpus-gaps.md
+  // GCG-11: bundles and inference binders.
+  accept("source_file", "type T = <type=int, size=5>;", "type X = T with {size=6};",
+    "type Fixed<E, const N> = <type=E, size=N>;", "type Base = <type=Particle, size=5, layout=soa>;");
+  accept("type", "Array<infer X from T>", "Tuple<infer T>", "Array<type=infer E, size=infer N>", "Array<type=int, size=5>");
+  // Bare `infer` reads as a type name here; rejecting it is a semantic rule.
+  reject("type", "Array<infer X extends T>", "Array<infer X from>");
+  reject("source_file", "type T = <>;", "type T = <type int>;");
+  // GCG-12: literals specialized by a bundle; runtime copy-update keeps its colon form.
+  accept("expression", "[1, 2, 3] with {type=int, size=3}", "[1, 2, 3] with T", "[1, 2, 3] as T",
+    "[1, 2, 3] as <type=int, size=3>", "T[1, 2, 3]", "Array<T>[1, 2, 3]", "[1, 2, 3] with {size=infer}",
+    "state with {phase: Phase.Done}");
+  reject("expression", "[1, 2, 3] with {type=int size=3}", "[1, 2, 3] with {type=}");
+  // GCG-13: contextual nominal construction and projection.
+  accept("expression", "make {x: 10, y: 20}", "new {name: \"a\"}", "make Particle {x: 1}",
+    "new Widget {name: \"a\"}", "X.type", "X.size", "new Pair<int>(1, 2)");
+  reject("expression", "make {x = 10}", "make Particle (x: 1)");
+});
+

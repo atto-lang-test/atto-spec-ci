@@ -189,7 +189,6 @@
     "language/package-manifests-and-namespace-scopes-v3.md",
     "language/pair-key-named-pun-v1.md",
     "language/pair-literals-and-bindings-v3.md",
-    "language/parametric-bundles-inference-v1.md",
     "language/pattern-storage-heap32-v1.md",
     "language/persistent-immutable-collections-v1.md",
     "language/pipe-observers-and-io-pipe-v1.md",
