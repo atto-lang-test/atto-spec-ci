@@ -130,7 +130,7 @@ These are the building blocks. Semantics live in [chapter 05](05-actors-and-stat
 | Actor | Confined state and mailbox; concurrent by default, serial by explicit declaration | `define actor W as ... end`, `define serial actor W as ... end`, `spawn W()` |
 | `ActorRef` | Reference to one actor instance, across its restarts | `w.send(v)`, `w.stop()`, `await w.get_done()` |
 | `ActorMail<T>` | A received message | `receive(ActorMail<int> mail): void { ... }` |
-| `Future<T>` | A value that settles later | `async fnc`, `await` |
+| `Future<T>` | A value that settles later | `task { ... }`, `await` |
 | CPU task | Explicit CPU work with a result | `let Future<int> t = cpu task { return 42; };` |
 | `Task<T>` | Target structured task | `nb { ... }` as written in chapter 06 was rejected |
 | `Channel<T>` | Typed, bounded queue | `Channel.new<int>(1)`, `writech c, v;`, `readch c` |

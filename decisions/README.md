@@ -19,7 +19,10 @@ a later decision supersedes an earlier one by reference.
 | 2026-12-31 | [Ownership operators are call-site only](2026-12-31-ownership-operators-call-site-only.md) | R3 of the grammar tip sync |
 | 2026-12-31 | [Dotted module names](2026-12-31-dotted-module-names.md) | — |
 | 2026-12-31 | [Equality: `eq` for values, `==` for identity on reference types](2026-12-31-equality.md) | S-56 (operator meaning) |
+| 2026-12-31 | [Function type spellings, and `async fnc` means `susp fnc`](2026-12-31-function-types-and-async.md) | chapter 21, item 2 |
 | 2026-12-31 | [`int / int` gives a `double`](2026-12-31-int-division.md) | S-25 (supersedes the 2026-12-22 division rule) |
+| 2026-12-31 | [Import from files inside a package, from namespaces across packages](2026-12-31-module-import-visibility.md) | — |
+| 2026-12-31 | [Files share the namespace of their folder by default](2026-12-31-folder-namespaces.md) | — |
 
 Every decision states: the rule, what backends must do, what must be
 rejected, and the conformance obligations that prove it. Host-only

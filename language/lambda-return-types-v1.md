@@ -345,7 +345,10 @@ a grouped whole-value conversion; explicit grouping of the complete
 conversion expression is the conservative boundary until covered by
 paired grammar tests.
 
-### Callable signature spelling: compatibility decision under review
+### Callable signature spelling: earlier compatibility review
+
+**Superseded 2026-12-31** by [the function type decision](../decisions/2026-12-31-function-types-and-async.md):
+`Fnc<R, (P1, P2)>` is result first. The rest of this section is history.
 
 The existing comma form is parameter-first/result-last. In particular,
 `Fnc<int, (string)>` means `(int) => string`, because parentheses around a

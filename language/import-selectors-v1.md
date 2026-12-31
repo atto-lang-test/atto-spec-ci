@@ -24,13 +24,13 @@ Test whole-package alias, selective namespace/module alias, explicit-kind disamb
 
 ## 2. Modules of another package
 
-`import module bar.foo from pkg '@org.baz.bar';` resolves the exact declared module name `bar.foo` in the resolved package `@org.baz.bar`. The package and module names are independent. No automatic prefixing, stripping, filesystem translation, parent module requirement, nesting, or prefix-based visibility is permitted. A package may define `storage`, `utilities.parser`, and `bar.foo` independently. The resolver selects the declared locked dependency before the compiler looks up the exact module and checks visibility.
+`import module bar.foo from pkg '@org.baz.bar';` resolves the module whose full name is `bar.foo` in the resolved package `@org.baz.bar`. The package and module names are independent. The full name is the published namespace followed by the declared module name; the default namespace adds no prefix ([decision](../decisions/2026-12-31-module-import-visibility.md#selecting-from-another-package)). No other prefixing, stripping, filesystem translation, parent module requirement, nesting, or prefix-based visibility is permitted. A package may define `storage`, `utilities.parser`, and `bar.foo` independently. The resolver selects the declared locked dependency before the compiler looks up the exact module and checks visibility.
 
 Canonical module identity includes resolved package identity and full declared module name. Equal module names in distinct packages are distinct; repeated imports of the same canonical module do not duplicate types or static state. Local binding collisions require explicit disambiguation. Proposed alias syntax (subject to existing grammar audit): `import module parser as bar_parser from pkg '@org.baz.bar';`. Aliasing changes only the local binding, not canonical identity.
 
 Explicit declaration-kind imports must resolve only that kind; namespace, class, struct, trait and interface imports retain their distinct semantics. No fallback to another kind or package. Preserve std/pkg separation and AOT compilation.
 
-Acceptance: exact dotted and single-segment module imports; unrelated package/module prefixes; absent parent module; same module name in two packages; alias collision handling; reject missing exact module, private module, implicit prefix stripping, filesystem traversal and wrong declaration kind. Qualify all Tier-1 compilers and incremental dependency tracking. Alias grammar and binding conventions must be reconciled with existing specification before implementation.
+Acceptance: exact dotted and single-segment module imports; unrelated package/module prefixes; absent parent module; same module name in two packages; alias collision handling; reject missing exact module, a module without `pub` from another package, implicit prefix stripping, filesystem traversal and wrong declaration kind. Qualify all Tier-1 compilers and incremental dependency tracking. Alias grammar and binding conventions must be reconciled with existing specification before implementation.
 
 ## 3. Singular and plural kinds
 
