@@ -112,8 +112,10 @@ requests:
   One gap remains: the interfaces of an imported base class are checked only when
   the file imports them too.
 
-Java #4095 implements the earlier version of rule 4 and still accepts direct
-access in serial actors, so it has to change.
+Java first implemented the earlier version of rule 4 in #4095. #4111, merged,
+refuses direct access in every actor, and #4148 brings its static Native Image
+pilot in line. LLVM #2698 and Rust #2471 are open for the same change. LLVM's
+`on_message` handlers have no `handle_state` yet.
 
 Java, LLVM and Cranelift still allow only one constructor per class.
 
