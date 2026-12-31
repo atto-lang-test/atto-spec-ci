@@ -2,6 +2,8 @@
 
 **Status: DRAFT / TARGET, 2026-11-09.** This is a normative candidate, **not** proof of an executing compiler or cross-backend parity. It refines chapters 04, 05, 06 and 18 without changing actor state ownership or declaring a native thread per message.
 
+Stackless-continuation invariants referenced from this chapter are qualified against the CONT rows of [proposals/continuation-runtime-requirements-v1.md](../proposals/continuation-runtime-requirements-v1.md).
+
 ## Identities and lifetime
 
 An actor owns one persistent private allocation domain (heap/arena) per incarnation. Every successfully admitted, independently active `receive(message)` invocation MUST have a **distinct logical execution stack** identified by an invocation ID and actor incarnation/generation. Its nested synchronous calls are frames on that invocation's stack. Every independently scheduled child `Task` MUST instead have a distinct task-owned stack and a structured parent/actor identity. The carrier OS thread is **never** the authority for either stack.
@@ -91,7 +93,7 @@ There is no general promise of one physically allocated native stack per message
 9. `raise` runs defers before escalating. `panic` runs defers before escalating only outside an actor; inside an actor it runs no defer or finally. `panic` never reaches a local `recover`.
 10. A continuation resumed on another carrier keeps its execution context, quota and pending defers. No guest callback runs without an execution context.
 
-See actor stack-overflow conformance draft #609, logical borrow critical draft #617 and Task capture draft #624 in `oreslang-platform-conformance`. Their existing coverage complements but does not replace live per-invocation identity, suspension and task-stack proofs.
+See actor stack-overflow conformance draft #609, logical borrow critical draft #617 and Task capture draft #624 in `atto-platform-conformance`. Their existing coverage complements but does not replace live per-invocation identity, suspension and task-stack proofs.
 
 ## Backend status (audit, 2026-11-16)
 
@@ -99,7 +101,7 @@ This section records state, not normative text.
 
 | Backend | Logical stack per invocation | Contained stack exhaustion | Notes |
 | --- | --- | --- | --- |
-| Java/GraalVM | Yes for synchronous frames: a per-receive segment with a 1024-frame quota, plus a per-carrier ceiling sized from the real thread stack | Yes: actor fails, carrier and siblings continue (oreslang-source.java, `LogicalStackQuota`) | Mailbox is still processed serially per actor. Task steps use the carrier's root segment. Runtime panics run defers innermost-first and bypass `catch` (verified). Source `throw`/`raise`/`panic`/`recover` statements are not yet admitted by the parser |
+| Java/GraalVM | Yes for synchronous frames: a per-receive segment with a 1024-frame quota, plus a per-carrier ceiling sized from the real thread stack | Yes: actor fails, carrier and siblings continue (atto-source.java, `LogicalStackQuota`) | Mailbox is still processed serially per actor. Task steps use the carrier's root segment. Runtime panics run defers innermost-first and bypass `catch` (verified). Source `throw`/`raise`/`panic`/`recover` statements are not yet admitted by the parser |
 | LLVM | Runtime substrate only (`NativeActorLogicalFramesV1`: up to 64 live turns, `max_turns = 1` for serial actors), not used by compiled code | No on `main`: compiled guest failures call `abort()`. The tenant-VM chain (llvm #1343 → #1565 → #1566) adds guarded carriers, a per-turn byte quota and restart | Landing the tenant-VM chain is the parity path |
 | .NET Native AOT | No: one `ActorFrameStack` per serial actor | No: a CLR stack overflow ends the process. Untrusted tenants run as Wasm on the native core | Needs a per-invocation frame stack plus a frame quota |
 | Wasm (Wasmtime) | Per Store | Traps at the Store level; actor-level restart not built | |
