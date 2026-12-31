@@ -30,7 +30,7 @@ Stream<T> is NOT an Iterable<T> collection, rewindable cursor, implicit multicas
 - `for await` consumes an `AsyncIterator<T>`. A Stream operand is a type error: call `async_iter()` explicitly.
 - An active iterator is not Sendable. Another task may receive the channel instead.
 
-Java executes this section locally ([atto-source.java#3912](https://github.com/atto-lang/atto-source.java/pull/3912)). It also executes the Stream column of the operator table below, `Stream.merge` and `Stream.zip`. Adapters on Iterator and AsyncIterator are not implemented there. Every other backend is NOT_EXECUTED.
+Java executes this section locally ([atto-source.java#3912](https://github.com/atto-lang/atto-source.java/pull/3912)). The Stream column of the operator table below, `Stream.merge` and `Stream.zip` also run there on an unmerged branch ([atto-source.java#3974](https://github.com/atto-lang/atto-source.java/pull/3974)). Adapters on Iterator and AsyncIterator are not implemented there. Every other backend is NOT_EXECUTED.
 
 ## Typed operations: lazy adapters versus terminal consumers
 
@@ -43,7 +43,7 @@ Java executes this section locally ([atto-source.java#3912](https://github.com/a
 | fold(init: U,f) | U | Future<U> | Future<U> | Terminal, sequential left reduction |
 | collect(max_items=n) | Result<List<T>,CollectError> | Future<Result<List<T>,CollectError>> | Future<Result<List<T>,CollectError>> | Terminal, bounded materialization |
 
-All adapters construct their stage descriptors without executing callbacks or obtaining source data. Downstream demand controls upstream pulls. The source is evaluated once, callbacks run in order once per item they inspect, and no stage may reorder user effects. A filter scanning many nonmatching elements must honor scheduler cooperation checkpoints without spawning work for every rejection. No default prefetch, detached pump or unbounded cache is permitted. A synchronous map/filter callback producing a Future must be rejected: a separately named map_async/filter_async would be necessary for async callbacks. No implicit flattening by map or await; flat_map removes exactly one declared iterator layer. The generic APIs do not introduce a Monad, dynamic method operator overloading or runtime reflection.
+All adapters construct their stage descriptors without executing callbacks or obtaining source data. Downstream demand controls upstream pulls. The source is evaluated once, callbacks run in order once per item they inspect, and no stage may reorder user effects. A filter scanning many nonmatching elements must honor scheduler cooperation checkpoints without spawning work for every rejection. No default prefetch, detached pump or unbounded cache is permitted; the only early reads are the bounded open pulls of `Stream.merge` below. A synchronous map/filter callback producing a Future must be rejected: a separately named map_async/filter_async would be necessary for async callbacks. No implicit flattening by map or await; flat_map removes exactly one declared iterator layer. The generic APIs do not introduce a Monad, dynamic method operator overloading or runtime reflection.
 
 Unknown-length iterators and streams require a nonnegative, checked max_items argument to collect. Known finite collections may provide a proved bound. After exactly max_items retained items, collect may pull ONE extra value to detect overflow, but must destroy that overflow value and every retained unpublished element exactly once, close upstream, and return CollectLimitExceeded rather than a silently truncated success. Use take(n).collect(max_items=n) to request truncation explicitly. fold need not allocate proportional to input size and might not terminate on infinite sources without a deadline or take.
 
@@ -69,11 +69,11 @@ These are target source examples, not proof that a particular compiler accepts t
 - **Counters.** Each `async_iter()` or terminal starts `take` and `skip` counts afresh.
 - **take.** Once `take(n)` has passed n items, no further upstream pull may occur, and `take(0)` pulls nothing. An open `flat_map` layer after the take still drains.
 - **flat_map.** The callback returns `Stream<U>` or `AsyncIterator<U>`. Each inner source is closed when it is done, before the next outer pull. An async generator is admitted here because calling it only constructs its iterator.
-- **Transit.** At most one item is in transit through a pipeline. Cancelling a pull while a callback holds an item may drop that item. An item that has arrived but has not entered a stage is kept for the next pull.
+- **Transit.** At most one item is in transit through the stages of a pipeline. `Stream.merge` and `Stream.zip` hold further items only as described below. Cancelling a pull while a callback holds an item may drop that item. An item that the source has already handed to the pipeline, but that has not entered a stage, is kept for the next pull. If cancellation races the source's own read, the source's rule decides: `Stream.from_ch` may drop an item whose read committed before cancellation won.
 - **Failure.** A callback failure fails the current pull and every later pull until close. In `fold` and `collect` it fails the Future. It is never reported as `CollectLimitExceeded`.
-- **Terminals.** `fold` and `collect` acquire the lease, and close the pipeline before they settle on success, failure or cancellation. A task awaiting one owns it, and retires it before finishing its own unwind.
-- **Fairness.** A pipeline that rejects many items MUST yield to the scheduler periodically.
-- **Actors.** Inside an actor turn, reject pipelines with operators until actor-scheduler admission is proven.
+- **Terminals.** `fold` and `collect` acquire the lease, and close the pipeline before they settle on success, failure or cancellation. A task awaiting one owns it, and retires it before finishing its own unwind. A terminal Future that is stored and never awaited falls under the open question on stored Futures in [std.async composition](std-async-composition-v1.md#map_limit-and-parallel_limit).
+- **Fairness.** A pipeline MUST yield to the scheduler after a fixed, documented number of source items per turn, counting rejected items. Java uses at most 256 steps.
+- **Actors.** Inside an actor turn, reject pipelines with operators, `Stream.merge` and `Stream.zip` with `E_UNSUPPORTED` until actor-scheduler admission is proven.
 
 A backend without named arguments for built-in calls may accept the positional form `collect(n)`.
 
@@ -84,15 +84,15 @@ A backend without named arguments for built-in calls may accept the positional f
 | `Stream.merge([a, b, ...])`, 1 to 64 `Stream<T>` | `Stream<T>` | When every source has ended |
 | `Stream.zip(a, b, ...)`, 2 to 64 Streams | `Stream<(A, B, ...)>` | At the shortest source |
 
-- **Construction** is lazy and starts no work. Iterating acquires every source's lease, or none: if one is refused, those already taken are released. Closing closes every source.
+- **Construction** is lazy and starts no work. Iterating acquires every source's lease, or none: if one is refused, those already taken are released. Closing closes every source. Two Streams derived from one source share its lease, so combining them, as in `Stream.zip(s, s.map(f))`, fails with `E_STREAM_LEASE`.
 - **merge order.** Items from one source keep their order. Between sources, a pull takes a ready source, and the search start rotates past the last source used. A source that stays ready is passed over at most `n - 1` times for `n` sources.
-- **merge bound.** While no source is ready, one pull per source may be open. Such a pull may complete after another source has won, so the merge may hold at most one undelivered item per source. It MUST deliver a held item on a later pull. A held item is dropped on close.
-- **zip order.** A row pulls its sources left to right, one at a time. When a source ends, sources to its right MUST NOT be pulled for that row. Items already taken for an incomplete row are dropped.
-- **Failure.** A failure in any source fails the combined Stream, and stays failed until close.
-- **Cancellation.** Cancelling the consumer revokes every open pull, so no abandoned reader can take a later item.
+- **merge bound.** A pull checks the sources in rotation order and may open one pull on each source it checks. Such a pull may complete after another source has won, so the merge may hold at most one undelivered item per source. It MUST deliver a held item on a later pull, unless the merge fails or is closed first. Held items are then released exactly once.
+- **zip order.** A row pulls its sources left to right, one at a time. When a source ends, sources to its right MUST NOT be pulled for that row. Items already taken for a row that a source end, a failure or close leaves incomplete are released exactly once.
+- **Failure.** A failure in any source fails the combined Stream, and stays failed until close. In `merge`, a failed source counts as ready: its failure is reported when the rotation reaches it, after all of its own items. Items of other sources that are still held at that moment are not delivered.
+- **Cancellation.** Cancelling the consumer revokes every open pull, so no abandoned reader can take a later item. Held `merge` items and the items already taken for a `zip` row MUST be kept: the next pull continues that row at the source it had reached. Dropping them would pair later items with the wrong partners.
 - **Types.** `merge` requires one element type. It never forms a union implicitly.
 
-`formal/check-stream-combine-v1.mjs` explores `merge` for up to three sources over every arrival, end and demand order, and `zip` for every pair and triple of lengths up to 3. Seven rule-breaking mutants must be caught. It does not model failure, cancellation or leases.
+`formal/check-stream-combine-v1.mjs` explores `merge` for up to three sources over every order of arrival, end, pull completion and demand, with at most one failing source and at most one cancellation. It checks `zip` for every pair and triple of lengths up to 3, with one cancellation at any pull. Fifteen rule-breaking mutants must be caught, each by the rule it breaks. It does not model leases, close, callbacks, or failure in `zip`.
 
 ## Ownership-safe elements and cleanup
 
