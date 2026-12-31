@@ -402,7 +402,7 @@ field_decl       = [ "mut" ] type identifier [ "=" expression ]
    forms (language/class-field-binding-defaults-v2.md). *)
 inline_receiver  = "(" [ "mut" ] identifier ")" ;
 self_params      = "(" [ "mut" ] "self" [ "," param_list ] ")" ;
-(* PROPOSED 2026-12-31: decisions/2026-12-31-method-receivers-and-field-
+(* TARGET 2026-12-31: decisions/2026-12-31-method-receivers-and-field-
    writes.md. `x(mut this)(int n)` names the receiver. `x(mut self, int n)`
    is accepted but not preferred. *)
 actor_method     = [ "pub" ] ( "fnc" | "routine" ) identifier

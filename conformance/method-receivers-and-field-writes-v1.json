@@ -3,7 +3,7 @@
   "contract": "method-receivers-and-field-writes-v1",
   "status": "NOT_EXECUTED",
   "source": "decisions/2026-12-31-method-receivers-and-field-writes.md",
-  "note": "Proposed. No backend has executed these cases as a set.",
+  "note": "No backend has executed these cases as a set.",
   "cases": [
     {"id": "MRF-01", "obligation": "a class method with an implicit receiver writes a let field of its own object and the caller observes the write", "kind": "positive", "status": "NOT_EXECUTED"},
     {"id": "MRF-02", "obligation": "a class method with an implicit receiver changes a nested object held in a mut field, and calls another method that writes, without mut self", "kind": "positive", "status": "NOT_EXECUTED"},

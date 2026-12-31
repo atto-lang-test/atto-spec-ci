@@ -1,7 +1,8 @@
 # Decision 2026-12-31 — Method receivers and field writes
 
-**Status:** Proposed. Rules 1 to 4 record language-owner rulings of 2026-12-31.
-Rules 5 to 7 are proposed consequences and need the owner's confirmation.
+**Status:** Normative from 2026-12-31. Language-owner decision (alex). Rules 1 to 4
+are the owner's rulings; the owner approved the consequences in rules 5 to 7 the
+same day.
 
 ## Owner rulings
 
@@ -26,7 +27,7 @@ Rules 5 to 7 are proposed consequences and need the owner's confirmation.
    block stay sealed in every actor. `atto-source.java` implements this in
    [#4095](https://github.com/atto-lang/atto-source.java/pull/4095).
 
-## Proposed consequences
+## Consequences
 
 5. **Class methods write their own fields directly.** `handle_state` exists
    because an ordinary actor can have several messages in flight. A class object

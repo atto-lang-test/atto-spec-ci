@@ -98,7 +98,7 @@ These are four **alternative declarations**, not four overloads to co-exist.
 The canonical printer normalizes `(Calculator self)` to
 `(self: Calculator)`, and `(Calculator _)` to `(Calculator)`. Explicit
 mutable receivers use `(mut self: Calculator)`. The implicit-receiver variants
-may write the object's `let` fields without it, under the proposed
+may write the object's `let` fields without it, under the
 [method receiver decision](../decisions/2026-12-31-method-receivers-and-field-writes.md).
 
 The formatter must preserve the original **body family** (braces versus
