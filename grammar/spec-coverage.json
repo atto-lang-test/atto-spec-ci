@@ -869,18 +869,18 @@
     {
       "doc": "spec/16-lexical-and-grammar-reference.md",
       "productions": [
+        "callable_name",
         "contextual_keyword",
         "function_decl",
         "integer_literal",
-        "keyword",
         "return_first_mark"
       ]
     },
     {
       "doc": "spec/23-keyword-taxonomy-and-highlighting.md",
       "productions": [
-        "contextual_keyword",
-        "keyword"
+        "callable_name",
+        "contextual_keyword"
       ]
     },
     {
