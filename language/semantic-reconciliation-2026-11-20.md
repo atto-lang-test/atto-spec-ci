@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | Class field default | An unqualified class field is `val`; explicitly use `let` for rebinding, and `mut` for authorized referent writes | Implicit `let` is legacy |
 | Trap | `trap expression` returns `Result`, catches only ordinary escaping `throw`; `raise`, `panic` and cancellation bypass; no nested Result wrapping | Legacy Option trap manifest is historical |
-| Tenant isolation | Enforced TenantVM boundary required for hostile tenants sharing one OS process; OS process per tenant is optional | A plain arena/thread/unchecked cage never qualifies |
+| Tenant isolation | Enforced TenantVM boundary required for hostile tenants sharing one OS process; a tenant is not given its own OS process ([chapter 18](../spec/18-runtime-guarantees.md)) | A plain arena/thread/unchecked cage never qualifies |
 | Caret/XOR | `^ value;` is return; `int ^^ int` is integer XOR; Boolean XOR uses `Xor(bool,bool)` | No infix single `^` or Boolean `^^` |
 | Shifts | `<<<`, `>>>`, `ashr` with checked count `0..63`; invalid count is language-level failure | Host Java exception / raw LLVM trap need normalization |
 | Actor state | Only scoped, compiler-checked critical-read/write callbacks access sealed persistent state; checked construction initialization is separate | Direct `self.field` inside `receive` is legacy |

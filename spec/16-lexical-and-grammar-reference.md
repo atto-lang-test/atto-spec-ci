@@ -57,7 +57,7 @@ The historical table lists 93 documented Java reserved words. The two additional
 | Bindings | `const` `val` `let` `mut` |
 | Control flow | `if` `ifnot` `unless` `then` `else` `elif` `elseif` `fi` `do` `done` `end` `while` `for` `of` `loop` `block` `break` `continue` `switch` `match` `matches` `over` `default` |
 | Errors | `try` `catch` `finally` `throw` `raise` `panic` `recover` `trap` `defer` |
-| Actors | `actor` `isoactor` `shared` `untrusted` `spawn` `stop` `rt` |
+| Actors | `actor` `isoactor` `shared` `untrusted` `spawn` `rt` |
 | Async and channels | `await` `nb` `cb` `select` `readch` `writech` |
 | Operators | `eq` `neq` `is` `new` |
 | Literals and markers | `true` `false` `null` `void` `obj` `arr` |
@@ -65,7 +65,8 @@ The historical table lists 93 documented Java reserved words. The two additional
 
 Some of these are narrower than the table suggests:
 
-- `stop`, `do` and `done` may also name a callable, so `worker.stop()` is valid. `val stop = 1` is not.
+- `do` and `done` may also name a callable, so `worker.done()` is valid. `val done = 1` is not.
+- `stop!` is the reserved stop operation. Bare `stop` is not reserved, so `val stop = 1`, a parameter named `stop` and `worker.stop()` are all valid. `stop worker;` is not a stop operation: write `stop! worker;`.
 - `critical-read`, `critical-write` and `transform-pipe` are recognized by the parser only in declaration context, so `a-b` stays subtraction. The retired `nb-select` spelling may be recognized only to emit a migration diagnostic.
 - These words are not reserved by the Java lexer: `enum`, `supervisor`, `state`, `pipe`, `final`, `on`, `when`, `case`, `first`, `infer`, `record` and `tuple`. Some have contextual meaning in the grammar, and others are target features that compilers reject with a diagnostic.
 
@@ -152,7 +153,7 @@ Historical v0.6 operator table (not current target precedence; see the operator 
 | Unary | `!` `-` `+` `await` `&` `&mut` `readch` `writech` | Prefix |
 | Postfix | call, `.member`, `[index]` | Left |
 
-- `eq` and `neq` are the canonical comparisons; contiguous `!eq` is accepted. The legacy profile accepts `==` and `!=` as value aliases. The Java strict Atto profile rejects both tokens rather than interpreting them as identity. Profile selection is explicit; see the [Java reference baseline](../language/java-reference-baseline-v1.md).
+- `eq` and `neq` compare values; contiguous `!eq` is accepted. `==` and `!=` compare identity on reference types and values on primitives ([decided 2026-12-31](../decisions/2026-12-31-equality.md)). Profiles have not caught up: the legacy profile treats `==` and `!=` as value aliases for every type, and the Java strict Atto profile rejects both tokens. Profile selection is explicit; see the [Java reference baseline](../language/java-reference-baseline-v1.md).
 - `is` tests identity. Type tests use `is type`, as in `if animal is type Dog dog then`.
 - Inside an `if` or `while` condition, `,` means AND and `|` means OR, and comma binds tighter.
 - **SUPERSEDED TARGET (2026-11-14):** the former Boolean `^^` proposal is historical. The 2026-11-20 owner decision reserves `^^` for integer XOR; Boolean XOR uses `Xor(bool,bool)`. Boolean `&&` and `||` retain strict bool operands and left-to-right short circuit. See [operator contract](../language/bitwise-and-stream-operators-v1.md).
