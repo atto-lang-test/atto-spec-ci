@@ -1,6 +1,6 @@
 # Actor state migration syntax v1: `upgrade from`
 
-Status: **PROPOSED**. Nothing here is admitted syntax and every case is `NOT_EXECUTED`.
+Status: **accepted syntax design** (language owner, 2026-12-31). It is not in the grammar yet: that waits for the same source to run on the main backends. LLVM has a draft prototype for int fields; every conformance case is still `NOT_EXECUTED`.
 Revised 2026-12-31 to match the rules merged since the first version (see [Changes](#changes-in-this-revision)).
 Refines the placeholder syntax in [cbc-verified-hot-upgrade-v1](cbc-verified-hot-upgrade-v1.md) (CBC21) and gives a source form to the migration function that [chapter 27, section 3.3](../spec/27-actor-heaps-stacks-and-hot-upgrade.md) requires.
 
@@ -8,7 +8,7 @@ Refines the placeholder syntax in [cbc-verified-hot-upgrade-v1](cbc-verified-hot
 
 A hot upgrade carries an actor's state only when the change can be derived: fields with the same name and type are kept, and new fields start from a literal. Everything else is refused, at compile time where the check exists and always at staging. So today nobody can rename, remove or retype a field, compute a new one, or roll back a schema change, because there is no way to say what should happen.
 
-## Proposal
+## Syntax
 
 The new version of the actor says how to build its state from the old one:
 
@@ -96,15 +96,16 @@ The [deployment API](../architecture/actor-deployment-api-v1.md) forbids discard
 
 ## Decisions
 
-These are the recommended answers. They stay proposed until the owner confirms them.
+Confirmed by the language owner on 2026-12-31.
 
-1. Accept `upgrade from (...) as |old, s| -> { }` and `downgrade to (...) as |cur, s| -> { }`: **yes**.
-2. Allow several `upgrade from` blocks in v1: **yes**, since fleets can skip versions.
-3. Add `renamed from` as shorthand: **later**, once the block works.
+1. `upgrade from (...) as |old, s| -> { }` and `downgrade to (...) as |cur, s| -> { }` are the accepted forms.
+2. An actor may have several `upgrade from` blocks in v1, since fleets can skip versions.
+3. `renamed from` as shorthand is deferred until the block works on the main backends.
 
 ## Next steps
 
-1. Prototype in LLVM on the int-only actor profile, with negative parser fixtures. The linear-field rule cannot be exercised there yet.
-2. Lower the block to the existing pure migrator callback (`AttoActorStateMigrateV1` in LLVM).
-3. Run HU02, HU03 and HU06 to HU08, then allow a schema-changing canary when `downgrade to` exists (HU15).
-4. Repeat on Cranelift, Java and .NET from the same source, then admit the grammar.
+1. Merge the LLVM prototype, atto-source.llvm #2689. Its gate runs HU02, HU03, HU07, HU08 and HU15 on int-only fields. HU06 is covered only by refusing impure blocks at compile time, and the linear-field rule cannot be exercised there yet.
+2. Repeat on Cranelift, Java and .NET from the same source.
+3. Record the results in the conformance evidence, then admit the grammar.
+
+One trap for every backend: a rename keeps the number of fields, so a shape check cannot tell the old layout from the new one. After a failed block the runtime must refuse code for the new layout until the actor is routed back to its old schema.
