@@ -31,10 +31,33 @@ test("bitwise operators, shifts and comparisons nest in the normative order", ()
   accept("set_expr", "set x ashr= 1", "set x ^^= 3");
 });
 
-test("^^ is integer XOR and there is no infix Boolean xor", () => {
-  accept("bit_xor", "12 ^^ 10");
-  accept("expression", "Xor(a, b)", "a || b && c", "a or b and c");
-  reject("expression", "a xor b", "12 ^ 10");
+test("Boolean XOR is Xor(a, b), a xor b or a ^^ b, on the ^^ tier", () => {
+  // docs/CANONICAL_BOOLEAN_OPERATORS_V1.md (owner ruling 2026-12-19,
+  // reconfirmed 2026-12-31). The grammar cannot see types: whether `^^` is
+  // bitwise (two ints) or Boolean (two bools), and that `xor` takes bools
+  // only, are type rules.
+  accept("bit_xor", "12 ^^ 10", "a ^^ b", "a xor b", "a xor b ^^ c");
+  accept("expression", "Xor(a, b)", "a xor b", "a ^^ b", "a || b && c", "a or b and c");
+  // Loosest to tightest: || or, && and, then ^^ xor, then equality.
+  accept("logical_or", "a or b xor c");      // a or (b xor c)
+  accept("logical_and", "a and b xor c");    // a and (b xor c)
+  reject("bit_xor", "a or b", "a and b");
+  accept("bit_xor", "a eq b xor c eq d");    // (a eq b) xor (c eq d)
+  reject("equality", "a xor b");
+  // `^` is statement-leading return only, and `xor=` is not a compound form.
+  reject("expression", "12 ^ 10");
+  reject("set_expr", "set x xor= true");
+});
+
+test("and, or and xor may name a callable but not a variable", () => {
+  // docs/CANONICAL_BOOLEAN_OPERATORS_V1.md
+  for (const word of ["and", "or", "xor"]) {
+    accept("expression", `option.${word}(b)`, `x.${word}(1).${word}(2)`, `a ${word} x.${word}(b)`, `${word}(a, b)`);
+    accept("function_decl", `fnc ${word}(int a, int b) -> int { return a; }`);
+    reject("statement", `val ${word} = 1;`, `let ${word} = 1;`);
+    reject("param", `int ${word}`, `${word}: int`);
+    reject("expression", `a ${word}`, `${word} b`);
+  }
 });
 
 test("ranges bind below logical_or and do not chain", () => {

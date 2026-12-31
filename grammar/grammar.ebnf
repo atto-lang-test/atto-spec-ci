@@ -96,7 +96,7 @@ keyword          = "define" | "fnc" | "routine" | "pub" | "let" | "val"
                  | "import" | "as" | "end" | "defer" | "drop!" | "try"
                  | "catch" | "trap!" | "throw" | "raise" | "recover"
                  | "while" | "for" | "break" | "continue"
-                 | "true" | "false" | "null" | "and" | "or" | "not"
+                 | "true" | "false" | "null" | "and" | "or" | "xor" | "not"
                  | "is" | "Some" | "None" | "handle_state" | "critical-read"
                  | "critical-write" | "using" | "self" | "this" | "super" | "new" | "fn"
                  | "type" | "alias" | "module" | "impl"
@@ -129,6 +129,11 @@ contextual_keyword = "enum" | "state" | "pipe" | "final" | "record"
    (`stdio.in`, `fnc connect()`, `server.start()`). `set`
    directly before a name, `++` or `--` always starts a set_expr, so a
    malformed update is an error and never a call to a function `set`. *)
+
+boolean_word     = "and" | "or" | "xor" ;
+(* docs/CANONICAL_BOOLEAN_OPERATORS_V1.md: these words may name a callable
+   (`option.or(b)`) but not a variable. *)
+callable_name    = identifier | boolean_word ;
 
 (* ------------------------------------------------------------------ *)
 (* Annotations and attributes                                          *)
@@ -300,16 +305,16 @@ owned_constructor = [ visibility ] "constructor" "(" type ")" "(" [ param_list ]
    parentheses select the owner, the second hold the parameters. *)
 namespace_alias  = "define" "alias" identifier "=" qualified_name semicolon ;
 (* language/static-imports-v2.md section 7. *)
-function_decl    = [ "pub" ] ( "fnc" | "routine" ) identifier
+function_decl    = [ "pub" ] ( "fnc" | "routine" ) callable_name
                    [ generic_params ] "(" [ param_list ] ")"
                    ( ":" type | "->" type ) body
                  | decorations [ visibility ] [ effect ] ( "fnc" | "routine" )
-                   [ "*gen" ] identifier [ generic_params ]
+                   [ "*gen" ] callable_name [ generic_params ]
                    "(" [ param_list ] ")" callable_result callable_body
                  | decorations [ visibility ] [ effect ] [ "fnc" | "routine" ] type
-                   return_first_mark identifier [ generic_params ]
+                   return_first_mark callable_name [ generic_params ]
                    "(" [ param_list ] ")" { callable_clause } callable_body
-                 | "define" "fnc" type identifier "(" [ param_list ] ")" body ;
+                 | "define" "fnc" type callable_name "(" [ param_list ] ")" body ;
 return_first_mark = "<-" | "•" ;
 (* OBSERVED: both ": T" and "-> T" are valid; "::" is optional.
    TARGET 2026-12-26: effects and generators (language/susp-effect-
@@ -408,15 +413,15 @@ self_params      = "(" [ "mut" ] "self" [ "," param_list ] ")" ;
 (* TARGET 2026-12-31: decisions/2026-12-31-method-receivers-and-field-
    writes.md. `x(mut this)(int n)` names the receiver. `x(mut self, int n)`
    is accepted but not preferred. *)
-actor_method     = [ "pub" ] ( "fnc" | "routine" ) identifier
+actor_method     = [ "pub" ] ( "fnc" | "routine" ) callable_name
                    "(" [ param_list ] ")" ( ":" type | "->" type ) body
-                 | [ visibility ] [ "external" ] [ effect ] [ "fnc" | "mtd" ] identifier
+                 | [ visibility ] [ "external" ] [ effect ] [ "fnc" | "mtd" ] callable_name
                    [ generic_params ] "(" [ param_list ] ")" callable_result callable_body
-                 | [ visibility ] [ effect ] [ "mtd" ] identifier [ generic_params ]
+                 | [ visibility ] [ effect ] [ "mtd" ] callable_name [ generic_params ]
                    ( inline_receiver "(" [ param_list ] ")" | self_params )
                    callable_result callable_body
                  | [ visibility ] [ effect ] [ "fnc" | "mtd" ] type return_first_mark
-                   identifier "(" [ param_list ] ")" { callable_clause } callable_body ;
+                   callable_name "(" [ param_list ] ")" { callable_clause } callable_body ;
 (* decisions/2026-12-31-method-receivers-and-field-writes.md. *)
 actor_handler    = "receive" "(" [ param_list ] ")" body
                  | "on_start" body | "on_stop" body
@@ -468,9 +473,9 @@ trait_decl       = "define" [ "pub" ] "trait" identifier
 interface_decl   = "define" [ visibility ] "interface" identifier
                    [ generic_params ] [ "extends" type_list ] "as"
                    { callable_signature } "end" ;
-callable_signature = [ effect ] [ "fnc" ] identifier "(" [ param_list ] ")"
+callable_signature = [ effect ] [ "fnc" ] callable_name "(" [ param_list ] ")"
                    callable_result semicolon
-                 | [ effect ] identifier ( inline_receiver "(" [ param_list ] ")"
+                 | [ effect ] callable_name ( inline_receiver "(" [ param_list ] ")"
                    | self_params ) callable_result semicolon ;
 (* The receiver forms are those of a method
    (decisions/2026-12-31-method-receivers-and-field-writes.md). *)
@@ -778,12 +783,17 @@ range_expr       = logical_or [ ( ".." | "..=" ) logical_or ] ;
 logical_or       = logical_and { ( "or" | "||" ) logical_and } ;
 logical_and      = bit_or { ( "and" | "&&" ) bit_or } ;
 bit_or           = bit_xor { "|" bit_xor } ;
-bit_xor          = bit_and { "^^" bit_and } ;
+bit_xor          = bit_and { ( "^^" | "xor" ) bit_and } ;
 bit_and          = equality { "&" equality } ;
-(* TARGET 2026-12-26: language/bitwise-and-stream-operators-v1.md. `^^` is
-   integer XOR only; Boolean XOR is the call `Xor(a, b)`. The integer
+(* TARGET 2026-12-26: language/bitwise-and-stream-operators-v1.md. The integer
    operators bind more loosely than equality, so `a & b eq c` means
-   `a & (b eq c)`. *)
+   `a & (b eq c)`.
+   TARGET 2026-12-31 (docs/CANONICAL_BOOLEAN_OPERATORS_V1.md, owner ruling
+   2026-12-19, reconfirmed 2026-12-31): Boolean XOR is `Xor(a, b)`, `a xor b`
+   or `a ^^ b`. `^^` keeps its tier, so no integer expression changes meaning,
+   and the type checker picks its meaning: two bool operands give exclusive or,
+   two int operands give bitwise XOR, a mix is an error. `xor` takes bools
+   only. Both evaluate both operands. `^^=` stays integer-only. *)
 equality         = comparison { ( "==" | "!=" | "eq" | "ne" | "neq" ) comparison }
                  | comparison "is" type ;
 comparison       = shift { ( "<" | ">" | "<=" | ">="
@@ -813,8 +823,8 @@ ownership_arg    = ( "take!" | "share!" | "copy!" | "copy!!"
    the parameter is a readonly loan
    (decisions/2026-12-31-ownership-operators-call-site-only.md). *)
 postfix          = primary { postfix_op } [ "::" "ref" ] ;
-postfix_op       = "." identifier
-                 | "<" type_list ">" ( "." identifier | "(" [ arg_list ] ")" ) | "(" [ arg_list ] ")" | "[" expression "]"
+postfix_op       = "." callable_name
+                 | "<" type_list ">" ( "." callable_name | "(" [ arg_list ] ")" ) | "(" [ arg_list ] ")" | "[" expression "]"
                  | "!" | "?" | "??" postfix
                  | "::" member_name | "with" "{" [ with_fields ] "}"
                  | "::" virtual_head ( "!" | "(" ( arg_list | bare_args ) ")" ) ;
@@ -857,7 +867,7 @@ channel_probe    = ( "try" | "nb" ) ( "writech" expression "," expression
 literal          = integer_literal | float_literal | string_literal
                  | symbol_literal | bool_literal | "null"
                  | duration_literal | template_literal | "(" "." ")" ;
-call_expr        = identifier "(" [ arg_list ] ")" ;
+call_expr        = callable_name "(" [ arg_list ] ")" ;
 arg_list         = arg { "," arg } ;
 arg              = argument | ":" identifier | "..." expression
                  | ( identifier | string_literal ) ( ":=" | "=" ) expression ;
@@ -966,7 +976,7 @@ handle_state_expr = [ "self" "." ] "handle_state" "(" ( "critical-read" | "criti
 (* 6. comparison: < > <= >=  lt lte gt gte                            *)
 (* 7. equality: == != eq ne neq  is                                   *)
 (* 8. bit_and: &                                                      *)
-(* 9. bit_xor: ^^ (integers only)                                     *)
+(* 9. bit_xor: ^^ xor (^^ bool or int by type; xor bool only)         *)
 (* 10. bit_or: |                                                      *)
 (* 11. logical_and: and &&                                            *)
 (* 12. logical_or: or ||                                              *)
