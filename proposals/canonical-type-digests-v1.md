@@ -4,6 +4,10 @@
 
 A hot upgrade swaps one actor image for another. This page defines one check that the swap depends on. It adds no syntax and does not change the accepted [`upgrade from` / `downgrade to`](actor-upgrade-from-syntax-v1.md) design.
 
+## Scope
+
+This covers an actor's in-memory state and the mail queued in its in-memory mailbox during a hot upgrade. Durable state, durable messages, journals and snapshots are out of scope. They are matched by schema ID, version and stable field IDs under [durable typed protocols](../language/durable-typed-protocols-v1.md), not by the names used here.
+
 ## Problem
 
 Two existing rules use "same type" without defining it:
@@ -25,7 +29,7 @@ Two types are the same across versions only if they have the same declared name 
 Notes:
 
 - Comments, formatting, method bodies and field default values do not count.
-- The order of an actor's own state fields does not count, as the migration syntax already says.
+- The order of an actor's own state fields does not count. This is a new rule proposed here. The migration syntax says only that order does not matter in an `upgrade from` header.
 - `ActorRef<T>` compares `T` by declared name only, because a reference holds none of `T`'s data. Protocol compatibility is checked separately.
 - A recursive type is compared once per declaration, so the comparison always ends.
 - A backend that keeps the heap in place or copies raw bytes must also check that the physical layout is equal.
@@ -48,22 +52,31 @@ Each queued message is treated as having the type the receiving version accepted
 
 At the swap, a queued message is:
 
-1. delivered, if the new version receives the same type under rule 1;
+1. delivered, if the new version receives the same type under rule 1, or the enum rule below allows it;
 2. converted, if a message migration for that type is declared;
 3. otherwise rejected to its sender with a typed failure. It is never dropped silently.
+
+**Enum messages.** `receive` takes exactly one `ActorMail<T>` ([chapter 05](../spec/05-actors-and-state.md)), so an actor with several messages can make `T` an enum. Comparing the whole enum would reject all queued mail whenever a variant is added. For a queued enum message, compare only the variant that was queued. It is delivered if:
+
+- the new version receives an enum with the same declared name, generic arguments and brands; and
+- that enum has a variant with the same name and the same payload under rule 1.
+
+Adding, removing or changing other variants does not matter. If the variant's discriminant changed, the runtime must give the message the new discriminant before delivery. It must never read the old number as a different variant.
+
+This applies only to the message type `T` itself. An enum inside a payload or in actor state is compared whole, by rule 1. This is a deliberate reading of chapter 27's "message type is unchanged" and needs owner approval.
 
 Source syntax for a message migration does not exist yet and is not proposed here. Until it does, a changed message type means rejection.
 
 ## How a backend checks it
 
-The compiler knows both facts at build time, so it can emit a fingerprint of each state field type and each received message type into the actor image. The swap compares constants. There is no runtime code lookup and nothing is hashed per function.
+The compiler knows both facts at build time, so it can emit a fingerprint of each state field type and each received message type into the actor image. An enum message type gets one fingerprint per variant. The swap compares constants. There is no runtime code lookup and nothing is hashed per function.
 
 The fingerprint format is a backend detail, because both images in a swap come from the same backend. If an image has no fingerprint, or its format differs from the running one, the upgrade is refused. An equal fingerprint shows only that the types match. It does not authorize the upgrade.
 
 ## Conformance cases
 
-HU17, HU18 and HU19 in [cbc-verified-hot-upgrade-v1](cbc-verified-hot-upgrade-v1.md). HU09 already covers a changed message type.
+HU17 to HU20 in [cbc-verified-hot-upgrade-v1](cbc-verified-hot-upgrade-v1.md). HU09 already covers a changed message type.
 
 ## What was removed
 
-The first version defined portable SHA-256 schema and layout digests, digest-keyed migrations and rename anchors. The accepted migration syntax replaced most of that, and some of it contradicted that syntax: it required a migration for every layout change and counted state field order.
+The first version defined portable SHA-256 schema and layout digests, digest-keyed migrations and rename anchors. The accepted migration syntax replaced most of that. The first version also required a migration for every layout change. That matches chapter 27, section 3.3, but not the accepted syntax, which carries matching fields without a block. Chapter 27 still needs a separate update to agree with it.
