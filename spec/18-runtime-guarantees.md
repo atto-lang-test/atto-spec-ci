@@ -14,7 +14,7 @@ Every failure ends exactly one of these domains. A failure must never take down 
 
 | Domain | What ends | What survives |
 | --- | --- | --- |
-| Turn | The current message's work since it started or last [reached an `await`](#commit) | The actor, after restart |
+| Turn | The current message's uncommitted work | The actor, after restart |
 | Actor incarnation | One actor's memory and in-flight message | Its queued mail and stored state, then its siblings |
 | Pipeline | One actor graph, once restarts are exhausted | The rest of the tenant |
 | Tenant VM | All of one tenant's actors and memory | Other tenants and the process |
@@ -101,13 +101,16 @@ Fixed-size state is straightforward. Heap-backed state is an open problem, becau
 
 A send during a turn reserves mailbox capacity and returns its admission result straight away. The message is published at commit, and a failed turn releases the reservation. Without this, a producer that sends sequence 5 and crashes before saving would restart at 4 and send 5 a second time.
 
-**Working choice (2026-12-31), which the language owner may change:** every `await` commits, in ordinary and `serial` actors alike.
+**PROPOSED (S-67), not yet agreed by the language owner:** an `await` splits a receive into steps. When a step finishes, its `handle_state` changes and its mail are saved together. If a later step fails, only that step is undone.
 
-- A turn is the work of one receive from its start, or from its last commit, to its next `await` or its end. The `await` commits whether or not the operation really has to wait.
-- A failure discards the current turn only. What the same receive committed earlier stays, and its message is not redelivered. State must therefore make sense at every `await`.
-- In an ordinary actor another receive may run during the `await`, so state read before it must be read again after it.
-- Printing to standard output may wait for room, but it is not an `await` and does not commit.
-- A compiler should warn when a receive changes state both before and after an `await`. The usual fix is to work in locals and write once, after the last `await`.
+- A step runs from the start of the receive, or from the last `await`, to the next `await` or the end of the receive. The `await` ends it whether or not the operation really has to wait. Each step is one turn in the decided rule above.
+- The end of a `handle_state` block only releases access to the state. It saves nothing by itself, so a failure later in the same step undoes the block. A block cannot contain an `await`, so a half-finished block is never saved.
+- The message that failed is not redelivered, although its finished steps are kept. State must therefore make sense at the end of every step.
+- The rule is the same for ordinary and `serial` actors. In an ordinary actor another receive may run during the `await`, so state read before it must be read again after it.
+- Printing to standard output may wait for room, but it is not an `await` and does not end a step.
+- A compiler should warn when a receive changes state in more than one step. The usual fix is to work in locals and change state once, after the last `await`.
+
+**OPEN (S-69):** what receives of one actor may see of each other's unsaved changes when they run in parallel. [Recommended rule](../proposals/await-commit-boundary-v1.md#receives-that-run-in-parallel).
 
 The [reasons and alternatives](../proposals/await-commit-boundary-v1.md) are written up separately.
 
