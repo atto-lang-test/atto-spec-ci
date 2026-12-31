@@ -46,6 +46,14 @@
       ]
     },
     {
+      "doc": "decisions/2026-12-31-function-types-and-async.md",
+      "productions": [
+        "callable_type",
+        "effect",
+        "visibility"
+      ]
+    },
+    {
       "doc": "decisions/2026-12-31-grammar-corpus-gaps.md",
       "productions": [
         "break_stmt",
@@ -221,11 +229,9 @@
       "productions": [
         "callable_clause",
         "callable_result",
-        "effect",
         "failure_clause",
         "function_decl",
-        "return_first_mark",
-        "visibility"
+        "return_first_mark"
       ]
     },
     {
