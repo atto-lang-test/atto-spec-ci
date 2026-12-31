@@ -96,13 +96,12 @@ error needs an update.
 
 ## Backend status
 
-As of 2026-12-31. Java has merged most of rules 5 to 7; the others are open pull
-requests:
+As of 2026-12-31, all four backends have merged the method rules:
 
-- Cranelift: atto-source.cranelift #1221 for `main` and #1225 for the branch that
-  LLVM's frontend is copied from.
-- LLVM: atto-source.llvm #2691 refreshes that copy.
-- .NET: atto-source.net #1357.
+- Cranelift: atto-source.cranelift #1221 on `main`, and #1225 on
+  `land/cranelift-demos-20261231`, the branch that LLVM's frontend is copied from.
+- LLVM: atto-source.llvm #2691, on `land/llvm-demos-20261231` and not yet on `main`.
+- .NET: atto-source.net #1357, on `land/net-demos-20261231` and not yet on `main`.
 - Java: merged in atto-source.java #4101 (renamed receivers), #4104 (writes
   through a nested object or another method), #4109 (overrides of a `(self)`
   method), #4110 (`mut self` in interface methods, which implementations must
