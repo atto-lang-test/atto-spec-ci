@@ -32,7 +32,8 @@ are PROPOSED and need owner review. Extends section 4 of
 5. **Ambiguity is an error.** If a function uses the path `foo.bar.baz.one()`
    and also has a local, parameter or field named `foo`, the compiler reports
    `E_MODULE_PATH_AMBIGUOUS`. A function that does not use the path may still
-   name something `foo`.
+   name something `foo`. A template interpolation `${...}` is part of
+   the function around it, for this rule and for rule 4.
 6. **At most eight components**, the same limit as other qualified names.
 7. **Unchanged.** `export pub module A.B;` stays rejected by
    [namespaced exports v1](../language/namespaced-exports-v1.md). Write
