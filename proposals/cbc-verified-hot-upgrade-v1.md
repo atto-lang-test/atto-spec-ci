@@ -90,7 +90,7 @@ end
 - **HU-M1** Every field of `New` has exactly one source: a moved or converted old field, or an explicit default.
 - **HU-M2** Every field of `Old` is moved, converted or explicitly dropped. A linear resource field (TX) must be moved into `New` or discharged by an authorized cleanup. It may never be implicitly discarded.
 - **HU-M3** The guest `migrate` performs no I/O, has no `await`, does not allocate outside the staged heap, and is bounded by the declared budget (§3.3 item 16, CBC03, CBC05). This restricts guest code only. The runtime's own scrubbed staging buffers (for example the two in llvm #2146) are runtime-internal and are accounted for separately.
-- **HU-M4** Identical schemas need no `migrate` (§3.3 item 15). Differing schemas without one are a compile-time error, not a runtime layout refusal.
+- **HU-M4** Identical schemas need no `migrate` (§3.3 item 15), and neither does a derivable change (§3.3 item 16). Any other change without one is a compile-time error where the old schema is available. Staging always refuses it as well.
 - **HU-M5** Contracts compose across the upgrade. `migrate` discharges `invariant_N(old) ⇒ invariant_N+1(result)` as a CBC06 verification condition. UNKNOWN or timeout cannot admit a strict-verified upgrade.
 
 ### HU-P — protocol and session compatibility
@@ -126,7 +126,7 @@ The static checks above do not remove runtime checks. The heap-side runtime refu
 Every negative fixture must parse, include a paired positive, exercise the named obligation (not merely fail to parse) and emit no guest artifact.
 
 - **HU01** Identical-schema upgrade needs no `migrate`; publication keeps the heap. (positive)
-- **HU02** Schema change without `migrate` is rejected at compile time. (negative)
+- **HU02** A schema change that is not derivable, such as a removed, renamed or retyped field, is rejected without `migrate`: at compile time where the old schema is available, and always at staging. Its paired positive adds a field with a literal initializer and needs no `migrate`. (negative)
 - **HU03** A new field without a source or default is rejected. (negative)
 - **HU04** An old linear resource field neither moved nor discharged is rejected. (negative)
 - **HU05** A `migrate` that reads `old` after moving it, or that returns `old` while also yielding `New`, is rejected. (negative)
