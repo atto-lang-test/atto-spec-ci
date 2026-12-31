@@ -11,7 +11,7 @@
 | Shifts | `<<<`, `>>>`, `ashr` with checked count `0..63`; invalid count is language-level failure | Host Java exception / raw LLVM trap need normalization |
 | Actor state | Only scoped, compiler-checked critical-read/write callbacks access sealed persistent state; checked construction initialization is separate | Direct `self.field` inside `receive` is legacy |
 | Match | Every `match ... over` arm requires `on`, including `on _`; `default` is `switch`-only | Old bare/default match tests are historical |
-| Division | `int / int` yields floating-point; truncation is explicit, e.g. `Integer.div_trunc` | Superseded by the [November 23 truncating division contract](cross-backend-semantics-reconciliation-v1.md#numeric-semantics) |
+| Division | `int / int` yields floating-point; truncation is explicit, e.g. `Integer.div_trunc` | Superseded by the [November 23 truncating division contract](cross-backend-semantics-reconciliation-v1.md#numeric-semantics), then restored by the [2026-12-31 decision](../decisions/2026-12-31-int-division.md) |
 | Return-first | `<-` and the exact U+2022 bullet `•` are equivalent return-first separators (with optional `fnc`) | Formatter retains either spelling; reject lookalikes |
 | Imports | Historical November 20 choice: `import * as math from "+/lib/math";` | Superseded by November 24 namespace-first target #227; star-as is migration-only |
 
