@@ -1,8 +1,11 @@
 # std.async Future composition v1
 
-**Status: normative TARGET.** One backend executes it: Java reference,
-[atto-source.java#3912](https://github.com/atto-lang/atto-source.java/pull/3912),
-local guest evidence only. The rs and llvm backends fail closed: every fixture is rejected with no artifact. Every other backend is NOT_EXECUTED. A backend that
+**Status: normative TARGET**, except the last section, which is a proposal.
+Java is the only backend that executes it
+([#3912](https://github.com/atto-lang/atto-source.java/pull/3912),
+[#4105](https://github.com/atto-lang/atto-source.java/pull/4105)). The evidence is
+local and focused Linux guest runs. The rs, llvm, cranelift and .NET backends fail
+closed: they reject every fixture with no artifact. A backend that
 cannot lower an operation MUST reject it before emitting an artifact. It MUST
 NOT emulate the operation with blocking, unbounded buffering or host threads.
 
@@ -270,10 +273,14 @@ recorded for the exact compiler head:
 
 Zero-step or host-only runs are not evidence.
 
-## Same-task join and initialization amendment (normative target for review)
+## Proposal: same-task join and initialization (not binding)
 
-This section defines obligations for an admitted implementation. It grants
-no compiler support. Names describe operations, without adding grammar.
+**Status: PROPOSAL.** No compiler implements this section and no fixture covers
+it, so it is not part of the contract above. A compiler can conform to this page
+without it. MUST-style wording below describes what an implementation would owe
+if the section is accepted later.
+
+Names describe operations, without adding grammar.
 Preserve existing susp effects, checked ownership, and one-layer await.
 Fixed-arity join is separate from Future.all over already started inputs.
 
