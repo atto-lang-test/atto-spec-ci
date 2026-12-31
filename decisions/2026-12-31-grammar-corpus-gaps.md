@@ -47,6 +47,13 @@ repositories, or forms that no spec document defines yet; they are not added.
    ([call-site ownership](2026-12-31-ownership-operators-call-site-only.md)).
    It stays rejected in a parameter.
 
+## Recognizer
+
+`tools/grammar-recognizer.mjs` skipped block comments with a non-nesting
+pattern, so `/* a /* b */ c */` ended at the first `*/`. It now nests them and
+rejects a 129th level and an unterminated comment, as
+[chapter 16](../spec/16-lexical-and-grammar-reference.md) requires.
+
 ## Not added
 
 These forms appear in the corpus but no spec document defines them, so they

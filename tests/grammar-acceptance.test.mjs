@@ -326,3 +326,10 @@ test("forms the atto-poc corpus needs that the spec already defines", () => {
   accept("expression", "consume(borrow! value)", "consume(borrow! mut value)", "f(take! a, borrow! b)");
   reject("param", "borrow! T x");
 });
+
+test("block comments nest at most 128 deep", () => {
+  // spec/16-lexical-and-grammar-reference.md
+  accept("source_file", "/* a /* b */ c */ val x = 1;", "/* outer\n  /* inner */\n  fnc f() -> int :: 1 end\n*/");
+  accept("source_file", "/*".repeat(128) + "*/".repeat(128) + " val x = 1;");
+  reject("source_file", "/*".repeat(129) + "*/".repeat(129) + " val x = 1;", "/* a /* b */ val x = 1;");
+});
