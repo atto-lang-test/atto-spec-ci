@@ -22,7 +22,7 @@ It builds on [chapter 05](../spec/05-actors-and-state.md) (actors),
 |---|---|---|
 | Q1 | Where do clocks and resets appear? | Not in source. One clock and one synchronous, active-high reset per compiled module, supplied by the target profile |
 | Q2 | Where is mailbox capacity declared? | On the actor declaration, using the existing name `mailbox_capacity`. Required, with no default |
-| Q3 | What happens to `+` and `-` on overflow? | They are checked, as already decided. Wrapping needs its own explicit operation. **The current HDL backend does not conform** (section 6) |
+| Q3 | What happens to `+` and `-` on overflow? | **Decided by the owner, 2026-12-31:** checked by default, with wrapping requested by name (section 6) |
 | Q4 | What does a failed turn do? | The actor stops, keeps its committed state and queued mail, and waits for `restart` |
 | Q5 | Must hardware actors be declared `serial`? | Yes, in v1 |
 | Q6 | How does an actor produce output? | Only as the reply to a unary request. Sending to other actors comes later |
@@ -154,24 +154,24 @@ before each edge.
 `out_ready` is high throughout. The 5 was already queued when the actor failed. It survives the
 restart and is added to 200, the last committed total.
 
-## 6. Arithmetic conflict to resolve (Q3)
+## 6. Arithmetic (Q3)
 
-The [arithmetic decision](../decisions/2026-12-22-arithmetic.md) is normative: sized integers are
-checked, and "a backend that cannot emit the checked guest-error path for an operation must reject
-the program at compile time; it must not silently wrap".
+**Decided by the owner, 2026-12-31:** `+` and `-` are checked by default in hardware, as the
+[arithmetic decision](../decisions/2026-12-22-arithmetic.md) requires everywhere else. Wrapping
+is requested by name. This applies to pure functions as well as actors.
 
-The HDL backend's scalar profile accepts `u8 a + u8 b` and wraps. Its documentation says so, but
-that does not make it conforming. The Rust compiler in
-[atto-source.hdl#255](https://github.com/atto-lang/atto-source.hdl/pull/255) reproduces the same
-behavior on purpose, to match the existing compiler.
+The rest of this section is the proposed detail:
 
-| Option | Effect |
-|---|---|
-| **A. Checked by default, explicit wrapping operation (recommended)** | Matches the decision. Pure functions containing `+` or `-` gain an error output. Wrapping, which counters and hashes need, is requested by name. That name needs its own review |
-| B. Reject `+` and `-` in pure functions until A is built | Conforms at once, but the scalar profile keeps only bitwise operations |
-| C. Amend the decision with a hardware exception | Least work, but the same source gives different answers on different backends |
+- `wrapping_add(a, b)` and `wrapping_sub(a, b)` reduce the result modulo the operand width and
+  never fault. [Virtual hardware v1](virtual-hardware-v1.md) uses the same names.
+- A pure function that uses `+` or `-` compiles to a module with an extra one-bit output,
+  `out_fault`. On overflow it is high and `out_result` is zero. Other modules keep their ports.
+- An intermediate overflow is a fault, even when the final value would fit.
+- Only the selected arm of a conditional can fault.
+- An expression whose value is discarded may not contain checked arithmetic. Removing it would
+  hide the overflow, so the compiler rejects it.
 
-Actors must follow the checked rule from the start. The scalar profile can move separately.
+In an actor, a fault is a failed turn, as section 5 describes.
 
 The widths `u1`–`u64` that the HDL backend accepts also go beyond chapter 17's `u8`, `u16`, `u32`
 and `u64`. Odd widths matter in hardware, so chapter 17 should either admit them or the backend
