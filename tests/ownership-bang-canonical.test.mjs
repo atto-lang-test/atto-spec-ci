@@ -68,7 +68,9 @@ test("ordinary pointer arguments borrow and consuming receivers remain explicit"
   assert.match(pointer, /default for nonprimitive object arguments to fnc and mtd is a scoped readonly borrow/);
   assert.match(defaults, /Versioned opt-in modes are migration mechanisms/);
   assert.match(pointer, /inspect\(p\).*inspect\(borrow! p\).*BorrowRead/);
-  assert.match(pointer, /update\(mut p\).*update\(borrow! mut p\).*BorrowWrite/);
+  assert.match(pointer, /update\(borrow! p\) for a writable parameter.*BorrowWrite/);
+  assert.doesNotMatch(pointer, /update\(mut!? p\)/);
+  assert.match(defaults, /Reject `adjust\(mut foo\)` and `adjust\(mut! foo\)` with `E_CALLSITE_MUT_REQUIRES_BORROW`/);
   assert.match(pointer, /explicitly consuming receiver\/operator; not admitted through a borrowed formal/);
   assert.match(pointer, /No heap wrapper, refcount or allocation merely to pass a borrow/);
   assert.match(pointer, /Primitive|primitive value scalars/);
