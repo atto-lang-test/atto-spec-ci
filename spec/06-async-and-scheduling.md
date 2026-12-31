@@ -2,6 +2,8 @@
 
 **Status: DRAFT.** These are source and runtime semantics; a specific thread topology is a separately verified deployment property.
 
+The deduplicated CONT/FV/HUNGRY/ASYNC requirements register — priorities, backend-runtime maintenance pricing, and the host-native delegation policy — is [proposals/continuation-runtime-requirements-v1.md](../proposals/continuation-runtime-requirements-v1.md), with a machine-readable conformance projection in `conformance/continuation-runtime-requirements-v1.json`.
+
 ## Future, Task and await
 
 A `Future<T>` is an asynchronously settling value/observation; a `Task<T>` is a lightweight structured computation with cancellation, ownership and a result. They are not interchangeable by implicit flattening. `await` suspends the current logical computation; it is **not** permission to block one OS worker per pending operation.
@@ -127,8 +129,8 @@ See [prefix/postfix read contracts](../language/postfix-channel-read-expression-
 - Record backend-specific fixture and CI run links; parser-only acceptance
   never counts as runtime parity
 
-**Verified Java/JVM baseline (2026-11-17):** `oreslang-source.java`
-PR [#3170](https://github.com/ores-truffle-oreslang/oreslang-source.java/pull/3170)
+**Verified Java/JVM baseline (2026-11-17):** `atto-source.java`
+PR [#3170](https://github.com/atto-lang/atto-source.java/pull/3170)
 at exact head `9ba62afe639e1e431ab4f6d3e34a18c4cb137a8d` admits
 `do readch/writech` via the existing cooperative SourceTask channel path.
 An alternate private token-free CI mirror verified all 315 production-source

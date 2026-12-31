@@ -4,7 +4,7 @@
 
 Labels used here:
 
-- **TARGET (decided):** the language owner decided this on 2026-11-03 or 2026-11-04.
+- **TARGET (decided):** the language owner decided this on 2026-11-03 or 2026-11-04, unless another date is given.
 - **TARGET:** carried over from an earlier chapter or contract.
 - **PROPOSED:** a recommended design that has not been confirmed.
 
@@ -111,7 +111,15 @@ Effects outside the language runtime, such as a network call already made, canno
 - Each supervisor has a restart budget, with backoff between attempts. The starting numbers are 3 restarts in 10 seconds and a 10 ms backoff that doubles. They have not been measured.
 - Restart work is charged to the tenant's CPU budget, so a crash loop cannot starve other tenants.
 
-The budget is essential, because stored state can itself cause the crash, and reloading it would otherwise loop forever.
+**TARGET (decided 2026-12-25):** each supervisor also has a memory limit in bytes, under the tenant's overall limit.
+
+- It covers the supervisor's whole subtree, so memory under a nested supervisor counts toward every supervisor above it.
+- It counts live incarnations and dead ones whose memory has not been released yet, including quarantined memory.
+- A spawn or restart that would pass either limit is refused and charges nothing.
+
+This stops one crash-looping subtree from using up its siblings' memory. It is separate from the restart budget, which counts attempts. No default size has been chosen.
+
+The restart budget is essential, because stored state can itself cause the crash, and reloading it would otherwise loop forever.
 
 **TARGET (decided):** a reference from `spawn` addresses the actor instance and resolves to its current incarnation, so a restart never strands its callers. Once the instance has ended, a send through the reference fails as `TERMINATED`, and it never reaches a later instance in the same slot. A handle bound to one incarnation may be added if a feature needs one.
 
@@ -161,13 +169,13 @@ An upstream failure must never look like normal completion. Otherwise a consumer
 
 ### Tenant VMs
 
-**TARGET (decided):** one OS process hosts up to 1000 tenants, with one in-process VM per tenant. A tenant is never given its own OS process as the design. On GraalVM a VM is a Graal isolate. LLVM, Wasm and .NET provide the equivalent: guest code is compiled from `.atto` through validated Wasm into a memory cage, so tenants never supply native code. Bounds checks are the default for lowered guests, and they are what separates actors within a tenant.
+**TARGET (decided):** one OS process hosts up to 1000 tenants, with one in-process VM per tenant. A tenant is not given its own OS process as the design; moving a suspicious tenant out is a permitted exception that is not yet specified. On GraalVM a VM is a Graal isolate. LLVM, Wasm and .NET provide the equivalent: guest code is compiled from `.atto` through validated Wasm into a memory cage, so tenants never supply native code. Validated AttoAssembly is the intended server-side alternative once the [AttoAssembly tenant profile](../proposals/attoassembly-tenant-profile-v1.md) is qualified. Bounds checks are the default for lowered guests, and they are what separates actors within a tenant.
 
 Sharing a process has real costs:
 
 - A bug in the runtime, validator or compiler path can reach every tenant.
 - A crash outside guest code ends every tenant.
-- Speculative side channels between tenants are not addressed.
+- Speculative side channels between tenants are not addressed by any backend today. The [AttoAssembly tenant profile](../proposals/attoassembly-tenant-profile-v1.md) proposes a first set of requirements.
 
 ## What is not guaranteed
 

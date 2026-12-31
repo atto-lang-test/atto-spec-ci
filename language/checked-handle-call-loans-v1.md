@@ -116,7 +116,7 @@ val owned = take! packet
 // using packet here is a compile-time use-after-move error
 ```
 
-Borrow checking is not optional for a native backend. Aliased writes, use-after-take, escaping stack borrows, double-drops, stale actor references, and mutable aliases crossing isolation domains MUST be rejected or safely represented with explicit runtime guards, never silently trusted.
+Complete borrow checking is mandatory for every `atto-source.*` compiler. Aliased writes, use-after-take, escaping stack borrows, double-drops, stale actor references, and mutable aliases crossing isolation domains MUST be rejected or safely represented with explicit runtime guards, never silently trusted.
 
 ### Loan-preserving procedural `do if` (TARGET / checked Rust-browser profile)
 
