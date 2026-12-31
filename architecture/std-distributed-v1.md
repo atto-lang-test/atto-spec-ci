@@ -134,6 +134,9 @@ Use the first row that covers the change:
 
 - **Idempotency is not a property of the log.** It comes from storing the
   `operation_id`, the change, the receipt and the outbox in one atomic commit.
+- **Look up before deciding.** An owner calls `resolve` for the `operation_id` first
+  and decides only if there is no receipt. After recovery the state already
+  includes the change, so deciding again can refuse a command that succeeded.
 - **A prepared participant never decides alone.** If it cannot reach the
   coordinator it stays `InDoubt` and keeps its reservations.
 - **Three-phase commit is not offered.** It can commit on one side of a network
