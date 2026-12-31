@@ -409,3 +409,15 @@ Actual compiler, actor isolation, AOT and multi-backend parity claims require se
 `atto-format` (current AttoLang formatter) and its pre-migration predecessor (not the recommended tool for new AttoLang projects) are independent consumers of this specification and must separately report parser/semantic round-trip evidence. Runtime/guest results belong in `atto-platform-conformance`, with exact SHA provenance. Do not infer parity from file presence or source-only CI.
 
 - [Reference capabilities v1](language/reference-capabilities-v1.md) and [target conformance registry](conformance/reference-capabilities-v1.json): proposed Pony-inspired `iso`/`val`/`ref`/`box`/`trn`/`tag` authority algebra, Atto scoped read/write leases, closure/graph safety, distributed-domain separation, formal invariants and exact-head execution gates. **PROPOSAL / NOT_EXECUTED**; no parser syntax, runtime ABI or backend parity is claimed.
+
+## Consolidated specification domains
+
+The following formerly standalone specification, formal-verification, architecture, CLI-contract, and target-profile repositories are consolidated into `atto-spec` with full Git history and preserved `<repo>/heads/*`, `<repo>/tags/*`, and `<repo>/pull/*` tags:
+
+- [CLI contracts and launcher schemas (`cli/`)](cli/README.md) — consolidated from `atto-cli-spec.md`, [atto-spec CLI contract](cli/spec/atto-spec-cli-v0.md) (`atto-spec.rs`), and [atto-synthesize CLI proposal](cli/proposals/atto-synthesize-cli-v0.md) (`atto-synthesize.rs`).
+- [Target platform and capability profiles (`target-profiles/`)](target-profiles/README.md) — consolidated from `atto-target-profiles`.
+- [Canonical Architecture IR and graph verifier (`reference/atto-arch/`, `reference/atto-arch-verifier/`)](architecture/architecture-ir-v1.md) — consolidated from `atto-arch` and `atto-arch-verifier`.
+- [Formal verification suite (`formal/verification/`)](formal/verification/README.md) — consolidated from `atto-formal-verification`.
+- [Formal SMT/Lean/TLA+ models (`formal/models/`)](formal/models/README.md) — consolidated from `atto-formal-models`.
+- [Multiparty session and protocol verification (`formal/protocols/`)](formal/protocols/README.md) — consolidated from `atto-protocol-verification`.
+- [Operational memory model and litmus references (`formal/memory-model/`)](formal/memory-model/README.md) — consolidated from `atto-memory-model`.

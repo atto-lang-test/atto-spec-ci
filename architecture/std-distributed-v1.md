@@ -115,6 +115,11 @@ a late commit is still possible, so it does not permit a different operation.
 again under the same ID. `resolve` checks the epoch so that a replaced owner
 cannot act on an old receipt.
 
+An append covers one message, or one step of it if the proposal for
+[one transaction per step](../proposals/durable-actor-step-transactions-v1.md) is
+accepted. The `operation_id` then holds the delivery ID and the step number, and
+the journal itself does not change.
+
 ### Which commit to use
 
 Use the first row that covers the change:
