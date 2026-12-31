@@ -57,7 +57,7 @@ The historical table lists 93 documented Java reserved words. The two additional
 | Bindings | `const` `val` `let` `mut` |
 | Control flow | `if` `ifnot` `unless` `then` `else` `elif` `elseif` `fi` `do` `done` `end` `while` `for` `of` `loop` `block` `break` `continue` `switch` `match` `matches` `over` `default` |
 | Errors | `try` `catch` `finally` `throw` `raise` `panic` `recover` `trap` `defer` |
-| Actors | `actor` `isoactor` `shared` `untrusted` `spawn` `stop` `rt` |
+| Actors | `actor` `isoactor` `shared` `untrusted` `spawn` `rt` |
 | Async and channels | `await` `nb` `cb` `select` `readch` `writech` |
 | Operators | `eq` `neq` `is` `new` |
 | Literals and markers | `true` `false` `null` `void` `obj` `arr` |
@@ -65,7 +65,8 @@ The historical table lists 93 documented Java reserved words. The two additional
 
 Some of these are narrower than the table suggests:
 
-- `stop`, `do` and `done` may also name a callable, so `worker.stop()` is valid. `val stop = 1` is not.
+- `do` and `done` may also name a callable, so `worker.done()` is valid. `val done = 1` is not.
+- `stop!` is the reserved stop operation. Bare `stop` is not reserved, so `val stop = 1`, a parameter named `stop` and `worker.stop()` are all valid. `stop worker;` is not a stop operation: write `stop! worker;`.
 - `critical-read`, `critical-write` and `transform-pipe` are recognized by the parser only in declaration context, so `a-b` stays subtraction. The retired `nb-select` spelling may be recognized only to emit a migration diagnostic.
 - These words are not reserved by the Java lexer: `enum`, `supervisor`, `state`, `pipe`, `final`, `on`, `when`, `case`, `first`, `infer`, `record` and `tuple`. Some have contextual meaning in the grammar, and others are target features that compilers reject with a diagnostic.
 
