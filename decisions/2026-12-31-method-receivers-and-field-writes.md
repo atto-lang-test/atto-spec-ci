@@ -1,0 +1,102 @@
+# Decision 2026-12-31 — Method receivers and field writes
+
+**Status:** Proposed. Rules 1 to 4 record language-owner rulings of 2026-12-31.
+Rules 5 to 7 are proposed consequences and need the owner's confirmation.
+
+## Owner rulings
+
+1. **`self` is the object's identity.** Every instance method receives it
+   implicitly. A method needs no `mut self` to change the object. The reason to
+   write a receiver is to give it a name other than `self`.
+2. **Receiver forms.** A written receiver has its own parentheses before the
+   arguments:
+
+   ```atto
+   name_of_mtd(int foo) -> void { }             // preferred: implicit self
+   name_of_mtd(mut self)(int foo) -> void { }   // the same receiver, written out
+   name_of_mtd(mut this)(int foo) -> void { }   // the receiver is named this
+   ```
+
+   `name_of_mtd(mut self, int foo)` stays supported but is not preferred.
+3. **Actor state changes through `handle_state`.** The mutable part of an actor
+   is `self.state`, reached with `self.handle_state(critical-read |s| -> ...)`
+   and `self.handle_state(critical-write |s| -> ...)`.
+4. **Serial actors.** An actor declared `serial` handles one message at a time
+   and may read and write its plain fields directly. Fields in a `state { }`
+   block stay sealed in every actor. `atto-source.java` implements this in
+   [#4095](https://github.com/atto-lang/atto-source.java/pull/4095).
+
+## Proposed consequences
+
+5. **Class methods write their own fields directly.** `handle_state` exists
+   because an ordinary actor can have several messages in flight. A class object
+   has one owner, and the borrow checker already excludes conflicting access, so
+   a class needs neither `state { }` nor `handle_state`. The field declaration
+   decides what a method may do:
+
+   | Field | `set self.f <- v` in a method | Change the object that `f` refers to |
+   | --- | --- | --- |
+   | `let T f` | Yes | No |
+   | `let mut T f` | Yes | Yes |
+   | `val T f`, or `T f` with no keyword | No | No |
+   | `val mut T f` | No | Yes |
+   | `final T f` | No, only its one initialization | No |
+   | `const T f` | No | No |
+
+   A class that opts into a guarded `state { }` block keeps the rules of that
+   block.
+6. **The default gives the caller no extra access.** The compiler works out from
+   the body whether a method changes the object and records that in the resolved
+   signature, including writes through nested objects and other methods. Calling
+   a method that changes the object needs a writable object. Calling one that
+   does not works through a read-only borrow. A receiver written `(self)`
+   without `mut` promises that the method changes nothing, and the compiler
+   checks the promise. An interface method has no body, so chapter 27 still
+   applies: `mut self` marks a method that may change the object.
+7. **Overloading ignores the receiver.** Its form, name and `mut` are not part of
+   the method's arity or overload key. Declaring `x(int n)` together with
+   `x(mut self, int n)`, `x(mut self)(int n)` or `x(mut this)(int n)` in one
+   class is a duplicate. `x()` and `x(int n)` are different overloads.
+   Constructors overload by argument count as chapter 27 says and take no
+   receiver: `constructor (Foo)(int n)` already uses the first parentheses to
+   name the owner.
+
+## Must be rejected
+
+- `set self <- other` in a method.
+- A write to a `val`, unmarked, `final` or `const` field in a method.
+- Direct access to actor fields in an actor that is not `serial`, and direct
+  access to `state { }` fields in any actor.
+- A call through a read-only borrow to a method that changes the object.
+- A write in a method whose receiver is written `(self)`.
+- Two methods that differ only in how the receiver is written.
+- A receiver on a constructor.
+
+## What this changes
+
+- `language/callable-body-styles-v1.md` and
+  `language/out-of-line-receivers-constructors-and-state-v1.md` required
+  `mut self` on every method that writes. It becomes optional.
+- Chapter 05 kept the plain fields of serial actors sealed.
+- The grammar had no receiver on methods declared inside a class.
+
+Existing `mut self` declarations stay valid. The conformance fixture
+`class-fields/fail/readonly_receiver_write.atto` still rejects, but because its
+unmarked field is `val`, not because the receiver is read-only. Its expected
+error needs an update.
+
+## Backend status
+
+No backend implements rules 5 to 7 completely. Observed on the compilers that
+atto-spin pinned on 2026-12-31: LLVM, Cranelift and .NET reject a field write in
+a method without `mut self`. Java accepts a direct field write but rejects a
+change made through a nested object or another method. Java also does not parse a
+renamed receiver and allows one constructor per class.
+
+## Conformance
+
+Obligations are in `conformance/method-receivers-and-field-writes-v1.json`. All
+are `NOT_EXECUTED`. Six rejected programs are in `conformance/negative/` (`field-write-val`,
+`receiver-*`). They are not in its `manifest.json` yet, because each listed case
+needs recorded results from four backends. The diagnostic codes in them are
+proposed.

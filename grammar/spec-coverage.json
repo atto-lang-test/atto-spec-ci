@@ -30,6 +30,15 @@
       ]
     },
     {
+      "doc": "decisions/2026-12-31-method-receivers-and-field-writes.md",
+      "productions": [
+        "actor_method",
+        "callable_signature",
+        "inline_receiver",
+        "self_params"
+      ]
+    },
+    {
       "doc": "language/actor-event-sourcing-v1.md",
       "productions": [
         "actor_modifier"
