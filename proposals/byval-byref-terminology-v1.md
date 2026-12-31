@@ -40,10 +40,11 @@ Ordinary processing needs no ownership annotation in the signature.
 The caller chooses a compatible action under the
 [ownership vocabulary](../language/ownership-vocabulary-v1.md).
 As in [draft #1012](https://github.com/atto-lang/atto-spec/pull/1012),
-`copy!` and `copy!!` are expressions, never formal modifiers. A shallow
+`copy!` and `copy!!` are expressions, never formal modifiers; the same holds
+for `borrow!`, `take!` and `share!` ([decision](../decisions/2026-12-31-ownership-operators-call-site-only.md)). A shallow
 copy may retain permitted nested aliases. A deep copy requires its own
 proof. Neither implies a particular machine calling convention.
-`take!` still requires a consuming contract in the current profile.
+`take!` requires a parameter marked `mut` or `rebind`.
 `share!` requires compatible shared ownership and cannot confer exclusive
 access. No caller action upgrades a read-only declaration.
 
@@ -77,10 +78,9 @@ argument cannot satisfy this loan by silently discarding its ownership mode.
 1. Recognize one contextual `byval` before a named type-first formal
    on a synchronous function or explicit method parameter. Recognize the
    marker only in a complete modifier, type and name sequence. Preserve identifiers named `byval`. The canonical form is
-   `[rebind] byval [borrow!] T name`. Allow `rebind` only for a local
-   parameter binding in a definition. An explicit read marker has the
-   same signature as the implicit one. Reject reordered or conflicting
-   modifiers, including consuming formals.
+   `[rebind] byval T name`. Allow `rebind` only for a local
+   parameter binding in a definition. Reject reordered or conflicting
+   modifiers and any ownership operator.
    Preserve the marker on formatting. Exclude receiver annotations,
    variadic and asynchronous calls, and unresolved generic layouts.
 2. Admit only a proven fixed-layout, reference-free, identity-free,
