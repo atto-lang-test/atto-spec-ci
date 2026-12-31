@@ -196,9 +196,47 @@ Because `output` carries no error, `await` the stage as well to observe failure.
 Worker slots in `map_limit` and `parallel_limit` accept suspending and
 non-suspending callables. The ordinary-callable rules of the
 [std.async proposal](../proposals/std-async-composability-v1.md) (EFFECT-001..012)
-apply unchanged to every other slot. Static checking of the worker's effect is
-outside this version. A backend MUST NOT rely on runtime inspection to grant
-an effect that its checker would deny.
+apply unchanged to every other slot. A suspending lambda in a slot that
+excludes suspension MUST be rejected with `E_EFFECT` before any guest code
+runs. A binding or an alias MUST NOT erase the marker. A backend MUST NOT rely
+on runtime inspection to grant an effect that its checker would deny.
+
+## Composition without virtual function members
+
+Every slot in this contract takes an ordinary callable. No operation may
+require `::partial`, `::curry`, `::ref`, `::compose` or any other
+[virtual selection](explicit-invocation-v1.md) to be usable. Those selectors
+stay optional shorthand. A backend that lacks them can still implement this
+contract in full.
+
+| To pass | Write |
+| --- | --- |
+| A function | `fetch` |
+| A module function | `ops.fetch` |
+| A function with extra context | <code>susp \|string url\| : Page -> fetch(url, token)</code> |
+| A method | <code>\|string url\| -> client.fetch(url)</code> |
+
+- The first three forms work in a worker slot whether or not the callee suspends.
+- A method follows the ordinary loan rules: its receiver loan may not live across
+  a suspension. Its lambda needs no marker when the method does not suspend.
+- A suspending worker lambda runs as a `task { }` that its child owns. The
+  rules under [owned callees](#map_limit-and-parallel_limit) apply to it.
+- Workers may run concurrently, so a worker lambda MUST NOT share a mutable
+  local with its siblings or with the caller. Ordinary task capture rules decide.
+- A method is passed through a lambda. This version does not create an implicit
+  bound reference, because that would capture the receiver silently.
+
+## Static types
+
+| Operation | Worker or step | Result |
+| --- | --- | --- |
+| `map_limit(List<T>, int, worker)` | `T -> U` | `Future<List<U>>` |
+| `map_limit(Channel<T>, int, worker, Channel<U>)` | `T -> U`, `U` not `void` | `Future<int>` |
+| `parallel_limit(steps, int)` | `() -> U` | `Future<List<U>>` |
+
+`U` is the value after the child awaits a returned `Future<U>`. A backend MUST
+reject a wrong arity, item type, result type or channel element type before any
+guest code runs. It MUST NOT give the result an unchecked element type.
 
 ## Reference model
 
