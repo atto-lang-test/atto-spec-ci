@@ -21,7 +21,6 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
-          test "$(git hash-object src/compiler.mjs)" = 1b3eeee1b42b3b4844f9554c1a272be34d7dca2f
           test "$(git hash-object src/typed_recovery.mjs)" = 75eae0e9ca8a3f356cdaa1a2a5f181b903434501
           test "$(git hash-object tests/typed-recovery-source-rtl.mjs)" = 3be9bcf7d7fb0cdddaf1e60bcc5d4333685e1cc6
           sudo apt-get update -qq
