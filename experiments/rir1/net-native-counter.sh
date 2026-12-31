@@ -11,6 +11,6 @@ for stage in build run; do
 done
 dotnet build "$d/build/Counter.csproj" -c Release -p:NuGetAudit=false
 printf 'RIR2 64 02\na0001\nx0001\n' | dotnet "$d/build/bin/Release/net10.0/Counter.dll" > "$d/run/Rir2.cs"
-dotnet publish "$d/run/Counter.csproj" -c Release -r linux-x64 -p:PublishAot=true -o "$d/native"
+dotnet publish "$d/run/Counter.csproj" -c Release -r linux-x64 -p:PublishAot=true -p:NuGetAudit=false -o "$d/native"
 test ! -e "$d/native/Counter.dll"
 "$d/native/Counter" "$2"
