@@ -64,7 +64,7 @@ define class Session as
 end
 ```
 
-A local binding and class field are distinct syntactic contexts. No implicit assignment is allowed in a condition: `if x = y then` must be rejected; use `eq` or `==` where admitted for comparison (whether both spellings survive, and whether they differ, is S-56).
+A local binding and class field are distinct syntactic contexts. No implicit assignment is allowed in a condition: `if x = y then` must be rejected; use `eq` or `==`, which differ on reference types ([chapter 17](17-primitives-and-core-types.md#equality-and-identity)).
 
 **Parameters accept both orders** (owner decision, 2026-12-26): type first (`int left`, `Failure f`) and name first (`left: int`, `f: Failure`). The two forms mean the same thing, may be mixed in one parameter list, and every compiler MUST accept both; see [chapter 27](27-optional-and-named-arguments.md) for optional and default forms. In a declaration, `name: Type` gives a parameter its type. In a call's argument list, a `:` after a name is a value label ([chapter 03](03-functions-and-effects.md)). Typed locals are written both ways in this specification (`let Task<int> work = ...` in chapter 06, `val box: Box<...>` in chapter 02); which order is canonical for locals is S-46.
 

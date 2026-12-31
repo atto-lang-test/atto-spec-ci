@@ -1,15 +1,15 @@
 # Equality operators: value versus identity (draft)
 
-> Status: alternative edition proposal, NOT RATIFIED. Current [chapter 17](../spec/17-primitives-and-core-types.md) and [chapter 16](../spec/16-lexical-and-grammar-reference.md) govern ordinary source: `eq`/`neq` are value comparisons, `==`/`!=` are legacy aliases, and `is` is identity. The alternative below is not a change to those defaults. It requires an explicitly versioned migration and actual compiler/formatter evidence before adoption.
+> Status: superseded on operator meaning by the [2026-12-31 decision](../decisions/2026-12-31-equality.md), which governs wherever this page differs. `eq` compares values and is structural on class instances by default, so the `E_EQUALS` rejection below describes one older compiler profile. `==` compares identity on reference types and is **valid** on primitives, where it compares values. The compile errors for primitive `==` below are not the rule. The details of `equals()` remain proposed.
 
-## Alternative proposal (not the current language decision)
+## Original proposal (superseded for primitives)
 
 | Operator | Primitive operands | Reference operands |
 | --- | --- | --- |
 | `eq` | Compare values | Value equality via the applicable `equals()` contract |
 | `neq` | Negation of `eq` | Negation of `eq` |
-| `==` | **Compile-time error** | Compare object identity |
-| `!=` | **Compile-time error** | Compare object identity inequality |
+| `==` | **Compile-time error** (superseded: compares values) | Compare object identity |
+| `!=` | **Compile-time error** (superseded: compares values) | Compare object identity inequality |
 
 `==` means stable *object identity*, not physical memory address. Moving objects, arenas, and handles must preserve identity. Pointer comparison requires a separately specified pointer/provenance contract.
 
@@ -20,8 +20,8 @@ val int a = 10;
 val int b = 20;
 a eq b;    // false
 a neq b;   // true
-a == b;    // compile-time error: primitives have no reference identity
-a != b;    // compile-time error
+a == b;    // false: compares values on primitives
+a != b;    // true
 
 val User x = new User("Alex");
 val User y = new User("Alex");
