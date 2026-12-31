@@ -25,7 +25,7 @@ test('valid fixed-width arithmetic RTL ignores feature tokens inside comments',(
   const src='pub fnc add8(u8 a,u8 b):u8 { /* match x over */ // ~map()\n return a+b; }';
   const {program,systemVerilog}=compileSource(src);
   assert.match(systemVerilog,/module ores_add8\(/);
-  assert.match(systemVerilog,/assign out_result = \(in_a \+ in_b\)/);
+  assert.match(systemVerilog,/\{1'b0, in_a\} \+ \{1'b0, in_b\}/);
   assert.equal(evaluateReference(program,{a:40n,b:2n}),42n);
 });
 

@@ -51,12 +51,21 @@ try {
   for (const w of [1, 2, 7, 8, 16, 31, 32, 63, 64]) {
     for (const op of ops) extra.push(`fnc f(u${w} a,u${w} b):u${w} { return a ${op} b; }`);
     extra.push(`fnc f(u${w} a,u${w} b):u${w} { return Integer.bitXor(a,b); }`);
+    for (const op of ['add', 'sub']) extra.push(`fnc f(u${w} a,u${w} b):u${w} { return wrapping_${op}(a, b); }`);
+    extra.push(`fnc f(u${w} a,u${w} b):u${w} { return if a - b eq 1 then a + b else wrapping_sub(b, a) fi; }`);
+    extra.push(`fnc f(u${w} a,u${w} b):u${w} { return if a eq b then a & b else if b eq 1 then b else a - b fi fi | b + 1; }`);
     const max = (1n << BigInt(w)) - 1n;
     extra.push(`fnc k(): u${w} { return ${max}; }`, `fnc k(): u${w} { return ${max + 1n}; }`);
     extra.push(`u${w} <- g(u${w} x) { ^ x + ${max >> 1n}; }`, `u${w} • g(u${w} x) begin return x; end.`);
     extra.push(`pub fnc h(u${w} p, u${w} q) -> infer { return (p | q) ^^ (p & q); }`);
   }
   extra.push(
+    'fnc f(u8 a): u8 { return if a eq 0 then a + 1, a else a fi; }',
+    'fnc f(u8 a): u8 { return if a eq 0 then wrapping_add(a, 1), a else a fi; }',
+    'fnc f(u8 wrapping_add): u8 { return wrapping_add; }', 'fnc f(u8 a): u8 { return wrapping_add; }',
+    'fnc f(u8 wrapping_add): u8 { return wrapping_add(wrapping_add, 1); }',
+    'fnc wrapping_sub(u8 a): u8 { return wrapping_sub(a, 1); }',
+    'fnc f(u8 a, u16 b): u8 { return wrapping_add(a, b); }', 'fnc f(u8 a): u8 { return wrapping_sub(a); }',
     'use namespace hw;\nexport pub fnc add;\npub fnc add(u8 a, u8 b): u8 { return a + b; }\nexport pub add;',
     'fnc f(u8 a, u16 b): u8 { return a + b; }', 'fnc f(u8 a): u8 { return a ^ a; }',
     'fnc f(u8 module): u8 { return module; }', 'fnc f(u65 a): u65 { return a; }',

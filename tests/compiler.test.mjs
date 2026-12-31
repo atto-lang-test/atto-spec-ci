@@ -9,20 +9,28 @@ const {program,systemVerilog}=compileSource(source);
 test('Oreslang source compiles to deterministic unsigned 8-bit RTL',()=>{
   assert.match(systemVerilog,/module ores_add8\(/);
   assert.match(systemVerilog,/input logic \[7:0\] in_a/);
-  assert.match(systemVerilog,/assign out_result = \(in_a \+ in_b\);/);
+  assert.match(systemVerilog,/wire \[8:0\] t_0 = \{1'b0, in_a\} \+ \{1'b0, in_b\};/);
+  assert.match(systemVerilog,/assign out_fault = t_0\[8\];/);
+  assert.match(systemVerilog,/assign out_result = out_fault \? 8'd0 : t_0\[7:0\];/);
   assert.equal(program.returnWidth,8);
 });
 test('golden SystemVerilog is byte-exact reproducible from Oreslang source',()=>{
   const golden=readFileSync(new URL('./fixtures/add8.generated.sv',import.meta.url),'utf8');
   assert.equal(systemVerilog,golden);
 });
-test('all 65536 unsigned reference vectors wrap mod 256',()=>{
-  for(let a=0;a<256;a++) for(let b=0;b<256;b++)
-    assert.equal(evaluateReference(program,{a:BigInt(a),b:BigInt(b)}),BigInt((a+b)&255));
+test('all 65536 unsigned reference vectors are exact or fault',()=>{
+  let faults=0;
+  for(let a=0;a<256;a++) for(let b=0;b<256;b++){
+    const run=()=>evaluateReference(program,{a:BigInt(a),b:BigInt(b)});
+    if(a+b>255){assert.throws(run,RangeError);faults++;}
+    else assert.equal(run(),BigInt(a+b));
+  }
+  assert.equal(faults,32640);
 });
-test('subtraction underflows by modular arithmetic',()=>{
+test('subtraction below zero faults',()=>{
   const p=parseHardwareSource('pub fnc sub(u8 a, u8 b): u8 { return a - b; }');
-  assert.equal(evaluateReference(p,{a:0n,b:1n}),255n);
+  assert.throws(()=>evaluateReference(p,{a:0n,b:1n}),/checked unsigned u8 fault/);
+  assert.equal(evaluateReference(p,{a:1n,b:1n}),0n);
 });
 test('actor-owned heap and object allocation fail closed before RTL generation',()=>{
   const candidates=[
@@ -85,7 +93,8 @@ test('bitwise precedence and 64-bit oracle preserve fixed-width semantics',()=>{
   const cases=[
     ['a | b & c',{a:1n,b:2n,c:0n},1n],
     ['a ^^ b & c',{a:3n,b:3n,c:1n},2n],
-    ['a + b & c',{a:255n,b:1n,c:3n},0n],
+    ['a + b & c',{a:4n,b:1n,c:3n},1n],
+    ['wrapping_add(a, b) & c',{a:255n,b:3n,c:3n},2n],
     ['a | b ^^ c',{a:1n,b:3n,c:2n},1n],
     ['(a | b) & c',{a:1n,b:2n,c:2n},2n]
   ];
@@ -93,7 +102,7 @@ test('bitwise precedence and 64-bit oracle preserve fixed-width semantics',()=>{
     const {program}=compileSource('fnc f(u8 a, u8 b, u8 c): u8 { return '+expr+'; }');
     assert.equal(evaluateReference(program,inputs),expected,expr);
   }
-  const {program}=compileSource('fnc f(u64 a, u64 b): u64 { return a - b; }');
+  const {program}=compileSource('fnc f(u64 a, u64 b): u64 { return wrapping_sub(a, b); }');
   assert.equal(evaluateReference(program,{a:0n,b:1n}),(1n<<64n)-1n);
   for(const op of ['&','|','^^']){
     const {program:p,systemVerilog}=compileSource('fnc f(u64 a, u64 b): u64 { return a '+op+' b; }');

@@ -43,7 +43,10 @@ test('exact 64-level expression budget admits RTL; level 65 fails closed',()=>{
     const program=parseHardwareSource(accepted);
     assert.ok(Object.isFrozen(program.expression));
     assert.match(emitSystemVerilog(program),/assign out_result =/);
-    assert.equal(typeof evaluateReference(program,{a:1n,b:2n}),'bigint');
+    // A chain of subtractions stays in range only when it subtracts zero.
+    const b=operator==='-'?0n:2n,a=operator==='-'?0n:1n;
+    assert.equal(typeof evaluateReference(program,{a,b}),'bigint');
+    if(operator==='-')assert.throws(()=>evaluateReference(program,{a:1n,b:2n}),RangeError);
     assert.match(compileSource(accepted).systemVerilog,/endmodule/);
 
     const rejected=chain(65,operator);

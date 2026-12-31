@@ -265,6 +265,13 @@ pub(crate) fn lex(src: &Source) -> Result<Vec<Token>, Fail> {
                 "use an explicit typed remainder/modulus operation; no RTL lowering",
             );
         }
+        if v == "device" && tokens.last().is_some_and(|t| t.value == "define") {
+            return fail(
+                "HDL_DEVICE_TARGET",
+                start,
+                "clocked devices require the virtual hardware target",
+            );
+        }
         if !is_admitted_token(v) {
             return fail(
                 "HDL_TOKEN",

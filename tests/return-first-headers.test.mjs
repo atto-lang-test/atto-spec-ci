@@ -31,7 +31,7 @@ test('canonical return-first arrows generate the same verified unsigned HDL AST 
     assert.ok(Object.isFrozen(program) && Object.isFrozen(program.params) &&
       Object.isFrozen(program.expression));
     assert.equal(evaluateReference(program,{a:12n,b:31n}),43n);
-    assert.equal(evaluateReference(program,{a:255n,b:1n}),0n);
+    assert.throws(()=>evaluateReference(program,{a:255n,b:1n}),RangeError);
   }
 });
 test('invalid arrows, widths and mixed width expressions fail before emitting RTL',()=>{

@@ -123,7 +123,16 @@ fn circt_accepts_every_admitted_corpus_case() {
 fn circt_verilog_is_equivalent_to_ours() {
     let mut sources = Vec::new();
     for w in [1, 8, 16, 32, 64] {
-        for e in ["a + b", "a - b", "a & b", "a | b", "a ^^ b"] {
+        for e in [
+            "a + b",
+            "a - b",
+            "a & b",
+            "a | b",
+            "a ^^ b",
+            "wrapping_add(a, b)",
+            "wrapping_sub(a, b)",
+            "if a - b eq 1 then a + b else wrapping_sub(b, a) fi",
+        ] {
             sources.push(format!("fnc f(u{w} a, u{w} b): u{w} {{ return {e}; }}"));
         }
         // Boundary constants, including the sign bit, as operands.
@@ -142,16 +151,19 @@ fn circt_verilog_is_equivalent_to_ours() {
         check_equivalence(&sv::emit(&module), &circt, true, &dir.0);
     }
 
-    // Negative control: a wrong MLIR operation must be refuted.
+    // Negative controls: a wrong MLIR operation and a dropped overflow fault
+    // must both be refuted.
     let source = "fnc f(u8 a, u8 b): u8 { return a - b; }";
     let good = compile(source, Emit::Mlir).unwrap();
-    let wrong = good.replace("comb.sub", "comb.add");
-    assert_ne!(good, wrong);
-    let circt = export_verilog(&wrong, &dir.0);
     let ours = compile(source, Emit::SystemVerilog).unwrap();
-    check_equivalence(&ours, &circt, false, &dir.0);
+    for (from, to) in [("comb.sub", "comb.add"), ("from 8", "from 7")] {
+        let wrong = good.replace(from, to);
+        assert_ne!(good, wrong);
+        let circt = export_verilog(&wrong, &dir.0);
+        check_equivalence(&ours, &circt, false, &dir.0);
+    }
     println!(
-        "CIRCT_EQUIVALENCE_PASS: {} proofs; 1 mutant refuted",
+        "CIRCT_EQUIVALENCE_PASS: {} proofs; 2 mutants refuted",
         sources.len()
     );
 }

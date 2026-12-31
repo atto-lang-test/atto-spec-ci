@@ -41,7 +41,7 @@ test('comments and unrelated user identifiers never trigger Theater denial',()=>
   ].join('\n');
   const {systemVerilog}=compileSource(valid);
   assert.match(systemVerilog,/module ores_supervisor_count\(/);
-  assert.match(systemVerilog,/in_actor_count \+ in_other/);
+  assert.match(systemVerilog,/\{1'b0, in_actor_count\} \+ \{1'b0, in_other\}/);
 });
 
 test('real CLI refuses unsupported Theater actor source without producing RTL',()=>{

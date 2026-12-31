@@ -72,6 +72,7 @@ fn width_spelling(v: &str) -> Option<&str> {
 struct Parser<'a> {
     ts: &'a [Token],
     i: usize,
+    name: String,
     params: Vec<Port>,
     return_width: Option<u32>,
     inferred_return: bool,
@@ -160,8 +161,8 @@ impl<'a> Parser<'a> {
         Ok(())
     }
 
-    // This profile only admits total modular arithmetic and pure muxes.
     // Check every discarded operand before removing it from the circuit.
+    // Checked arithmetic is not droppable: its fault would disappear too.
     fn arm_value(&mut self, depth: usize) -> Result<Expr, Fail> {
         let mut prefixes = 0;
         loop {
@@ -181,6 +182,13 @@ impl<'a> Parser<'a> {
             self.count_node(at)?;
             if prefixes > 32 || tree_depth(&value) > MAX_EXPR_DEPTH {
                 return fail("HDL_EXPR_LIMIT", at, "arm prefix limit");
+            }
+            if value.may_fault() {
+                return fail(
+                    "HDL_DISCARDED_FAULT",
+                    at,
+                    "discarded checked arithmetic would hide an overflow; use wrapping_add/wrapping_sub or remove it",
+                );
             }
         }
     }
@@ -218,8 +226,11 @@ impl<'a> Parser<'a> {
                 }
                 let (yes, no) = if invert { (tail, value) } else { (value, tail) };
                 tail = Expr::Mux {
-                    lhs: Box::new(lhs), rhs: Box::new(rhs),
-                    yes: Box::new(yes), no: Box::new(no), width,
+                    lhs: Box::new(lhs),
+                    rhs: Box::new(rhs),
+                    yes: Box::new(yes),
+                    no: Box::new(no),
+                    width,
                 };
             }
             return Ok(tail);
@@ -271,6 +282,44 @@ impl<'a> Parser<'a> {
             let width = a.width();
             return Ok(Expr::Binary {
                 op: BinOp::Xor,
+                lhs: Box::new(a),
+                rhs: Box::new(b),
+                width,
+            });
+        }
+        let wrapping = match self.peek().value.as_str() {
+            "wrapping_add" => Some(BinOp::WrappingAdd),
+            "wrapping_sub" => Some(BinOp::WrappingSub),
+            _ => None,
+        };
+        if let (Some(op), Some("(")) = (wrapping, self.peek_at(1)) {
+            let t = self.take();
+            if self.name == t.value || self.params.iter().any(|p| p.name == t.value) {
+                return fail(
+                    "HDL_INTRINSIC_SHADOW",
+                    t.at,
+                    format!(
+                        "{} intrinsic conflicts with a declaration of the same name",
+                        t.value
+                    ),
+                );
+            }
+            self.expect("(")?;
+            let a = self.expression(depth + 1)?;
+            self.expect(",")?;
+            let b = self.expression(depth + 1)?;
+            self.expect(")")?;
+            if a.width() != b.width() {
+                return fail(
+                    "HDL_MISMATCH",
+                    t.at,
+                    format!("{} requires equal unsigned bit widths", t.value),
+                );
+            }
+            self.count_node(t.at)?;
+            let width = a.width();
+            return Ok(Expr::Binary {
+                op,
                 lhs: Box::new(a),
                 rhs: Box::new(b),
                 width,
@@ -393,6 +442,7 @@ pub(crate) fn parse_module(ts: &[Token]) -> Result<Module, Fail> {
     let mut p = Parser {
         ts,
         i: 0,
+        name: String::new(),
         params: Vec::new(),
         return_width: None,
         inferred_return: false,
@@ -456,6 +506,7 @@ pub(crate) fn parse_module(ts: &[Token]) -> Result<Module, Fail> {
         p.take(); // the `<-` or bullet separator
     }
     let name = p.ident()?;
+    p.name.clone_from(&name);
     p.expect("(")?;
     if !p.is(")") {
         loop {
@@ -562,7 +613,10 @@ fn tree_depth(e: &Expr) -> usize {
     let mut pending = vec![(e, 1usize)];
     while let Some((node, depth)) = pending.pop() {
         max = max.max(depth);
-        if let Expr::Mux { lhs, rhs, yes, no, .. } = node {
+        if let Expr::Mux {
+            lhs, rhs, yes, no, ..
+        } = node
+        {
             for child in [lhs, rhs, yes, no] {
                 pending.push((child, depth + 1));
             }

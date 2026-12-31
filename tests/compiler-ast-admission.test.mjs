@@ -70,7 +70,7 @@ test('parser-admitted program and nested input/expression trees are immutable',(
   assert.throws(()=>{program.params[0].name='output';},TypeError);
   assert.throws(()=>{program.expression.op='; endmodule';},TypeError);
   assert.throws(()=>{program.expression.right.name='fake';},TypeError);
-  assert.match(emitSystemVerilog(program),/assign out_result = \(in_a \+ in_b\)/);
+  assert.match(emitSystemVerilog(program),/t_0 = \{1'b0, in_a\} \+ \{1'b0, in_b\};/);
   assert.equal(evaluateReference(program,{a:12n,b:31n}),43n);
 });
 
@@ -94,7 +94,7 @@ test('independent parsed programs remain separately admitted',()=>{
   const first=parseHardwareSource(source),second=parseHardwareSource(source);
   assert.notStrictEqual(first,second);
   assert.equal(emitSystemVerilog(first),emitSystemVerilog(second));
-  assert.equal(evaluateReference(first,{a:255n,b:1n}),0n);
+  assert.throws(()=>evaluateReference(first,{a:255n,b:1n}),RangeError);
   assert.equal(evaluateReference(second,{a:0n,b:1n}),1n);
 });
 

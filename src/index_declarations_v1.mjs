@@ -22,7 +22,7 @@ function bodyFacts(p,id){
       keys.add(binding);
     }else if(e.kind==='literal'){
       // Checked literal has no input dependency.
-    }else if(e.kind==='binary'&&['+','-','*','&','|','^'].includes(e.op)){
+    }else if(e.kind==='binary'&&['+','-','*','&','|','^','wrapping_add','wrapping_sub'].includes(e.op)){
       pending.push({node:e.right,depth:depth+1},{node:e.left,depth:depth+1});
     }else return null;
   }

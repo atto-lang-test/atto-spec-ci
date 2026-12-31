@@ -37,7 +37,7 @@ test('token-level admission ignores task words in comments and longer names',()=
     +'/* await task<int> {return 1;} */ return task_count+b; }';
   const {systemVerilog}=compileSource(valid);
   assert.match(systemVerilog,/module ores_add_sync\(/);
-  assert.match(systemVerilog,/assign out_result = \(in_task_count \+ in_b\)/);
+  assert.match(systemVerilog,/\{1'b0, in_task_count\} \+ \{1'b0, in_b\}/);
   const p=parseHardwareSource(hdl);
   assert.equal(p.returnWidth,8);
 });

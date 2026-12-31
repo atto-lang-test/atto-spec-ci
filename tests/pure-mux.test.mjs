@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import {compileSource,evaluateReference} from '../src/compiler.mjs';
 const {program,systemVerilog}=compileSource('pub fnc pick(u8 x): u8 { return (unless x neq 0 then x, 41; elif x neq 7 then x; x + 1 else 2, 88; fi) + 1; }');
 for(let x=0;x<256;x++)
-  assert.equal(evaluateReference(program,{x:BigInt(x)}),BigInt(x===0?42:x===7?89:(x+2)&255));
+  if(x>=254)assert.throws(()=>evaluateReference(program,{x:BigInt(x)}),RangeError);
+  else assert.equal(evaluateReference(program,{x:BigInt(x)}),BigInt(x===0?42:x===7?89:x+2));
 const tree=program.expression.left;
 assert.equal(tree.kind,'mux');
 for(const node of [tree,tree.left,tree.right,tree.yes,tree.no,tree.no.no])assert(Object.isFrozen(node));

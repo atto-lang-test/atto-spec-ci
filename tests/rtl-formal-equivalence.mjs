@@ -10,8 +10,11 @@ import {requireYosysSatResult} from '../src/formal-proof-result.mjs';
 
 const widths=[1,8,16,32,64];
 const operations=[
-  {name:'add',source:'a + b',rtl:'+'},
-  {name:'sub',source:'a - b',rtl:'-'},
+  // The carry and borrow are specified by comparison, not by a wider sum.
+  {name:'add',source:'a + b',rtl:'+',fault:'sum < in_a'},
+  {name:'sub',source:'a - b',rtl:'-',fault:'in_a < in_b'},
+  {name:'wrapping-add',source:'wrapping_add(a, b)',rtl:'+'},
+  {name:'wrapping-sub',source:'wrapping_sub(a, b)',rtl:'-'},
   {name:'and',source:'a & b',rtl:'&'},
   {name:'or',source:'a | b',rtl:'|'},
   {name:'infix-bitxor',source:'a ^^ b',rtl:'^'},
@@ -43,8 +46,10 @@ try{
     const gold='module gold(\n'+
       '  input logic ['+(width-1)+':0] in_a,\n'+
       '  input logic ['+(width-1)+':0] in_b,\n'+
-      '  output logic ['+(width-1)+':0] out_result\n'+
-      ');\n  assign out_result = in_a '+op.rtl+' in_b;\nendmodule\n';
+      '  output logic ['+(width-1)+':0] out_result'+(op.fault?',\n  output logic out_fault':'')+'\n);\n'+
+      '  wire ['+(width-1)+':0] sum = in_a '+op.rtl+' in_b;\n'+
+      (op.fault?'  assign out_fault = '+op.fault+';\n  assign out_result = ('+op.fault+') ? 0 : sum;\n'
+        :'  assign out_result = sum;\n')+'endmodule\n';
     writeFileSync(design,systemVerilog,{flag:'w',mode:0o600});
     writeFileSync(spec,gold,{flag:'w',mode:0o600});
     prove(true,op.name+' u'+width);
@@ -57,10 +62,17 @@ try{
       prove(false,'negative mutated XOR u8');
       mutantsKilled++;
     }
+    if(width===8 && op.name==='add'){
+      const wrong=systemVerilog.replace('assign out_fault = t_0[8];',"assign out_fault = 1'b0;");
+      if(wrong===systemVerilog)throw Error('mutation control failed to drop the fault');
+      writeFileSync(design,wrong,{flag:'w',mode:0o600});
+      prove(false,'negative dropped overflow fault u8');
+      mutantsKilled++;
+    }
   }
-  if(proven!==30||mutantsKilled!==1)
+  if(proven!==40||mutantsKilled!==2)
     throw Error('formal test count truncated');
-  console.log('HDL_SAT_EQUIVALENCE_PASS: '+proven+' complete-width proofs; '+mutantsKilled+' mutated RTL counterexample');
+  console.log('HDL_SAT_EQUIVALENCE_PASS: '+proven+' complete-width proofs; '+mutantsKilled+' mutated RTL counterexamples');
 }finally{
   rmSync(dir,{recursive:true,force:true});
 }

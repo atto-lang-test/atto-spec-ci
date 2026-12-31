@@ -11,20 +11,29 @@ pub const MAX_EXPR_DEPTH: usize = 64;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum BinOp {
-    /// Modular addition (wraps at the operand width).
+    /// Checked addition: overflow is a fault, never a wrapped value.
     Add,
-    /// Modular subtraction (wraps at the operand width).
+    /// Checked subtraction: a negative result is a fault.
     Sub,
+    /// Addition modulo the operand width, requested by name.
+    WrappingAdd,
+    /// Subtraction modulo the operand width, requested by name.
+    WrappingSub,
     And,
     Or,
     Xor,
 }
 
 impl BinOp {
+    /// Whether this operation can fault.
+    pub fn is_checked(self) -> bool {
+        matches!(self, BinOp::Add | BinOp::Sub)
+    }
+    /// The RTL operator.
     pub fn symbol(self) -> &'static str {
         match self {
-            BinOp::Add => "+",
-            BinOp::Sub => "-",
+            BinOp::Add | BinOp::WrappingAdd => "+",
+            BinOp::Sub | BinOp::WrappingSub => "-",
             BinOp::And => "&",
             BinOp::Or => "|",
             BinOp::Xor => "^",
@@ -68,6 +77,28 @@ impl Expr {
             | Expr::Binary { width, .. } => *width,
         }
     }
+
+    /// Whether any operation in this tree can fault.
+    pub fn may_fault(&self) -> bool {
+        match self {
+            Expr::Input { .. } | Expr::Literal { .. } => false,
+            Expr::Mux {
+                lhs, rhs, yes, no, ..
+            } => [lhs, rhs, yes, no].into_iter().any(|e| e.may_fault()),
+            Expr::Binary { op, lhs, rhs, .. } => {
+                op.is_checked() || lhs.may_fault() || rhs.may_fault()
+            }
+        }
+    }
+}
+
+/// Why [`Module::evaluate`] produced no value.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum EvalError {
+    /// Wrong number of inputs, or a value that does not fit its port.
+    BadInput,
+    /// A checked operation overflowed. The RTL raises `out_fault`.
+    Fault,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -100,18 +131,18 @@ impl Module {
     }
 
     /// Reference semantics: evaluate the module on input values given in
-    /// port order. Returns `None` if the count is wrong or a value does not
-    /// fit its port width.
-    pub fn evaluate(&self, inputs: &[u64]) -> Option<u64> {
+    /// port order. Only a selected conditional arm is evaluated, so an
+    /// overflow in the other arm is not a fault.
+    pub fn evaluate(&self, inputs: &[u64]) -> Result<u64, EvalError> {
         if inputs.len() != self.inputs.len() {
-            return None;
+            return Err(EvalError::BadInput);
         }
         for (port, value) in self.inputs.iter().zip(inputs) {
             if *value > mask(port.width) {
-                return None;
+                return Err(EvalError::BadInput);
             }
         }
-        Some(eval(&self.body, &self.inputs, inputs))
+        eval(&self.body, &self.inputs, inputs)
     }
 }
 
@@ -123,8 +154,8 @@ fn mask(width: u32) -> u64 {
     }
 }
 
-fn eval(e: &Expr, ports: &[Port], values: &[u64]) -> u64 {
-    match e {
+fn eval(e: &Expr, ports: &[Port], values: &[u64]) -> Result<u64, EvalError> {
+    Ok(match e {
         Expr::Input { name, .. } => {
             let i = ports
                 .iter()
@@ -133,9 +164,11 @@ fn eval(e: &Expr, ports: &[Port], values: &[u64]) -> u64 {
             values[i]
         }
         Expr::Literal { value, .. } => *value,
-        Expr::Mux { lhs, rhs, yes, no, .. } => {
-            let equal = eval(lhs, ports, values) == eval(rhs, ports, values);
-            eval(if equal { yes } else { no }, ports, values)
+        Expr::Mux {
+            lhs, rhs, yes, no, ..
+        } => {
+            let equal = eval(lhs, ports, values)? == eval(rhs, ports, values)?;
+            eval(if equal { yes } else { no }, ports, values)?
         }
         Expr::Binary {
             op,
@@ -143,15 +176,20 @@ fn eval(e: &Expr, ports: &[Port], values: &[u64]) -> u64 {
             rhs,
             width,
         } => {
-            let (a, b) = (eval(lhs, ports, values), eval(rhs, ports, values));
+            let (a, b) = (eval(lhs, ports, values)?, eval(rhs, ports, values)?);
             let v = match op {
-                BinOp::Add => a.wrapping_add(b),
-                BinOp::Sub => a.wrapping_sub(b),
+                BinOp::Add => a
+                    .checked_add(b)
+                    .filter(|&v| v <= mask(*width))
+                    .ok_or(EvalError::Fault)?,
+                BinOp::Sub => a.checked_sub(b).ok_or(EvalError::Fault)?,
+                BinOp::WrappingAdd => a.wrapping_add(b),
+                BinOp::WrappingSub => a.wrapping_sub(b),
                 BinOp::And => a & b,
                 BinOp::Or => a | b,
                 BinOp::Xor => a ^ b,
             };
             v & mask(*width)
         }
-    }
+    })
 }

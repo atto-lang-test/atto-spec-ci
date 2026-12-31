@@ -2,11 +2,11 @@
 //!
 //! CIRCT is not required to run these. Besides golden output, every admitted
 //! corpus case is lowered to MLIR and executed by a small interpreter for the
-//! emitted subset (`hw.constant`, `comb.add/sub/and/or/xor`, `hw.output`),
+//! emitted subset (`hw.constant`, `comb.*`, `hw.output`),
 //! then compared with the typed IR's reference semantics on boundary and
 //! pseudo-random vectors. Acceptance by a pinned CIRCT is checked separately.
 
-use atto_hdl::{backend::mlir, compile, parse, Emit};
+use atto_hdl::{backend::mlir, compile, hir::EvalError, parse, Emit};
 use serde_json::Value;
 use std::collections::HashMap;
 
@@ -20,10 +20,17 @@ fn add8_golden() {
     assert_eq!(
         out,
         "// Generated from EXPERIMENTAL AttoLang hardware subset (CIRCT hw/comb dialects)\n\
-         // Unsigned arithmetic wraps at output width\n\
-         hw.module @ores_add8(in %in_a : i8, in %in_b : i8, out out_result : i8) {\n\
-         \x20 %0 = comb.add %in_a, %in_b : i8\n\
-         \x20 hw.output %0 : i8\n\
+         // Checked unsigned arithmetic: on overflow out_fault is 1 and out_result is 0\n\
+         hw.module @ores_add8(in %in_a : i8, in %in_b : i8, out out_result : i8, out out_fault : i1) {\n\
+         \x20 %0 = hw.constant false\n\
+         \x20 %1 = comb.concat %0, %in_a : i1, i8\n\
+         \x20 %2 = comb.concat %0, %in_b : i1, i8\n\
+         \x20 %3 = comb.add %1, %2 : i9\n\
+         \x20 %4 = comb.extract %3 from 0 : (i9) -> i8\n\
+         \x20 %5 = comb.extract %3 from 8 : (i9) -> i1\n\
+         \x20 %6 = hw.constant 0 : i8\n\
+         \x20 %7 = comb.mux %5, %6, %4 : i8\n\
+         \x20 hw.output %7, %5 : i8, i1\n\
          }\n"
     );
 }
@@ -31,7 +38,7 @@ fn add8_golden() {
 #[test]
 fn operators_constants_and_precedence() {
     let out = compile(
-        "fnc f(u4 a, u4 b): u4 { return a - 9 | b ^^ a & 15; }",
+        "fnc f(u4 a, u4 b): u4 { return wrapping_sub(a, 9) | b ^^ a & 15; }",
         Emit::Mlir,
     )
     .unwrap();
@@ -76,11 +83,12 @@ fn rejected_source_emits_nothing() {
     assert_eq!(err.to_string(), "HDL_REMOVED_OPERATOR at offset 27: use an explicit typed remainder/modulus operation; no RTL lowering");
 }
 
-/// Interpret emitted MLIR for the given input values (in port order).
-fn interpret(text: &str, inputs: &[u64]) -> u64 {
-    let mut values: HashMap<String, (u64, u32)> = HashMap::new();
+/// Interpret emitted MLIR for the given input values (in port order) and
+/// return the outputs. Values are `u128` because a checked u64 needs 65 bits.
+fn interpret(text: &str, inputs: &[u64]) -> Vec<u128> {
+    let mut values: HashMap<String, (u128, u32)> = HashMap::new();
     let mut ports = 0;
-    let mask = |w: u32| if w >= 64 { u64::MAX } else { (1u64 << w) - 1 };
+    let mask = |w: u32| (1u128 << w) - 1;
     let width_of = |ty: &str| -> u32 {
         ty.trim()
             .strip_prefix('i')
@@ -98,8 +106,9 @@ fn interpret(text: &str, inputs: &[u64]) -> u64 {
                 if let Some(p) = port.strip_prefix("in ") {
                     let (name, ty) = p.split_once(" : ").unwrap();
                     let w = width_of(ty);
-                    assert!(inputs[ports] <= mask(w));
-                    values.insert(name.to_string(), (inputs[ports], w));
+                    let value = u128::from(inputs[ports]);
+                    assert!(value <= mask(w));
+                    values.insert(name.to_string(), (value, w));
                     ports += 1;
                 }
             }
@@ -107,10 +116,19 @@ fn interpret(text: &str, inputs: &[u64]) -> u64 {
             continue;
         }
         if let Some(out) = line.strip_prefix("hw.output ") {
-            let (name, ty) = out.split_once(" : ").unwrap();
-            let (v, w) = values[name];
-            assert_eq!(w, width_of(ty), "output type");
-            return v;
+            let (names, types) = out.split_once(" : ").unwrap();
+            let types: Vec<&str> = types.split(", ").collect();
+            let names: Vec<&str> = names.split(", ").collect();
+            assert_eq!(names.len(), types.len(), "output count");
+            return names
+                .iter()
+                .zip(types)
+                .map(|(name, ty)| {
+                    let (v, w) = values[*name];
+                    assert_eq!(w, width_of(ty), "output type");
+                    v
+                })
+                .collect();
         }
         let (dest, rhs) = line.split_once(" = ").expect("assignment");
         assert!(!values.contains_key(dest), "SSA value {} redefined", dest);
@@ -126,32 +144,55 @@ fn interpret(text: &str, inputs: &[u64]) -> u64 {
                         w > 1 && v >= -(1i128 << (w - 1)) && v < (1i128 << (w - 1)),
                         "canonical signed constant"
                     );
-                    ((v as u64) & mask(w), w)
+                    ((v as u128) & mask(w), w)
                 }
             }
         } else {
             let rest = rhs.strip_prefix("comb.").expect("comb op");
             let (op, rest) = rest.split_once(' ').unwrap();
             let (operands, ty) = rest.split_once(" : ").unwrap();
-            let w = width_of(ty);
-            let (a, b) = operands.split_once(", ").unwrap();
-            let get = |n: &str| {
+            let get = |n: &str, w: u32| {
                 let (v, vw) = *values
                     .get(n)
                     .unwrap_or_else(|| panic!("{} used before definition", n));
-                assert_eq!(vw, w, "operand width");
+                assert_eq!(vw, w, "operand width of {}", line);
                 v
             };
-            let (a, b) = (get(a), get(b));
-            let v = match op {
-                "add" => a.wrapping_add(b),
-                "sub" => a.wrapping_sub(b),
-                "and" => a & b,
-                "or" => a | b,
-                "xor" => a ^ b,
-                other => panic!("unexpected op {}", other),
-            };
-            (v & mask(w), w)
+            if op == "extract" {
+                let (source, low) = operands.split_once(" from ").unwrap();
+                let (from, to) = ty.split_once(" -> ").unwrap();
+                let from = width_of(from.trim_matches(['(', ')']));
+                let (low, w): (u32, u32) = (low.parse().unwrap(), width_of(to));
+                assert!(low + w <= from, "extract range");
+                ((get(source, from) >> low) & mask(w), w)
+            } else if op == "concat" {
+                let (a, b) = operands.split_once(", ").unwrap();
+                let (wa, wb) = ty.split_once(", ").unwrap();
+                let (wa, wb) = (width_of(wa), width_of(wb));
+                ((get(a, wa) << wb) | get(b, wb), wa + wb)
+            } else if op == "mux" {
+                let w = width_of(ty);
+                let names: Vec<&str> = operands.split(", ").collect();
+                let (yes, no) = (get(names[1], w), get(names[2], w));
+                (if get(names[0], 1) == 1 { yes } else { no }, w)
+            } else {
+                let w = width_of(ty);
+                let (a, b) = operands
+                    .strip_prefix("eq ")
+                    .unwrap_or(operands)
+                    .split_once(", ")
+                    .unwrap();
+                let (a, b) = (get(a, w), get(b, w));
+                match op {
+                    "add" => ((a + b) & mask(w), w),
+                    "sub" => (a.wrapping_sub(b) & mask(w), w),
+                    "and" => (a & b, w),
+                    "or" => (a | b, w),
+                    "xor" => (a ^ b, w),
+                    "icmp" => (u128::from(a == b), 1),
+                    other => panic!("unexpected op {}", other),
+                }
+            }
         };
         values.insert(dest.to_string(), result);
     }
@@ -162,7 +203,7 @@ fn interpret(text: &str, inputs: &[u64]) -> u64 {
 fn mlir_semantics_match_ir_on_corpus() {
     let path = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/data/js-corpus.jsonl");
     let text = std::fs::read_to_string(path).unwrap();
-    let mut checked = 0;
+    let (mut checked, mut faults) = (0, 0);
     let mut seed = 0x9E37_79B9_7F4A_7C15u64;
     for line in text.lines().skip(1) {
         let case: Value = serde_json::from_str(line).unwrap();
@@ -202,10 +243,19 @@ fn mlir_semantics_match_ir_on_corpus() {
             );
         }
         for v in &vectors {
-            let expected = module.evaluate(v).unwrap();
+            let expected = match module.evaluate(v) {
+                Ok(value) if module.body().may_fault() => vec![u128::from(value), 0],
+                Ok(value) => vec![u128::from(value)],
+                Err(EvalError::Fault) => {
+                    faults += 1;
+                    vec![0, 1]
+                }
+                Err(EvalError::BadInput) => panic!("bad vector {:?}", v),
+            };
             assert_eq!(interpret(&ir, v), expected, "inputs {:?}\n{}", v, ir);
         }
         checked += 1;
     }
     assert!(checked > 1000, "only {} admitted cases checked", checked);
+    assert!(faults > 100, "only {} overflowing vectors", faults);
 }

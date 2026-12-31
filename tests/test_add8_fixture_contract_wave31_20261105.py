@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "tests/fixtures/add8.ores"
 RTL = ROOT / "tests/fixtures/add8.generated.sv"
 SOURCE_SHA256 = "26d446e1d903edca9691d37fc55c946033b590687468449103507c61b7026e80"
-RTL_SHA256 = "7888f715405fb1207ee4988d9b9cf9cd03ecc9eeca58b85782654d46104e01cd"
+RTL_SHA256 = "3a771f4a72dafcabaa27a795252f89e9bcee49612ea4f07e65c499067443839d"
 
 
 class Add8FixtureContractWave31(unittest.TestCase):
@@ -22,7 +22,9 @@ class Add8FixtureContractWave31(unittest.TestCase):
         self.assertEqual(source.count("pub fnc add8(u8 a, u8 b): u8"), 1)
         self.assertEqual(source.count("return a + b;"), 1)
         self.assertEqual(len(re.findall(r"\bmodule\s+ores_add8\s*\(", rtl)), 1)
-        self.assertEqual(len(re.findall(r"\bassign\s+out_result\s*=\s*\(in_a \+ in_b\);", rtl)), 1)
+        self.assertEqual(rtl.count("wire [8:0] t_0 = {1'b0, in_a} + {1'b0, in_b};"), 1)
+        self.assertEqual(rtl.count("assign out_fault = t_0[8];"), 1)
+        self.assertEqual(rtl.count("assign out_result = out_fault ? 8'd0 : t_0[7:0];"), 1)
         self.assertEqual(len(re.findall(r"\bendmodule\b", rtl)), 1)
         self.assertNotRegex(rtl, r"\b(?:always|initial|bind|force|release)\b|\$[A-Za-z_]")
 

@@ -13,6 +13,15 @@ const ACTOR_MODIFIERS=new Set(['pub','abstract','serial','unary','stream',
   'http','tcp','websocket','virtual','proxy','isolated','untrusted','shared']);
 const RTL_RESERVED=new Set(['module','endmodule','input','output','wire','reg','logic','assign','always','generate','endgenerate','begin','end','result','if','else','for','while','case','function','task','parameter','localparam','integer','signed','unsigned','default','initial','final','interface','package','import','export','time','tri','wand','wor','supply0','supply1']);
 const rtlIdent=(name)=>!RTL_RESERVED.has(name.toLowerCase()) && name !== 'out_result';
+// `+` and `-` are checked: an overflow raises out_fault instead of wrapping.
+// The wrapping_* operations reduce modulo the operand width by request.
+const CHECKED_OPS=new Set(['+','-']);
+const WRAPPING_OPS=new Map([['wrapping_add','+'],['wrapping_sub','-']]);
+function mayFault(expr) {
+  if(expr.kind==='mux')return [expr.left,expr.right,expr.yes,expr.no].some(mayFault);
+  if(expr.kind==='binary')return CHECKED_OPS.has(expr.op)||mayFault(expr.left)||mayFault(expr.right);
+  return false;
+}
 // A public, caller-mutable AST must never be treated as a validated RTL
 // program. The proof of parsing is bound to the frozen exact AST identity.
 const admittedPrograms=new WeakSet();
@@ -417,8 +426,9 @@ function parseHardwareSourceProfile(source, indexRootOnly) {
   function primary(depth){
     if(depth>MAX_DEPTH)fail('HDL_DEPTH',peek(),'expression nesting limit');
     if(['if','unless','ifnot'].includes(peek().value)){
-      // Every admitted operation is total and combinational. Check all
-      // prefixes, including width and depth, before dropping unused wires.
+      // Check every prefix, including width and depth, before dropping its
+      // unused wires. Checked arithmetic is not droppable: its fault would
+      // silently disappear with it.
       function armValue(){
         for(let prefixes=0;;prefixes++){
           const at=peek(),ends=()=>['elif','else','fi'].includes(peek().value);
@@ -428,6 +438,7 @@ function parseHardwareSourceProfile(source, indexRootOnly) {
           if(take().value===';' && ends())return value;
           if(prefixes>=32||++expressionNodes>MAX_EXPR_NODES)fail('HDL_EXPR_LIMIT',at,'arm prefix limit');
           enforceStructuralExpressionDepth(value);
+          if(mayFault(value))fail('HDL_DISCARDED_FAULT',at,'discarded checked arithmetic would hide an overflow; use wrapping_add/wrapping_sub or remove it');
         }
       }
       const arms=[];
@@ -463,6 +474,15 @@ function parseHardwareSourceProfile(source, indexRootOnly) {
       if(a.width!==b.width)fail('HDL_MISMATCH',member,'Integer.bitXor requires equal unsigned bit widths');
       if(++expressionNodes>MAX_EXPR_NODES)fail('HDL_EXPR_LIMIT',member,'expression too complex');
       return {kind:'binary',op:'^',left:a,right:b,width:a.width};
+    }
+    if(WRAPPING_OPS.has(peek().value) && ts[i+1]?.value==='(') {
+      const op=take();
+      if(symbols.has(op.value)||name===op.value)
+        fail('HDL_INTRINSIC_SHADOW',op,op.value+' intrinsic conflicts with a declaration of the same name');
+      expect('(');const a=expression(depth+1);expect(',');const b=expression(depth+1);expect(')');
+      if(a.width!==b.width)fail('HDL_MISMATCH',op,op.value+' requires equal unsigned bit widths');
+      if(++expressionNodes>MAX_EXPR_NODES)fail('HDL_EXPR_LIMIT',op,'expression too complex');
+      return {kind:'binary',op:op.value,left:a,right:b,width:a.width};
     }
     const t=take();
     // Explicitly sized unsigned literals; never infer width or truncate.
@@ -520,11 +540,35 @@ function renderExpr(e){
   if(e.kind==='input')return 'in_'+e.name;
   if(e.kind==='literal')return e.width+"'d"+e.value;
   if(e.kind==='constant')return "64'sh"+BigInt.asUintN(64,BigInt(e.decimal)).toString(16).padStart(16,'0');
-  return '('+renderExpr(e.left)+' '+e.op+' '+renderExpr(e.right)+')';
+  return '('+renderExpr(e.left)+' '+(WRAPPING_OPS.get(e.op)??e.op)+' '+renderExpr(e.right)+')';
+}
+// Each checked operation gets a wire one bit wider than its operands, whose
+// top bit is the carry or borrow. Only a selected mux arm can fault.
+function emitCheckedUnsigned(p){
+  const lines=[];
+  const either=(...faults)=>{const live=faults.filter(f=>f!==null);return live.length?live.reduce((a,b)=>'('+a+' | '+b+')'):null;};
+  function lower(e){
+    if(e.kind==='mux'){
+      const a=lower(e.left),b=lower(e.right),yes=lower(e.yes),no=lower(e.no),cond='('+a.v+' == '+b.v+')';
+      const arm=yes.f===null&&no.f===null?null:'('+cond+' ? '+(yes.f??"1'b0")+' : '+(no.f??"1'b0")+')';
+      return {v:'('+cond+' ? '+yes.v+' : '+no.v+')',f:either(a.f,b.f,arm)};
+    }
+    if(e.kind!=='binary')return {v:renderExpr(e),f:null};
+    const a=lower(e.left),b=lower(e.right);
+    if(!CHECKED_OPS.has(e.op))return {v:'('+a.v+' '+(WRAPPING_OPS.get(e.op)??e.op)+' '+b.v+')',f:either(a.f,b.f)};
+    const t='t_'+lines.length;
+    lines.push('    wire ['+e.width+':0] '+t+" = {1'b0, "+a.v+'} '+e.op+" {1'b0, "+b.v+'};');
+    return {v:t+'['+(e.width-1)+':0]',f:either(a.f,b.f,t+'['+e.width+']')};
+  }
+  const ports=p.params.map(x=>'    input logic ['+(x.width-1)+':0] in_'+x.name);
+  ports.push('    output logic ['+(p.returnWidth-1)+':0] out_result','    output logic out_fault');
+  const out=lower(p.expression);
+  return '// Generated from EXPERIMENTAL Oreslang hardware subset\n// Checked unsigned arithmetic: on overflow out_fault is 1 and out_result is 0\nmodule ores_'+p.name+'(\n'+ports.join(',\n')+'\n);\n'+lines.join('\n')+'\n    assign out_fault = '+out.f+';\n    assign out_result = out_fault ? '+p.returnWidth+"'d0 : "+out.v+';\nendmodule\n';
 }
 export function emitSystemVerilog(p){
   requireAdmittedProgram(p);
   if(p.checkedSigned===true)return emitCheckedSigned(p);
+  if(mayFault(p.expression))return emitCheckedUnsigned(p);
   const ports=p.params.map(x=>'    input logic ['+(x.width-1)+':0] in_'+x.name);
   ports.push('    output logic '+(p.signed?'signed ':'')+'['+(p.returnWidth-1)+':0] out_result');
   return '// Generated from EXPERIMENTAL Oreslang hardware subset\n// '+(p.signed?'Closed checked quantity constant; no runtime traps':'Unsigned arithmetic wraps at output width')+'\nmodule ores_'+p.name+'(\n'+ports.join(',\n')+'\n);\n    assign out_result = '+renderExpr(p.expression)+';\nendmodule\n';
@@ -723,7 +767,12 @@ export function evaluateReference(program,inputs){
     }
     if(e.kind==='mux')return go(go(e.left)===go(e.right)?e.yes:e.no);
     const a=go(e.left),b=go(e.right);
-    const value=e.op==='+'?a+b:e.op==='-'?a-b:e.op==='&'?a&b:e.op==='^'?a^b:e.op==='|'?a|b:null;
+    if(CHECKED_OPS.has(e.op)){
+      const exact=e.op==='+'?a+b:a-b;
+      if(exact<0n||exact>mask)throw new RangeError('checked unsigned u'+e.width+' fault');
+      return exact;
+    }
+    const value=e.op==='wrapping_add'?a+b:e.op==='wrapping_sub'?a-b:e.op==='&'?a&b:e.op==='^'?a^b:e.op==='|'?a|b:null;
     if(value===null)throw new TypeError('unsupported operator '+e.op);
     return value&mask;
   }
