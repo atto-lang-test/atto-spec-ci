@@ -2,7 +2,7 @@
 
 **Status: experimental compatibility profile and observed execution, 2026-11-10. Full backend parity remains NOT VERIFIED.**
 
-The browser target's canonical build source is `atto-lang/atto-source.rs/browser` (integrated by PR 52 of the predecessor repository). It was integrated from the existing AttoLang browser compiler. Root `oresc --wasm` and `--js` explicitly select its Wasm and ESM emitters. The JS transpiler's canonical-browser adapter, the Wasm backend's browser adapter and the playground consume the same digest-pinned compiler artifact. The compiler itself is import-free Wasm and runs on-device; compilation does not require a server, LLVM, Cranelift JIT or Wasmtime in the browser.
+The browser target's canonical build source is [`atto-lang/atto-source.rs`](https://github.com/atto-lang/atto-source.rs) (integrated by PR 52 of the predecessor repository). It was integrated from the existing AttoLang browser compiler. Root `oresc --wasm` and `--js` explicitly select its Wasm and ESM emitters. The JS transpiler's canonical-browser adapter, the Wasm backend's browser adapter and the playground consume the same digest-pinned compiler artifact. The compiler itself is import-free Wasm and runs on-device; compilation does not require a server, LLVM, Cranelift JIT or Wasmtime in the browser.
 
 This establishes a shared parser/type checker for the **browser compatibility subset** and its two outputs. The native `.rs`, independent `.cranelift`, Java and LLVM frontends remain independent. Common repository ownership, matching fixture names, or a successful browser guest cannot certify their behavior.
 
