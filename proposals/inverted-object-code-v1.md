@@ -1,0 +1,66 @@
+# Ordinary object code over inverted storage v1
+
+**Status: proposal.** Nothing here is normative until accepted. Authored by Claude (Claude Opus 5.6, through Claude Code) from a request to make `inverted` work with ordinary classes, structs, `impl` and actors.
+
+[Chapter 27](../spec/27-inverted-structs-classes-aot-jit.md) defines the storage. This proposal says which ordinary object code must work on it, and lists places where current documents disagree.
+
+## Proposed rules
+
+**1. The declaration decides the storage, not the code.** For an `inverted` class or struct `T`, `InvertedArray<T>` keeps one array per field. Code that uses a row is written as if the row were an object.
+
+```atto
+define inverted class Particle as
+  pub let int x;
+  pub let int v;
+  pub constructor(int x, int v) { self.x = x; self.v = v; }
+  pub step(mut self)(int dt): void { self.x = self.x + self.v * dt; return; }
+end
+
+pub fnc main(): int {
+  const mut ps = new InvertedArray<Particle>();
+  ps.push(new Particle(1, 2));
+  for (borrow! mut p of ps) { p.step(10); }
+  return ps[0].x;
+}
+```
+
+**2. A row is a scoped borrow.** `ps[i]` and a loop variable over `ps` borrow one row. A row supports:
+
+- reading and writing fields, under the usual visibility and mutability rules;
+- methods declared in the class, in an `impl` block, or outside it;
+- being an argument to a function that borrows a `T`.
+
+**3. A row cannot outlive its borrow.** Returning, storing, capturing or moving a row is an error. So is holding one across a suspension, or changing the store's length while one is borrowed. `snapshot()` gives a detached object.
+
+**4. The answers do not change.** A program gives the same result as with an `Array` of the same type declared without `inverted`. Operands are evaluated once and in the same order. Bounds failures happen at the same points.
+
+**5. Actors own stores; actors are not rows.** An actor may keep an `InvertedArray<T>` in its state, under the existing state rules. A row borrowed from that state ends with the state access. `define inverted actor` stays a syntax error, as [chapter 10](../spec/10-dop-and-realtime.md) already says. Putting many actors' states into shared columns would break the rule that each actor has its own heap.
+
+## Decisions needed
+
+| Question | Choice made by the two implementations below |
+| --- | --- |
+| May `InvertedArray<T>` hold an ordinary class or struct? | Yes, when written explicitly |
+| Is `Array<T>` allowed for an inverted `T`? | No. Chapter 27 forbids changing its layout silently, so it is an error that names `InvertedArray<T>` |
+| Does `push` take field values in declaration order, as the conformance fixtures do? | Yes, besides `push(new T(...))` and struct literals |
+| Can `String` be a column? | Yes, as a column of handles. Chapter 27 limits its first ABI to scalars |
+| What does `push` return for an inverted class? | Nothing. Chapter 27 returns a generational handle, which neither implementation has |
+
+## Documents that disagree
+
+1. **Grammar.** `grammar/grammar.ebnf` accepts `inverted struct` but has no `inverted class`; chapters 10 and 27 have both.
+2. **Mutable bindings.** Chapter 27 and the `dop-inverted-v1` fixtures in atto-platform-conformance declare the store with a plain `let`, and the fixtures then push to it. [Local binding mutability v1](../language/local-binding-mutability-v1.md) requires `mut` to change the object. The implementations require `mut`, so they reject those fixtures as written.
+3. **Unmarked fields.** Chapter 27's `move_by` assigns to `f32 x` and `f32 y`, which have no `let`. Under [field binding defaults v2](../language/class-field-binding-defaults-v2.md) they are read-only.
+
+Suggested fixes: add `inverted` to the class grammar, write `let mut` in chapter 27 and the fixtures, and mark the example's written fields `let`. This proposal changes none of them.
+
+## Implementation evidence
+
+Two draft implementations share one frontend:
+
+- Cranelift: [atto-source.cranelift#1223](https://github.com/atto-lang/atto-source.cranelift/pull/1223)
+- LLVM: [atto-source.llvm#2695](https://github.com/atto-lang/atto-source.llvm/pull/2695)
+
+The same 21 tests run compiled guests on both, on macOS arm64 only. LLVM runs each guest at `-O0` and `-O2`. Because the frontend is shared, this is not evidence from two independent designs. Java and .NET: `NOT_EXECUTED`.
+
+Not implemented: generational handles, floating-point columns, concurrent borrows of disjoint fields or row ranges, and vectorised loops.
