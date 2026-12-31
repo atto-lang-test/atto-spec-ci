@@ -65,8 +65,13 @@ as long as every one of them receives `T`.
 Both `of` and `build` return a `Result`, keep insertion order, allow an empty list, and fail with
 `DuplicateTarget`, `InvalidTarget` or `ResourceLimit`. A list holds at most 256 targets.
 
+**State access.** Every actor, `serial` included, reads and writes its state fields only through
+[`handle_state`](../decisions/2026-12-22-actor-hop-fences.md). A runtime may skip the lock or use another kind
+for a `serial` actor. The source is the same.
+
 **Holding a list.** The field is private and fixed. `self.<field>.broadcast(x)` is
-the only operation on it. The field name is free. Reading, returning or replacing the list
+the only operation on it. It is not a read of the field: the list never reaches the actor's code. It stands outside
+`handle_state` because a callback may not send. A `PubSub` field is used the same way, through `publish` and `subscribe`. The field name is free. Reading, returning or replacing the list
 is a compile error, and so is a broadcast inside a critical callback. The payload is evaluated once,
 before the first admission.
 
@@ -104,17 +109,23 @@ A restart does not run `init` again, because the actor restarts from stored stat
 `on_start` still runs for each incarnation, on that state.
 
 **Initial values and restarts.** A field gets its initial value once per instance: from its
-declaration, from `init`, or, if neither sets it, from `on_start`.
+declaration, from `init`, or, if neither sets it, from `on_start`. All writes below are made inside `handle_state(critical-write ...)`.
 
-| Field that `on_start` assigns | First start | After a restart |
+| Field that `on_start` writes | First start | After a restart |
 |---|---|---|
-| Has no value from its declaration or `init` | The assignment is its initial value | The stored value stays and the assignment is skipped |
+| Has no value from its declaration or `init` | The write gives its initial value | The stored value stays and the write is skipped |
 | Already has a value from its declaration or `init` | Ordinary write, kept | Ordinary write, kept |
 
 ```atto
 state {
-  let int count;        // set to 0 in on_start: keeps counting after a restart
-  let int starts = 0;   // starts = starts + 1 in on_start: counts every start
+  let int count;
+  let int starts = 0;
+}
+on_start(): void using state.write {
+  self.handle_state(critical-write |s| -> {
+    s.count = 0;               // first start only: a restart keeps the stored count
+    s.starts = s.starts + 1;   // every start
+  });
 }
 ```
 
