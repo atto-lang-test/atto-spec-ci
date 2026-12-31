@@ -63,16 +63,15 @@ proof-gated optimization, not a new `borrow!` variant or new user keyword.
 
 ### BAE-FWD-v1: frame-free forwarding without inlining
 
-An explicit formal `borrow! Data data` declares a readonly nonowning
-parameter; `borrow! mut Data data` declares an exclusive loan. The bang
-is contiguous with the keyword. The notation is contextual in formal
-position and does not allocate a new runtime borrow object.
+A formal `Data data` declares a readonly nonowning parameter; `mut Data data`
+declares a writable one. `borrow!` belongs to the call site and is
+[rejected in a signature](../decisions/2026-12-31-ownership-operators-call-site-only.md). No runtime borrow object is allocated.
 
 ```atto
-fnc calculate(borrow! Data data) -> int {
+fnc calculate(Data data) -> int {
     return data.x + data.y;
 }
-fnc process(borrow! Data data) -> int {
+fnc process(Data data) -> int {
     return calculate(data);
 }
 ```
@@ -81,7 +80,7 @@ Forwarding an already borrowed formal to a resolved synchronous readonly
 formal with compatible type and provenance is a checked reborrow.
 `calculate(data)` and `calculate(borrow! data)` must preserve identical
 owner identity, access rights, lexical argument evaluation and lifetime.
-This explicit-formal forwarding rule is independent of the migration to
+This forwarding rule is independent of the migration to
 plain owner arguments. It grants no implicit mutable escalation, ownership
 transfer, or longer lifetime. Ordinary ownership/type admission remains
 authoritative.
