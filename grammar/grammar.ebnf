@@ -104,10 +104,6 @@ keyword          = "define" | "fnc" | "routine" | "pub" | "let" | "val"
                  | "abstract" | "static" | "async" | "sync"
                  | "unsafe" | "extern" | "macro" | "eval" | "default"
                  | contextual_keyword ;
-boolean_word     = "and" | "or" | "xor" ;
-(* docs/CANONICAL_BOOLEAN_OPERATORS_V1.md: these words may name a callable
-   (`option.or(b)`) but not a variable. *)
-callable_name    = identifier | boolean_word ;
 contextual_keyword = "enum" | "state" | "pipe" | "final" | "record"
                  | "connect" | "start" | "send" | "receive" | "in"
                  | "declare" | "parent" | "package" | "set" | "mtd" | "susp" | "suspends" | "done" | "over"
@@ -133,6 +129,11 @@ contextual_keyword = "enum" | "state" | "pipe" | "final" | "record"
    (`stdio.in`, `fnc connect()`, `server.start()`). `set`
    directly before a name, `++` or `--` always starts a set_expr, so a
    malformed update is an error and never a call to a function `set`. *)
+
+boolean_word     = "and" | "or" | "xor" ;
+(* docs/CANONICAL_BOOLEAN_OPERATORS_V1.md: these words may name a callable
+   (`option.or(b)`) but not a variable. *)
+callable_name    = identifier | boolean_word ;
 
 (* ------------------------------------------------------------------ *)
 (* Annotations and attributes                                          *)
