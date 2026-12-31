@@ -33,7 +33,7 @@ The name `Integer.div_trunc` comes from the
 ## What this leaves open
 
 Whether `/` on sized integers (`i8` to `i64`, `u8` to `u64`, `uint`) also gives
-a `double` is not decided here. See S-66 in
+a `double` is not decided here. See S-71 in
 [chapter 12](../spec/12-open-questions.md).
 
 ## Backends
