@@ -86,6 +86,8 @@ Define normative syntax and semantics; document actor isolation, effects, owners
 
 - [Hosted asynchronous HTTP and filesystem](language/hosted-async-http-fs-v1.md): target APIs with typed errors, scoped host capabilities, lifetime and backpressure; host-only evidence is not linked guest support.
 
+- [Hosted HTTP byte response and origin pool](language/hosted-http-byte-pool-v1.md): proposed bounded HTTP/1.1 byte stream and per-origin pool; open questions listed, no backend certification.
+
 - [Deep-learning computation proposal](language/deep-learning-computation-v1.md): exploratory model declarations and shape-aware tensor/autodiff contracts, not global grammar ratification or backend support.
 
 - [Implicit-parallel AOT admission and progress model v1](proposals/implicit-parallel-aot-safety-v1.md): host-only admission checker, static manifest and bounded progress explorer for the [Bend-inspired implicit-parallel RFC](research/bend-inspired-implicit-parallel-v1.md); 23 mutation controls and deterministic worker-count checks, with all compiler, scheduler and device execution **NOT_EXECUTED**.
@@ -145,6 +147,9 @@ Define normative syntax and semantics; document actor isolation, effects, owners
 - [Loops and iteration](spec/27-loops-and-iteration.md): target contract; host reference checks do not establish guest execution.
 
 - [Checked i64 edition and migration](language/checked-i64-arithmetic-v1.md): target contract; host reference checks do not establish guest execution.
+
+- [String scalar snapshots](language/string-scalar-snapshot-v1.md): proposed checked conversion between `String` and Unicode scalar values; no backend certification.
+- [Owned array slot replacement](language/array-slot-replacement-v1.md): proposed `Array.set` ownership contract; negative indexes and the result type are open.
 
 - [Numerical semantics v1](language/numeric-semantics-v1.md): exact integer, decimal, fixed-point, vector and dimension targets; source-free reference checks only.
 
