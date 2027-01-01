@@ -104,7 +104,7 @@
     },
     {
       "backend": "atto-source.forge",
-      "commit": "9f8198a26e8ff2a31967c7ef7b12578e5683a5e2",
+      "commit": "3805f6fdc8c33b4d72c5495fd0072e65886600c5",
       "cases_sha256": "7da8c8c3fae2f7b06237454f4feee727c583120c9341012226f3887b18c638f3",
       "results": {
         "mixed-params": {
@@ -137,12 +137,11 @@
           "diagnostic": "E_PARSE_SYNTAX byte=115"
         },
         "div-i64-trunc": {
-          "status": "UNSUPPORTED",
-          "diagnostic": "E_PARSE_SYNTAX byte=121"
+          "status": "PASS"
         },
         "div-i64-to-int": {
-          "status": "FAIL",
-          "value": 42
+          "status": "PASS",
+          "diagnostic": "E_INT_DIVISION byte=99: '/' on two integers gives a double, which this compiler does not support here; use Integer.div_trunc(a, b) for whole-number division"
         },
         "unshadowed-name": {
           "status": "UNSUPPORTED",
