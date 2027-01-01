@@ -12,6 +12,13 @@ Each file is an independent case with a `main`. Where the table gives no result,
 
 A rejecting fixture must fail for the listed reason and emit no artifact. A parse failure because `extension` is unsupported does **not** count as a pass. Where the table says "existing" or "ordinary", this proposal reuses the compiler's current diagnostic and does not name a new one.
 
+**Decided and provisional results.** The language owner decided two points on 2026-12-25 ([section 14](../../../proposals/extension-methods-v1.md#14-decisions)). A conformance runner may enforce them now:
+
+- An extension name that collides with an accessible member is a compile error: `reject-shadow-member`, `reject-alias-shadows-member` and `reject-reserved-name`.
+- The declaration spelling `pub extension mtd (T self) name(...)`, which the fixtures and support files use.
+
+Every other result in the table follows a rule that is still PROPOSED and may change.
+
 | Fixture | Rule | Expected result |
 | --- | --- | --- |
 | [accept-method-call.atto](accept-method-call.atto) | C3 | Accept; `main` returns 42 |
