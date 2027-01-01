@@ -418,7 +418,8 @@ still counts.
 - It may reuse one multiplier or divider for several steps.
 - Each operation has a minimum number of cycles, the same for every target. Division that finds one
   bit per cycle needs at least 64 for `int`. If `n` is too small the compiler rejects the actor and
-  says how many cycles it needs. Extra cycles are spread out to shorten the longest step.
+  says how many cycles it needs. Extra cycles are spread out to shorten the longest step, and some
+  may be left without work when shorter steps would not help.
 - `n` is a constant from 1 to 1024. More cycles never change a result. They may not reach the target
   clock either, and only a timing report can show that.
 - Faults keep the rules of section 6. Only the selected arm of a conditional can fault, even if the
@@ -428,19 +429,28 @@ still counts.
   that needs them becomes part of each turn that calls it and gets no module of its own. If no actor
   calls it, the compiler rejects it.
 
-This is what 32-bit and 64-bit multiplication, `Integer.div_trunc` and `Integer.rem` need. On the
-same FPGA and with the same tools as above, one checked product per turn in a single cycle reaches:
+This is what 32-bit and 64-bit multiplication, `Integer.div_trunc` and `Integer.rem` need. A 32-bit
+product needs at least 2 cycles and a 64-bit one at least 4. Products that depend on each other add
+up, and independent ones can share cycles. Products of at most 16 bits fit in one cycle.
 
-| Operands | Clock speed | Multiplier blocks |
-|---|---|---|
-| 8-bit | 92 to 111 MHz | 1 |
-| 16-bit | 89 to 105 MHz | 1 |
-| 32-bit | 57 to 64 MHz | 4 |
+These minimums come from measurements on the same FPGA and with the same tools as above, with one
+checked product per turn. They keep every width at about 90 MHz or more:
 
-So the compiler allows products of at most 16 bits in one cycle. The registers inside the
-multiplier blocks go unused there, and a turn of several cycles could use them. 64-bit products are
-not measured. The minimum number of cycles for 32-bit and 64-bit products should come from
-measurement too, not from this document.
+| Operands | Cycles | Clock speed | Multiplier blocks |
+|---|---|---|---|
+| 8-bit | 1 | 88 to 111 MHz | 1 |
+| 16-bit | 1 | 89 to 105 MHz | 1 |
+| 16-bit signed | 2 | 133 to 141 MHz | 1 |
+| 32-bit | 1, rejected | 57 to 64 MHz | 4 |
+| 32-bit | 2 | 90 to 101 MHz | 4 |
+| 32-bit signed | 3 | 117 to 132 MHz | 4 |
+| 64-bit signed | 3, rejected | 62 to 66 MHz | 16 |
+| 64-bit | 4 | 99 to 107 MHz | 16 |
+| 64-bit signed | 8 | 110 to 118 MHz | 16 |
+
+Dividing other work helps too: eight `int` additions in a row reach about 45 MHz in one cycle, 75 in
+two, 100 in four and 130 in eight. The chip has 28 multiplier blocks, so without sharing it holds
+only one 64-bit product. Division has not been measured.
 
 ### What must hold
 
