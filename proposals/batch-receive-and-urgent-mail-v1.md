@@ -218,9 +218,8 @@ order of sends, receives, batches, failures and one upgrade for a few messages. 
 hold there. It is a bounded search, not a proof, and says nothing about any backend.
 
 **Grammar.** Nothing new is needed. `take_following` is an ordinary call and `urgent_mail` an
-ordinary attribute, and `grammar/grammar.ebnf` accepts both. The example also uses the brace form of
-enum payloads, which [#1299](https://github.com/atto-lang/atto-spec/pull/1299) adds to the grammar. The
-formatter needs no new rule.
+ordinary attribute, and `grammar/grammar.ebnf` accepts the whole example above. The formatter needs no
+new rule.
 
 ## 7. Decisions
 

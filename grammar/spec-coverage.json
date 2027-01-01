@@ -85,6 +85,7 @@
       "productions": [
         "callable_type",
         "effect",
+        "suspend_effect",
         "visibility"
       ]
     },
@@ -163,6 +164,8 @@
         "postfix",
         "postfix_op",
         "resource_path",
+        "schedule_field",
+        "scheduling_clause",
         "spawn_expr",
         "state_container_decl",
         "typed_import",
@@ -185,10 +188,25 @@
       ]
     },
     {
+      "doc": "decisions/2026-12-31-plain-data-enums-in-actors.md",
+      "productions": [
+        "actor_contract",
+        "actor_field",
+        "actor_members",
+        "enum_case",
+        "enum_decl",
+        "enum_field",
+        "primary",
+        "variant_value"
+      ]
+    },
+    {
       "doc": "decisions/2027-01-01-generic-enum-variants.md",
       "productions": [
+        "enum_case",
+        "enum_decl",
+        "enum_field",
         "generic_variant",
-        "primary",
         "variant_with"
       ]
     },
@@ -207,18 +225,16 @@
       "doc": "language/actor-event-sourcing-v1.md",
       "productions": [
         "actor_contract",
-        "actor_members",
-        "init_block",
-        "state_decl"
+        "actor_field",
+        "actor_members"
       ]
     },
     {
       "doc": "language/actor-execution-classes-v1.md",
       "productions": [
         "actor_contract",
-        "actor_members",
-        "init_block",
-        "state_decl"
+        "actor_field",
+        "actor_members"
       ]
     },
     {
@@ -247,16 +263,44 @@
       ]
     },
     {
+      "doc": "language/actor-scheduling-policy-v1.md",
+      "productions": [
+        "await_expr",
+        "schedule_field",
+        "scheduling_clause",
+        "spawn_expr"
+      ]
+    },
+    {
       "doc": "language/actor-spawn-options-v1.md",
       "productions": [
-        "actor_contract",
-        "actor_members",
         "await_expr",
         "init_block",
+        "schedule_field",
+        "scheduling_clause",
         "spawn_expr",
         "spawn_section",
         "spawn_setting",
         "state_decl"
+      ]
+    },
+    {
+      "doc": "language/actor-spawns-effect-v1.md",
+      "productions": [
+        "effect",
+        "suspend_effect",
+        "visibility"
+      ]
+    },
+    {
+      "doc": "language/adt-actor-supervision-v1.md",
+      "productions": [
+        "do_match_stmt",
+        "enum_case",
+        "enum_decl",
+        "enum_field",
+        "pattern",
+        "variant_pattern"
       ]
     },
     {
@@ -355,6 +399,14 @@
       "doc": "language/class-field-binding-defaults-v2.md",
       "productions": [
         "field_decl"
+      ]
+    },
+    {
+      "doc": "language/collection-factory-spelling-target-v1.md",
+      "productions": [
+        "record_shape",
+        "shape_field",
+        "structural_type"
       ]
     },
     {
@@ -566,20 +618,16 @@
     {
       "doc": "language/opaque-newtypes-bounds-const-generics-v1.md",
       "productions": [
-        "array_type",
         "bracket_tuple_type",
-        "function_type",
         "generic_param",
         "generic_params",
         "mut_type",
         "newtype_decl",
-        "option_type",
-        "ref_type",
+        "record_shape",
         "refined_type",
-        "result_type",
-        "tuple_type",
-        "type_list",
-        "union_type"
+        "shape_field",
+        "structural_type",
+        "type_list"
       ]
     },
     {
@@ -640,7 +688,6 @@
     {
       "doc": "language/pattern-enums-v1.md",
       "productions": [
-        "enum_decl",
         "enum_variant"
       ]
     },
@@ -804,6 +851,14 @@
       ]
     },
     {
+      "doc": "language/structural-tilde-collection-factories-v1.md",
+      "productions": [
+        "record_shape",
+        "shape_field",
+        "structural_type"
+      ]
+    },
+    {
       "doc": "language/susp-effect-shorthand-v1.md",
       "productions": [
         "function_decl",
@@ -815,6 +870,16 @@
       "productions": [
         "pipe_expr",
         "subject_control"
+      ]
+    },
+    {
+      "doc": "language/task-actor-with-placement-v1.md",
+      "productions": [
+        "await_expr",
+        "schedule_field",
+        "scheduling_clause",
+        "spawn_expr",
+        "task_expr"
       ]
     },
     {
@@ -858,9 +923,7 @@
       "productions": [
         "arm_binding",
         "arm_body",
-        "do_match_stmt",
         "option_pattern",
-        "pattern",
         "switch_arm"
       ]
     },
@@ -960,6 +1023,14 @@
       ]
     },
     {
+      "doc": "spec/05-actors-and-state.md",
+      "productions": [
+        "actor_contract",
+        "actor_field",
+        "actor_members"
+      ]
+    },
+    {
       "doc": "spec/13-supervisor-hierarchies.md",
       "productions": [
         "supervisor_decl"
@@ -981,6 +1052,12 @@
       ]
     },
     {
+      "doc": "spec/22-persistent-actors-and-storage.md",
+      "productions": [
+        "state_conversion"
+      ]
+    },
+    {
       "doc": "spec/23-keyword-taxonomy-and-highlighting.md",
       "productions": [
         "contextual_keyword",
@@ -991,6 +1068,12 @@
       "doc": "spec/23-range-iteration-and-value-blocks.md",
       "productions": [
         "range_expr"
+      ]
+    },
+    {
+      "doc": "spec/27-actor-heaps-stacks-and-hot-upgrade.md",
+      "productions": [
+        "state_conversion"
       ]
     },
     {
@@ -1065,25 +1148,21 @@
       "doc": "spec/27-inferred-lifetimes.md",
       "productions": [
         "additive",
-        "array_type",
         "bang_intrinsic",
         "bracket_tuple_type",
         "comparison",
         "equality",
-        "function_type",
         "generic_param",
         "generic_params",
         "multiplicative",
         "mut_type",
-        "option_type",
-        "ref_type",
+        "record_shape",
         "refined_type",
-        "result_type",
+        "shape_field",
         "shift",
-        "tuple_type",
+        "structural_type",
         "type_list",
-        "unary",
-        "union_type"
+        "unary"
       ]
     },
     {
@@ -1119,6 +1198,19 @@
         "set_stmt",
         "spawn_stmt",
         "try_stmt"
+      ]
+    },
+    {
+      "doc": "spec/27-typed-enum-pattern-aliases.md",
+      "productions": [
+        "do_match_stmt",
+        "enum_case",
+        "enum_decl",
+        "enum_field",
+        "pattern",
+        "primary",
+        "variant_pattern",
+        "variant_value"
       ]
     },
     {
