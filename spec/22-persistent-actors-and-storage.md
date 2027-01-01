@@ -78,7 +78,7 @@ Schema or code changes are not automatically accepted. Runtime requires a review
 
 A SQLite provider uses a file selected by the trusted host, WAL, `synchronous=FULL` where power-loss durability is required, parameterized SQL, transactional compare-and-swap of `state_version` and `activation_epoch`, unique per-actor inbox delivery IDs and outbox idempotency keys. A single SQLite writer can be a throughput bottleneck: multiple actors can batch safe transactions through an owner/router, but the per-actor linearization and commit-before-reply invariants remain intact.
 
-## Status (2026-12-31)
+## Status (2027-01-01)
 
 Nothing in this section is a rule.
 
@@ -100,6 +100,13 @@ Saved state of another version is converted by the rules of [chapter 27](27-acto
 - To go back, the host starts the earlier version and gives it the later one, whose `downgrade to` block converts the keys it saved.
 - A key whose state cannot be converted stops with the reason. Its state and messages stay as they are.
 - Before a deploy, the host can list every stored state schema and message type and see which of them a version would stop on.
+
+Both hosts can also change the code while the table runs:
+
+- Two versions can run at once. Each shard of keys runs on one of them, so a key never mixes versions. A rollout can start with some shards and continue or go back automatically, based on failed messages.
+- An operator does this with `atto-deploy`, using the same commands as for actors whose state is only in memory. `stage` refuses a version that would stop an actor or from which the actors could not come back.
+- A promoted version is not stored. A restarted process runs the version it was built with, so the host must build the promoted version in before the next restart.
+- One process owns the table. Nothing yet decides which of several processes owns a shard, or notices that an owner has died.
 
 ## Conformance gates for every supported backend
 
