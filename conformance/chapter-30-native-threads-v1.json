@@ -7,13 +7,13 @@
   "cases": [
     {
       "id": "CH30-01",
-      "obligation": "a program starts a named function on a real thread and joins its result once",
+      "obligation": "thread.create starts nothing, run starts a named function on a real thread and join gives its result once",
       "kind": "positive",
       "status": "NOT_EXECUTED"
     },
     {
       "id": "CH30-02",
-      "obligation": "a borrow, closure or actor reference passed to a thread is rejected",
+      "obligation": "a created thread that is never run, a handle that is never joined, or a borrow, closure or actor reference passed to a thread is rejected",
       "kind": "negative",
       "status": "NOT_EXECUTED"
     }
