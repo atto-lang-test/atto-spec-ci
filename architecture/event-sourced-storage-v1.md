@@ -238,8 +238,8 @@ neither format reads the other.
 | Section 10: event type IDs are not just source names | Met. The stored ID is a position, and the recorded type fixes its meaning. |
 | Section 10: upcasters | Not offered. |
 
-Adding the chain or the epoch needs new tables and a v2 of this page. It MUST NOT
-change the meaning of the `command_v2_*` tables.
+[Version 2](event-sourced-storage-v2.md) proposes the chain, the epoch and the outbox,
+in the tables of an existing journal. It does not change the `command_v2_*` tables.
 
 ## 10. Evidence
 

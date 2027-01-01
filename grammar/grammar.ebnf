@@ -638,8 +638,8 @@ initializer      = expression | explicit_call ;
    or `as val foo` names the whole tuple
    (language/tuple-destructuring-v1.md).
    TARGET 2026-12-31 (decisions/2026-12-31-arrow-borrows.md): `let a <- b;`
-   declares a local that borrows b, and `let a <- take! b;` moves it. Locals
-   only: no arrow on a pattern, a field, `val` or `const`. *)
+   declares a local that borrows b, or duplicates a string or scalar, and
+   `let a <- take! b;` moves it. Locals only: no arrow on a pattern, a field, `val` or `const`. *)
 (* TARGET 2026-12-26: inferred types and destructuring bindings
    (language/tuple-destructuring-v1.md); `@x = e;` const binding
    (spec/27-implicit-const-and-const-mut.md, kept by the annotation

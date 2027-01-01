@@ -5,6 +5,12 @@ Replaces the transfer rule of the
 [2026-11-27 ownership arrow](../language/copyable-ownership-v1.md#explicit-binding-ownership-arrow-owner-decision-2026-11-27),
 where the arrow itself transferred ownership.
 
+A **value** below means a `string` or a scalar (`int`, `bool`, `double`, `char`
+and the other numeric types), as in
+[returning a field through a borrowed receiver](2026-12-31-returning-fields-from-a-borrow.md).
+Everything else, such as a class instance, an array or a mutable collection, can
+change and has one owner.
+
 ## Locals
 
 `let a <- ...;` declares a local and `set a <- ...;` gives an existing writable
@@ -12,8 +18,8 @@ local a new value. Both treat the right side the same way:
 
 | Right side | Effect | `b` afterwards |
 | --- | --- | --- |
-| `b`, an `int`, `bool` or `float` | Copies the value | Usable |
-| `b`, anything else, including a `string` | `a` borrows `b`, read-only. Same as `borrow! b` | Usable, but see the limits below |
+| `b`, a value | `a` gets its own value | Usable, with no limits |
+| `b`, anything else | `a` borrows `b`, read-only. Same as `borrow! b` | Usable, but see the limits below |
 | `take! b` | Moves the value into `a` | An error to use, until it is given a new value |
 | `copy! b` | `a` owns a checked shallow copy | Usable |
 | `new T()`, a literal, or a call that returns an owned value | `a` owns the new value | — |
@@ -24,12 +30,16 @@ lends, and `take!` transfers. See
 [read-only local binding](../language/implicit-local-borrow-v1.md).
 
 ```atto
-let string t = "b";
-let string s <- t;   // s borrows t; both can be read
+let Parcel b = new Parcel();
+let Parcel a <- b;     // a borrows b; both can be read
 
-set s <- "c";        // the loan ends, and s owns "c"
-set s <- take! t;    // s owns "b"; reading t is now an error
-set t <- "d";        // t has a value again
+set a <- new Parcel(); // the loan ends, and a owns a new Parcel
+set a <- take! b;      // a owns what b had; reading b is now an error
+set b <- new Parcel(); // b has a value again
+
+let string t = "x";
+let string s <- t;     // s has its own value
+set t <- "y";          // fine; s is still "x"
 ```
 
 ### Limits while `a` borrows `b`
@@ -44,27 +54,26 @@ The loan ends when `a` is set again or goes out of scope. A compiler may end it
 at the last use of `a` if it proves this on every path.
 
 ```atto
-let string s = "a";
+let Parcel a = new Parcel();
 if ready do
-  let string t = "b";
-  set s <- t;        // error: s is read after t is gone
+  let Parcel b = new Parcel();
+  set a <- b;      // error: a is read after b is gone
 fi
-stdio.out.write(s);  // write `set s <- take! t;` or `set s <- copy! t;` above
+inspect(a);        // write `set a <- take! b;` above
 ```
 
 ## Fields
 
 A field can outlive the local it was set from, so a field write never borrows
-implicitly. For a value that is not copied, the write must say what happens to
-it:
+implicitly. For anything that is not a value, the write must say what happens:
 
 | Statement | Effect |
 | --- | --- |
 | `set self.f <- take! b;` | Moves `b` into the field |
 | `set self.f <- copy! b;` | The field owns a checked shallow copy |
 | `set self.f <- new T();`, a literal, or a call that returns an owned value | The field owns the new value |
-| `set self.f <- b;`, `b` is an `int`, `bool` or `float` | Copies the value |
-| `set self.f <- b;`, `b` is anything else, including a `string` | **Error** |
+| `set self.f <- b;`, `b` is a value | The field gets its own value |
+| `set self.f <- b;`, `b` is anything else | **Error** |
 
 The same holds for a field of any other object, as in `set shelf.item <- b;`.
 `share! b` is allowed where the field's type is a shared owner.
@@ -87,14 +96,17 @@ field its first value in a constructor is not changed here.
   a move, a copy or a shared owner without saying so.
 - For a field write without an operator, name `take!` and `copy!` in the error.
 - Keep rejecting `set a <- a;` and `set a <- take! a;` as self-moves. A
-  shadowing `let a <- a;` borrows the earlier `a`.
-- Strings get no exception. An implementation may share the bytes, but the
-  rules above still apply.
+  shadowing `let a <- a;` follows the table for locals.
+- Give a string the same treatment as an `int`. An implementation may share the
+  bytes, because a string never changes. `take! t` on a string is still allowed
+  and still ends the use of `t`.
+- `set self.f <- b;` for a generic `T` is an error, because `T` is not assumed
+  to be a value.
 
 ## Migration
 
 This changes the meaning of `let a <- b;` and `set a <- b;`, and rejects
-`set self.f <- b;`, for every type that is not copied.
+`set self.f <- b;`, for everything that is not a value.
 
 - Code that relied on the move must say `take!`.
 - Code that changes `b`, or lets it go out of scope, while `a` is still in use
@@ -106,16 +118,16 @@ Observed on 2026-12-31 with small programs; this is not conformance evidence.
 
 | Program | Java | LLVM (`atto-llvm`) |
 | --- | --- | --- |
-| `set s <- t;` on strings, then read `t` | Runs | Rejected as not supported yet |
-| The same, with `t` going out of scope first | Runs; must become an error | Rejected as not supported yet |
+| `set s <- t;` on strings, then read or change `t` | Runs | Rejected as not supported yet |
+| `set shelf.label <- t;` on a string | Runs | Not tried |
 | `set a <- b;` on objects, then read `b` | Rejected | Rejected: moves `b` |
 | `set a <- take! b;`, strings and objects | Runs; reading `b` is an error | Does not parse |
 | `set a <- borrow! b;` | Rejected | Does not parse |
 | `set prev <- take! cur; set cur <- "c";` on strings | Rejected | Not tried |
 | `set a <- a;` on an int | Runs; must be an error | Not established |
 | `let a <- b;`, strings and objects | Rejected: takes only an int or bool literal | Not tried |
-| `set shelf.item <- take! b;`, and `copy!` of a string | Runs | Not tried |
-| `set shelf.item <- b;`, strings and objects | Runs; must become an error | Not tried |
+| `set shelf.item <- take! b;` on objects | Runs | Not tried |
+| `set shelf.item <- b;` on objects | Runs; must become an error | Not tried |
 
 Java was atto-source.java #4141 at 0f33bc057e with #4123, #4127 and #4115 merged
 in. .NET, Cranelift and Rust were not tried.
