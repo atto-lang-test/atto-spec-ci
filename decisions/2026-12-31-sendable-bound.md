@@ -31,5 +31,5 @@ could only be written inside each compiler. With it, they can be ordinary
 | Backend | State |
 | --- | --- |
 | Java | Merged ([atto-source.java#4178](https://github.com/atto-lang/atto-source.java/pull/4178)) |
-| Graal | In review |
+| Graal | Merged ([atto-source.graal#45](https://github.com/atto-lang/atto-source.graal/pull/45)) |
 | LLVM, Cranelift, Rust, .NET | Not started |

@@ -30,5 +30,6 @@ each compiler. With one small primitive, both are shared library code.
 
 | Backend | State |
 | --- | --- |
-| Java, Graal | In review |
+| Java | Merged ([atto-source.java#4189](https://github.com/atto-lang/atto-source.java/pull/4189)) |
+| Graal | Merged ([atto-source.graal#52](https://github.com/atto-lang/atto-source.graal/pull/52)) |
 | LLVM, Cranelift, Rust, .NET | Not started |
