@@ -481,3 +481,62 @@ test("a receiver named this is usable in the method body", () => {
   reject("statement", "val this = 1;");
 });
 
+const attoBlocks = (path) => [...readFileSync(new URL(`../${path}`, import.meta.url), "utf8")
+  .matchAll(/^```atto\n([\s\S]*?)^```/gm)].map((m) => m[1]);
+
+test("enums with named payloads", () => {
+  // spec/27-typed-enum-pattern-aliases.md, decisions/2026-12-31-plain-data-enums-in-actors.md
+  accept("enum_decl", "define enum Level { Low, High { by: int } }", "define pub enum E<T> { A, B { value: T }, }",
+    "define enum Level as Low High end");
+  reject("enum_decl", "define enum E { }", "define enum E { A B }", "define enum E { A { } }", "define enum E { A { int } }");
+  accept("expression", "Level.High { by: mail.value }");
+  reject("expression", "Level.High { by }", "Level.High { }");
+  accept("match_arm", "on Run { job_id, payload } as r -> { go(r.job_id); }", "on WorkerMsg.Run { job_id } when job_id > 0 -> { go(job_id); }");
+  // Renaming a field in the pattern is deferred.
+  reject("pattern", "Run { job_id: j }", "Run { }");
+  accept("source_file", ...attoBlocks("spec/27-typed-enum-pattern-aliases.md"),
+    ...attoBlocks("decisions/2026-12-31-plain-data-enums-in-actors.md"),
+    ...attoBlocks("decisions/2027-01-01-generic-enum-variants.md"), ...attoBlocks("language/adt-actor-supervision-v1.md"));
+});
+
+test("structural types and record rows", () => {
+  // language/structural-tilde-collection-factories-v1.md
+  accept("type", "~Point", "structural Point", "Array<~Point>", "Record<{name: string, count: int}>", "Record<{name: string, ...}>");
+  reject("type", "~", "Record<{...}>", "Record<{name: string ...}>");
+  accept("source_file", "fnc name_of<R: Record<{name: string, ...}>>(R item): string { ^ item.name; }");
+});
+
+test("the spawns effect", () => {
+  // language/actor-spawns-effect-v1.md
+  accept("declaration", "pub susp spawns fnc main(): int { ^ 0; }", "spawns susp fnc f(): int { ^ 0; }", "pure fnc f(): int { ^ 0; }");
+  accept("type", "spawns fnc(int) -> int");
+  accept("statement", "val spawns = pure + structural;"); // contextual words
+  reject("declaration", "spawns spawns fnc f(): int { ^ 0; }", "spawns_extra fnc f(): int { ^ 0; }");
+  accept("source_file", ...attoBlocks("language/actor-spawns-effect-v1.md"));
+});
+
+test("placement options on tasks and spawns", () => {
+  // language/task-actor-with-placement-v1.md, language/actor-scheduling-policy-v1.md
+  accept("task_expr", "task<int> with { affinity: Affinity.Unbound } { ^ 1; }", "task with {} { ^ 1; }", "task<int> with policy { ^ 1; }");
+  reject("task_expr", "sync task<int> with { telemetry: true } { ^ 1; }", "task with { telemetry: true }");
+  accept("spawn_expr", "spawn A() with schedule(max_parallelism = 2, affinity = sticky)", "spawn A() with (pick(1))",
+    "spawn A() with { schedule { max_parallelism = 2; } }");
+  reject("spawn_expr", "spawn A() with schedule()", "spawn A() with { telemetry: true affinity: x }");
+});
+
+test("state conversion blocks for a live upgrade", () => {
+  // proposals/actor-upgrade-from-syntax-v1.md
+  const actor = (member) => `define actor C as\n  state { let int sum: 0 }\n  ${member}\nend`;
+  accept("source_file", attoBlocks("proposals/actor-upgrade-from-syntax-v1.md")[0],
+    actor("upgrade from (int total, int scratch) as |old, s| -> { set s.sum <- old.total; drop! old.scratch; }"));
+  reject("source_file", actor("upgrade from (total) as |old, s| -> { }"), actor("upgrade from (int total) as |old| -> { }"),
+    actor("upgrade to (int total) as |old, s| -> { }"), actor("migrate from (int total) as |old, s| -> { }"));
+});
+
+test("actor state updates with set", () => {
+  accept("source_file", ...attoBlocks("language/actor-attached-state-and-lifecycle-v1.md"));
+  reject("statement", "s.count += 1;");
+  // Plain fields are the other way to declare state (spec/05-actors-and-state.md).
+  accept("source_file", "define serial actor C as\n  let int n = 0;\n  val String name;\nend");
+  reject("source_file", "define actor C as\n  let n = 0;\nend");
+});

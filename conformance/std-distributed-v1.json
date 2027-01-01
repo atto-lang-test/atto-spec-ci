@@ -100,6 +100,30 @@
       "obligation": "an outbox delivery repeated after a crash carries the same ID, so the receiver can drop it",
       "kind": "positive",
       "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "DIST-17",
+      "obligation": "a call whose answer was lost is sent again to the same incarnation, runs once and gets its original answer",
+      "kind": "positive",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "DIST-18",
+      "obligation": "a call that an earlier owner may have run is not sent to a new owner; the caller gets OutcomeUnknown",
+      "kind": "negative",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "DIST-19",
+      "obligation": "an owner that has heard of a later owner_epoch runs no further call, and a proxy never returns to a route with an older epoch",
+      "kind": "negative",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "DIST-20",
+      "obligation": "a peer that is authenticated but uses the sender ID of another peer reaches no actor",
+      "kind": "negative",
+      "status": "NOT_EXECUTED"
     }
   ]
 }

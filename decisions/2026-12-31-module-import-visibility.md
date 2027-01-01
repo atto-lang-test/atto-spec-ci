@@ -5,9 +5,10 @@ language owner's direction. Its details under "Details" and "Selecting from
 another package" were chosen to complete it, and the owner can change them. No
 compiler implements all of it. The nominal compilers of Cranelift and LLVM import
 `module`, `class`, `struct`, `interface`, `enum`, `actor`, `type` and `fnc` this way
-(atto-source.cranelift #1287, atto-source.llvm #2834). Cranelift also has `pub[pkg]`
-(#1317). Neither has `import trait`, `import const`, or `export pub name;` on a
-separate line yet.
+(atto-source.cranelift #1287, atto-source.llvm #2834). Both
+also have `pub[pkg]` and `export pub name;` on a separate line (atto-source.cranelift
+#1317 and #1321, atto-source.llvm #2853). Both import whole
+published namespaces (#1337 and #2906) and `const` (#1353 and #2926). Neither has `import trait` yet.
 
 ## Rule
 
