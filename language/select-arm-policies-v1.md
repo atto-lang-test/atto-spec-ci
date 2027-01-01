@@ -130,7 +130,8 @@ of a select site. They do not serialize projection code or confer authority.
 
 The shared corpus lives under fixtures/select-plans/typed-v1 in
 atto-platform-conformance. Its eleven positive programs and sixteen negative
-programs exercise this bounded profile. The experimental JS spelling
+programs exercise this bounded profile.
+
 `upon` is plain readiness, the same as `case`, `when` and `ready`. The bounded
 [portable select arms v1](select-arms-portable-v1.md) profile runs all of them
 on every scalar compiler.
