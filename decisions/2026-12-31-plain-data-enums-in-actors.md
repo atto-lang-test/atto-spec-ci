@@ -5,16 +5,17 @@ go ahead with the recommendation. Resolves S-73.
 
 **Amended 2027-01-01.** The owner said that the answer must not depend on the backend,
 and that the ownership rules must be right in every compiler. The details below were
-chosen to complete that, and the owner can change them. New since 2026-12-31:
-`double` and `ActorRef` are plain data, the same rule covers mail and the arguments of
-`init`, `untrusted` actors are decided, and the ownership rules are written down.
+chosen to complete that, and the owner can change them. New since 2026-12-31: `double`
+and the `ActorRef` of a declared actor are plain data, the same rule covers mail and the
+arguments of `init`, `untrusted` actors are decided, and the ownership rules are written
+down. The owner agreed to the `ActorRef` separately on 2027-01-01.
 
 ## Rule
 
 An actor may use an enum declared in its own file when the enum is **plain data**: each
-payload is `int`, `bool`, `String`, `double`, `ActorRef<A>`, another plain-data enum, or
-a record of these. It may use the enum everywhere: as state, as mail, as an argument of
-`init`, and in its code. This is the same on every backend.
+payload is `int`, `bool`, `String`, `double`, the `ActorRef` of a declared actor, another
+plain-data enum, or a record of these. It may use the enum everywhere: as state, as mail,
+as an argument of `init`, and in its code. This is the same on every backend.
 
 ```atto
 define enum Level { Low, High { by: int, note: String } }
@@ -45,14 +46,23 @@ A plain-data enum is a value, like an `int` or a `String`.
 | `value.by = 1` | An error. The payload of an enum does not change. |
 
 Nothing in such a value can change, so a compiler may share it between actors instead
-of copying it. Sharing must not be visible, except that an `ActorRef` in the value
-still names the same actor.
+of copying it. Sharing must not be visible.
+
+An `ActorRef` is a handle. Copying it does not copy the actor, and losing it does not end
+the actor. So an enum with an `ActorRef` is copied like any other plain-data enum, and a
+`match` copies the reference out of it. Everything that is refused for a plain `ActorRef`
+is refused for an enum that can hold one, also through an alias or a nested enum: making
+one from a value of a type parameter, moving it into a thread, and saving it with the
+state of an actor that outlives its process.
+
+If any payload of any case has an owner, for example an array, the enum is not plain
+data. The whole enum has one owner then, and it moves.
 
 ## Why
 
 A plain-data enum is only a type. It gives the actor no function and no state. An
-`ActorRef` in it gives no more than the same `ActorRef` sent on its own. It is also what
-an actor needs to
+`ActorRef` in it gives an actor nothing that a field of type `ActorRef` does not already
+give it. Such an enum is also what an actor needs to
 [convert an enum whose cases changed](../proposals/actor-upgrade-from-syntax-v1.md)
 in a live upgrade.
 
@@ -80,10 +90,16 @@ in a live upgrade.
   mail, takes it as an argument of `init`, and nests one plain-data enum in a record
   payload of another.
 - Accept a `double` and an `ActorRef` as payload.
-- Reject the same actor when a payload is a class or an array.
-- Accept a use after `val b = a` and after `send(a)`. Reject a use after `take! a`.
+- Keep an `ActorRef` in an enum in state, send through it after a `match`, and keep it
+  across a live upgrade, a migration block and the way back.
+- Reject a value of a type parameter where an enum that can hold an `ActorRef` is
+  expected, also inside `Option` and `List`.
+- On a backend with same-file isolation, reject the same actor when a payload is a class
+  or a `List`.
+- Accept a use after `val b = a` and after `send(a)`, also with an `ActorRef` inside.
+  Reject a use after `take! a`, and a second use of an enum with a `List` after it moved.
 - Reject a state guard that returns `borrow! s.level`, directly or in an arm.
 - Convert one enum into another in an `upgrade from` block and back in `downgrade to`.
 
-The 25 programs of `tests/fixtures/enum-actors-v1` in atto-source.cranelift cover all but
-the last. Host-only models are not guest evidence.
+The programs of `tests/fixtures/enum-actors-v1` in atto-source.cranelift cover the points
+about state, mail, `init` and ownership. Host-only models are not guest evidence.
