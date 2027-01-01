@@ -5,3 +5,7 @@ import type Point from "./support/shapes.atto";
 extension mtd (Point self) leak(): int {
     return self.secret;
 }
+
+pub fnc main(): int {
+    return 0;
+}

@@ -76,6 +76,14 @@ end
 
 Conflicting state loans obey the state confinement rules during receives. Messages may be rejected due to full/closed inbox, stale actor generation, invalid payload, cancelled sender or missing authority. No backend may silently drop a message while returning success.
 
+**Batch receive and urgent mail (TARGET, [decided 2027-01-01](../decisions/2027-01-01-batch-receive-and-urgent-mail.md)).**
+
+- A receive may call `mail.take_following(limit, condition)` to take more waiting messages from the front of its mailbox. The call never waits, never skips a message, and stands outside `handle_state`. `receive` still takes exactly one `ActorMail<T>`.
+- An actor may name urgent variants of the enum it receives, as in `#[mailbox_capacity(1024), urgent_mail(QueueMsg.Ack, capacity: 64)]`. Urgent mail starts first and has its own places within the mailbox. While normal mail waits, at most 8 urgent messages in a row may start.
+- Urgent mail is still DATA. It carries no authority and never passes CONTROL.
+
+The [proposal](../proposals/batch-receive-and-urgent-mail-v1.md) has the full rules. No backend has built them.
+
 ## Lifecycle
 
 Conceptual lifecycle: allocate identity and quotas → initialize owned state → run reserved `on_start()` → publish ready → receive DATA/control-admitted turns → stop/cancel/fail → run finalization/`tear_down()` → physically retire owned resources → settle `done`. Construction must not implicitly inject a user message into `receive`.
@@ -102,7 +110,7 @@ The proposed `Actor.pipe(A(), B(), ...)` and zero-argument-type `Actor.pipe(A, B
 
 In addition to message types, an actor may declare a type-level protocol with state-specific legal messages, required replies and explicit terminal completion. This refines the **same actor kind** and never exposes its sealed mutable state. The static guarantee requires an affine, incarnation-fenced `ProtocolHandle` rather than an aliasable `ActorRef`; unproven or remotely mutable state must be checked dynamically or rejected. A successful state transition is proved only after a matched reply and runtime state commitment; `get_done()` still means physical completion, not merely terminal protocol state.
 
-See [actor protocol typestate v1](../language/actor-protocol-typestate-v1.md). **TARGET / NOT_VERIFIED**: the linked source-free checker and tests are not parser, formatter, backend or guest-execution evidence.
+See [actor protocol typestate v1](../language/actor-protocol-typestate-v1.md). **TARGET**: unary protocols run on Cranelift, as that page describes. The linked source-free checker and its tests are not backend evidence.
 
 ## Typed group pub/sub (TARGET)
 

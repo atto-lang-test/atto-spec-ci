@@ -113,10 +113,13 @@ A program is needed for each of these:
 
 ## Support
 
-Checked on 2027-01-01 with small programs on atto-source.java `4f402031cb`, in
-the interpreter. The programs are not in the conformance repository yet.
+Checked on 2027-01-01 in the interpreter, on atto-source.java with
+[#4320](https://github.com/atto-lang/atto-source.java/pull/4320) and on atto-source.graal
+with [#98](https://github.com/atto-lang/atto-source.graal/pull/98). Both give the same
+results. Most of the programs are in the conformance suite
+[`stored-function-values-v1`](https://github.com/atto-lang/atto-platform-conformance/tree/main/fixtures/stored-function-values-v1).
 
-| Case | Java |
+| Case | Java and Graal |
 | --- | --- |
 | Call from a field, an `Option`, an array and a `Box<T>` | Works |
 | A lambda that keeps a function or an object, kept in a field | Works |
@@ -126,8 +129,8 @@ the interpreter. The programs are not in the conformance repository yet.
 | A task that captures an object with a function | Refused |
 | A function that replaces itself during its call | Refused |
 | Values of a map | Not supported, and refused |
-| A callee that keeps a function that it was only lent | **Accepted**, must be refused |
-| `==` between two functions | **Accepted**, must be refused |
+| A callee that keeps a function that it was only lent | Refused. A `susp fnc` parameter is not lent yet: the callee owns it |
+| `==` between two functions, or values that contain them | Refused. `eq` on two objects with a function field is not checked |
 
 .NET runs `alloc.callable`, where a lambda keeps two functions. Cranelift, LLVM and
 the Rust compiler refuse it, because their function values keep only numbers and

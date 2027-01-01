@@ -1,4 +1,6 @@
 // Support module: extensions on a built-in type.
+use namespace ints;
+
 pub extension mtd (int self) is_even(): bool {
     return Integer.rem(self, 2) == 0;
 }
