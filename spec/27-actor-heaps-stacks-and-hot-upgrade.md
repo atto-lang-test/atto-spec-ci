@@ -278,6 +278,12 @@ A supported actor hot upgrade MUST satisfy the remaining drain, generation, migr
     queue too. Its `send` already returned `Ok`, so the switch waits until the sender's step
     commits it or fails.
 
+### 3.5 Several kinds of actors
+
+A change can touch several kinds of actors that send each other messages. The order in
+which they switch, and which of them switch together, is worked out from their message
+types: [one release plan](../proposals/actor-release-plan-v1.md).
+
 ## 4. Restart
 
 20. A restart creates a new incarnation. It gets:
