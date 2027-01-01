@@ -24,7 +24,7 @@ pub fnc main(): int {
 }
 ```
 
-By default, an ordinary nonprimitive formal `Foo f` is a *non-owning* parameter. It is **not** an implicit move, clone, `share!`, `rt share`, deep copy or cross-actor transport permit. For primitive/value-copy scalars (e.g. `int`, `bool`, `float`), preserve value passing. Nonprimitive collections, aggregates, generics and opaque types follow the same target intent only after their representation and provenance are proven; unsupported targets reject instead of falling back to an owned handle.
+By default, an ordinary nonprimitive formal `Foo f` is a *non-owning* parameter. It is **not** an implicit move, clone, `share!`, deep copy or cross-actor transport permit. For primitive/value-copy scalars (e.g. `int`, `bool`, `float`), preserve value passing. Nonprimitive collections, aggregates, generics and opaque types follow the same target intent only after their representation and provenance are proven; unsupported targets reject instead of falling back to an owned handle.
 
 For nonprimitive reference-backed formals, `Foo f` declares a readonly call-scoped loan and `mut Foo f` a writable one. Ownership operators are written at call sites only: reject `borrow!`, `take!`, `share!` and `copy!` in any signature ([decision, 2026-12-31](../decisions/2026-12-31-ownership-operators-call-site-only.md)). Forwarding an existing readonly or exclusive incoming loan to a compatible readonly formal with a bare named argument is a checked reborrow, not a move or a new owner. Explicit `borrow! f` has the same semantics; no implicit escalation to a mutable destination. See [BAE-FWD-v1](borrow-argument-elision-v1.md#bae-fwd-v1-frame-free-forwarding-without-inlining) for independently gated physical reference-move elision. This forwarding rule is separate from the opt-in migration of previously owned plain formals.
 
@@ -153,7 +153,7 @@ Rust separates reassignment of a local binding from writes through a mutable ref
 | `consume(take! foo)` | intentional ownership transfer **only when the resolved formal is marked `mut` or `rebind`** |
 | `consume(take! clone)` | explicit transfer of a named, independently owned value (e.g. `val clone = copy!! foo;`), requiring a `mut` or `rebind` formal |
 | `retain(share! handle)` | explicit shared-owner handle duplication, not borrowed-object promotion |
-| `rt share foo` | explicit unique-to-readonly-shared conversion within verified domain, not ordinary call lowering |
+| `share! foo` | explicit unique-to-readonly-shared conversion within verified domain, not ordinary call lowering |
 
 For the borrow-by-default call profile, `inspect(copy! foo)` creates a
 fresh *shallow* root and lends that temporary root to the non-owning callee.

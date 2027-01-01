@@ -1,8 +1,9 @@
 # Clocked hardware actors v1
 
 **Status: owner decisions recorded 2026-12-31 (section 1); the rest is a PROPOSED DRAFT,
-2026-12-26. Not normative, and no grammar is ratified here.** A first implementation is under
-review in `atto-lang/atto-source.hdl`, for `int` and `bool` only.
+2026-12-26. Not normative, and no grammar is ratified here.** The experimental Rust compiler in
+`atto-lang/atto-source.hdl` implements sections 3 to 5 for `bool`, `int` and the sized integers.
+Section 8, pipelines, was added on 2026-12-31 and is under implementation.
 
 This proposal says what an Atto actor means when it is compiled to synchronous hardware:
 how clocks, reset, mailbox capacity, turns, failures and arithmetic behave. It gives the
@@ -19,7 +20,8 @@ It builds on [chapter 05](../spec/05-actors-and-state.md) (actors),
 
 ## 1. Decisions
 
-The owner decided all six on 2026-12-31: Q3 first, then the other recommendations as written.
+The owner decided Q1 to Q6 on 2026-12-31: Q3 first, then the other recommendations as written.
+Q7 followed the same day.
 
 | # | Question | Decision |
 |---|---|---|
@@ -28,7 +30,8 @@ The owner decided all six on 2026-12-31: Q3 first, then the other recommendation
 | Q3 | What happens to `+` and `-` on overflow? | Checked by default, with wrapping requested by name (section 6) |
 | Q4 | What does a failed turn do? | The actor stops, keeps its committed state and queued mail, and waits for `restart` |
 | Q5 | Must hardware actors be declared `serial`? | Yes, in v1 |
-| Q6 | How does an actor produce output? | Only as the reply to a unary request. Sending to other actors comes later |
+| Q6 | How does an actor produce output? | As the reply to a unary request, or by Q7. Other sends come later |
+| Q7 | How do actors pass messages to each other? | In a fixed pipeline, with `emit` and `Actor.pipe`. A full receiver makes the sender wait (section 8) |
 
 ## 2. Example
 
@@ -69,7 +72,7 @@ proposal that is not yet ratified
 
 The compiler rejects everything else before writing any output. That includes `susp`, `await`,
 tasks, dynamic `spawn`, heap allocation, strings and dynamic collections, recursion, unbounded
-loops, `send` to another actor, and a missing `mailbox_capacity`. It never falls back to software.
+loops, `send` to another actor (section 8 has the alternative), and a missing `mailbox_capacity`. It never falls back to software.
 
 **Why `serial` (Q5).** Ordinary actors may run several receives at once. This hardware runs one
 turn at a time, so requiring `serial` makes the source say so. A later version could admit an
@@ -218,7 +221,102 @@ Before the HDL backend claims support it needs:
    stricter, so the comparison must account for that difference.
 5. Synthesis and timing results for a named device, reported separately.
 
-## 8. Left for later
+## 8. Pipelines (Q7)
 
-Actor-to-actor sends and pipelines, turns that take several cycles, memories, multiple clocks and
-crossings, typed error codes, streaming replies, and persistent state.
+**Decided by the owner, 2026-12-31:** hardware actors pass messages along a pipeline whose order
+is fixed at compile time. The rest of this section is the proposed detail.
+
+```atto
+define class Sample implements OneWayMessage as
+  val int amount;
+end
+
+define class Scaled implements OneWayMessage as
+  val int amount;
+end
+
+#[mailbox_capacity(2)]
+define serial actor Doubler receives Sample emits Scaled as
+  receive(ActorMail<Sample> mail): void ::
+    emit(Scaled(mail.value.amount + mail.value.amount));
+  end
+end
+
+#[mailbox_capacity(2)]
+define serial actor Totals receives Scaled emits Scaled as
+  state { let int total: 0 }
+
+  receive(ActorMail<Scaled> mail): void ::
+    val total = self.handle_state(critical-write |s| -> {
+      s.total = s.total + mail.value.amount;
+      return s.total
+    });
+    if total > 9 {
+      emit(Scaled(total));
+    }
+  end
+end
+
+define const running_total = Actor.pipe(Doubler(), Totals());
+```
+
+The forms come from existing proposals, which this section does not ratify: `receives`, `emits`
+and `emit` from [pipe ports v1](../language/actor-pipe-port-contracts-v1.md), `Actor.pipe` from
+[chapter 14](../spec/14-actor-pipeline-factories.md), and `OneWayMessage` from
+[typed replies v1](TYPED_ACTOR_REPLY_PROTOCOL_V1.md).
+
+**What is admitted**
+
+- A pipeline is a top-level constant with 2 to 16 stages, and becomes one hardware module of that
+  name. The hardware runs from reset, so there is no `.start()`. Chapter 14's builder describes the
+  graph, and the chip is the started graph.
+- A stage is an actor in the same file, without constructor arguments. An actor may be used at
+  several positions. Each position is its own instance, with its own state.
+- Each stage declares `receives` and `emits`, and receives exactly the class the stage before it
+  emits. Both classes are `OneWayMessage`: nothing in a pipeline waits for a reply.
+- A turn emits at most one message, as its last statement. It may emit none, so a stage can filter.
+- `handle_state`, if used, comes first, and its result can be used in what follows. `emit` is not
+  allowed inside it, because a turn may not wait while it holds the state.
+
+Branches, merges, loops, nested pipelines and replies between stages are rejected.
+
+**Who owns the handshake.** The receiver owns its mailbox. The stage before it is its only sender.
+Each link uses the ports of section 4: a message moves on a rising edge where the sender's
+`out_valid` and the receiver's `in_ready` are both high.
+
+**Waiting.** Each stage has one output slot, in place of the reply slot of section 5. A turn starts
+only when that slot is empty or being emptied on that edge, even if it then emits nothing. So a full
+receiver makes its sender wait *before* a turn, with the message still queued and no state changed.
+This is how `emit` waits for room, which pipe ports v1 permits. It differs from `send`, which returns
+`FULL` at once ([chapter 05](../spec/05-actors-and-state.md)).
+
+**Failure.** A turn's state change and its message happen on the same edge, as
+[chapter 18](../spec/18-runtime-guarantees.md) requires, and a failed turn does neither. The failed
+message has left the mailbox, and there is no caller to tell, so `fault` is the only report.
+
+Each stage has its own `fault_<n>` and `restart_<n>`, numbered from 0. Other stages keep working. A
+failed stage still accepts mail until its mailbox is full, then the stage before it waits. Nothing
+after the failed message is lost. One `rst` resets every stage.
+
+**No deadlock.** A stage waits only for the next stage, its own `restart`, or the output to be
+taken. Stages are in a line, so no stage can wait for itself through others. If the output is taken
+and failed stages are restarted, every message is eventually handled.
+
+**What must hold.** For every input sequence, including stalls, failures and restarts, and while
+`rst` stays low:
+
+- **P8.** The messages a pipeline puts out are those of its stages run one message at a time, in the
+  order the inputs were accepted. None is lost, repeated or reordered.
+- **P9.** Every failed turn raises that stage's `fault` exactly once.
+- **P10.** Once input stops, with the output taken and every `restart` high, the pipeline empties
+  within a fixed number of cycles. For two stages that is 7 cycles at capacity 1 and 11 at
+  capacity 2.
+
+P10's numbers come from trying every state of a small model of the handshake. Generated hardware
+must be checked separately.
+
+## 9. Left for later
+
+Sending to an actor by reference, replies between actors, branching and merging pipelines, turns
+that take several cycles or emit several messages, memories, multiple clocks and crossings, typed
+error codes, streaming replies, and persistent state.
