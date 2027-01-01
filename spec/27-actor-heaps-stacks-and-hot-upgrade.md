@@ -338,6 +338,6 @@ atto-source.llvm itself, cannot be upgraded there yet.
 | Item | Tenant core |
 | --- | --- |
 | Hot upgrade | **yes** (atto-source.llvm #2861): all actors of a tenant switch together, in the same process |
-| State schema (rules 15 and 16) | identical schemas only. Any other change is refused, and there is no migration |
+| State schema (rules 15 and 16) | **yes** (atto-source.llvm #2913, atto-source.rs #2573): derived, `upgrade from` and `downgrade to`. Every state of the tenant is rewritten on a copy before any actor switches (rules 17 and 18). Actors with arrays in their state, or that answer requests, have no migration: any change of their schema is refused |
 | Old mail finishes first (rule 19) | **yes** (atto-source.llvm #2882). An enum is one message type here, so if one variant changes, all queued messages of that enum are old mail. A `SendError` does not tell `Full` from `Closed` |
 | Drain deadline policy (rule 12) | ROLL_BACK only |
