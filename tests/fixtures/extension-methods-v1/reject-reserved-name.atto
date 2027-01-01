@@ -3,3 +3,7 @@
 extension mtd (int self) call(): int {
     return self;
 }
+
+pub fnc main(): int {
+    return 0;
+}
