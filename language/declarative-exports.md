@@ -8,7 +8,8 @@ Do not treat this document as evidence of native-backend parity.
 > **Status (2027-01-01):** the nominal compilers of Cranelift
 > (atto-source.cranelift #1321) and LLVM (atto-source.llvm #2853) accept these lines
 > for functions, classes, structs, interfaces, enums, error classes, type aliases and
-> modules of the same file. Re-exports from another file are refused there.
+> modules of the same file. Re-exports from another file are described in
+> [default-namespace-and-reexports-v1](default-namespace-and-reexports-v1.md).
 
 ## Syntax
 
