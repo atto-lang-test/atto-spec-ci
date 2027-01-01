@@ -119,6 +119,7 @@ contextual_keyword = "enum" | "state" | "pipe" | "final" | "record"
                  | "durable" | "virtual" | "value" | "sealed" | "permits"
                  | "interface" | "struct" | "marker" | "brand" | "requires"
                  | "ensures" | "invariant" | "rebind" | "begin"
+                 | "structural" | "spawns" | "pure" | "upgrade" | "downgrade"
                  | "constructor" | "init" | "on_start" | "on_stop"
                  | "on_panic" | "of" | "from" | "ns" | "namespace" | "pkg"
                  | "eq" | "neq" | "lt" | "lte" | "gt" | "gte"
@@ -169,7 +170,7 @@ type             = primitive_type | named_type | generic_type
                  | tuple_type | union_type | ref_type
                  | callable_type | bracket_tuple_type | refined_type
                  | mut_type | dotted_callable_type | entry_type
-                 | explicit_tuple_type | type_query ;
+                 | explicit_tuple_type | type_query | structural_type ;
 
 primitive_type   = "int" | "i8" | "i16" | "i32" | "i64"
                  | "u8" | "u16" | "u32" | "u64"
@@ -181,7 +182,7 @@ named_type       = identifier { "." identifier } ;
 generic_type     = named_type "<" type_arg { "," type_arg } ">" ;
 type_arg         = type | bundle_key "=" ( type | additive ) | additive
                  | "infer" identifier [ "from" type ]
-                 | bundle_key "=" "infer" identifier ;
+                 | bundle_key "=" "infer" identifier | record_shape ;
 (* TARGET 2026-12-31 (decisions/2026-12-31-grammar-corpus-gaps.md, rule 11):
    inference binders and named formals, `Array<infer X from T>`,
    `Tuple<infer T>`, `Array<type=infer E, size=infer N>`
@@ -189,6 +190,14 @@ type_arg         = type | bundle_key "=" ( type | additive ) | additive
    `infer X extends T` is not admitted. *)
 (* `Borrow<T, lt=a>` (spec/27-inferred-lifetimes.md), `Array<T, R * C>`
    (language/opaque-newtypes-bounds-const-generics-v1.md). *)
+structural_type  = ( "~" | "structural" ) type ;
+record_shape     = "{" shape_field { "," shape_field } [ "," "..." ] [ "," ] "}" ;
+shape_field      = ( identifier | string_literal ) ":" type ;
+(* TARGET 2027-01-01: language/structural-tilde-collection-factories-v1.md and
+   language/collection-factory-spelling-target-v1.md. `~Point` is `structural
+   Point` in a type, parameter or constraint; it never builds a collection.
+   `Record<{name: string}>` is a closed row, and `Record<{name: string, ...}>`
+   a required-field bound. *)
 array_type       = type "[" "]" | type "[" integer_literal "]" ;
 option_type      = "Option" "<" type ">" | type "?" ;
 result_type      = "Result" "<" type "," type ">" ;
@@ -330,10 +339,10 @@ namespace_alias  = "define" "alias" identifier "=" qualified_name semicolon ;
 function_decl    = [ "pub" ] ( "fnc" | "routine" ) callable_name
                    [ generic_params ] "(" [ param_list ] ")"
                    ( ":" type | "->" type ) body
-                 | decorations [ visibility ] [ effect ] ( "fnc" | "routine" )
+                 | decorations [ visibility ] [ "pure" ] [ effect ] ( "fnc" | "routine" )
                    [ "*gen" ] callable_name [ generic_params ]
                    "(" [ param_list ] ")" callable_result callable_body
-                 | decorations [ visibility ] [ effect ] [ "fnc" | "routine" ] type
+                 | decorations [ visibility ] [ "pure" ] [ effect ] [ "fnc" | "routine" ] type
                    return_first_mark callable_name [ generic_params ]
                    "(" [ param_list ] ")" { callable_clause } callable_body
                  | "define" "fnc" type callable_name "(" [ param_list ] ")" body ;
@@ -347,9 +356,14 @@ return_first_mark = "<-" | "•" ;
    U+2022 are the same mark. `define fnc int f(int x) { ... }` is the
    spelling of spec/16-lexical-and-grammar-reference.md. *)
 visibility       = "pub" [ "[" "pkg" "]" ] | "private" | "protected" ;
-effect           = "susp" | "suspends" | "async" ;
+effect           = suspend_effect [ "spawns" ] | "spawns" [ suspend_effect ] ;
+suspend_effect   = "susp" | "suspends" | "async" ;
 (* Three spellings of one effect
-   (decisions/2026-12-31-function-types-and-async.md). *)
+   (decisions/2026-12-31-function-types-and-async.md).
+   TARGET 2027-01-01: `spawns` marks a callable that may create actors, and is
+   independent of suspension. The formatter writes `susp spawns`; `pure spawns`
+   parses and is the checker's E_PURE_SPAWNS
+   (language/actor-spawns-effect-v1.md). *)
 callable_clause  = "requires" expression [ semicolon ]
                  | "ensures" lambda_expr [ semicolon ]
                  | failure_clause
@@ -423,8 +437,21 @@ actor_modifier   = "serial" | "persistent" | "durable" | "virtual"
 actor_contract   = "receives" type | "emits" type | "sends" type
                  | "implements" type_list | "using" "[" type_list "]" ;
 
-actor_members    = { state_decl | actor_method | actor_handler
-                   | init_block | decorations actor_method } ;
+actor_members    = { state_decl | actor_field | actor_method | actor_handler
+                   | init_block | state_conversion | decorations actor_method } ;
+actor_field      = ( "let" | "val" ) [ "mut" ] type identifier
+                   [ ( "=" | ":" ) expression ] [ semicolon ] ;
+(* TARGET 2027-01-01: actor state may also be declared as plain fields, and is
+   still reached only through handle_state (spec/05-actors-and-state.md,
+   decisions/2026-12-31-plain-data-enums-in-actors.md). *)
+state_conversion = ( "upgrade" "from" | "downgrade" "to" )
+                   "(" type identifier { "," type identifier } ")"
+                   "as" "|" identifier "," identifier "|" "->" block_stmt ;
+(* TARGET 2027-01-01: `upgrade from (int total) as |old, s| -> { ... }` builds
+   the actor's state from another version's complete schema, and `downgrade to`
+   builds the earlier one (accepted syntax, proposals/actor-upgrade-from-syntax-
+   v1.md; spec/27-actor-heaps-stacks-and-hot-upgrade.md,
+   spec/22-persistent-actors-and-storage.md). *)
 state_decl       = "state" "{" { field_decl } "}" ;
 init_block       = "init" "{" { type identifier semicolon } "}" ;
 (* TARGET 2026-12-26: language/actor-spawn-options-v1.md — `init {}`
@@ -494,7 +521,15 @@ struct_member    = decorations ( constructor_decl | [ "mut" ] actor_method ) ;
 enum_decl        = "define" [ "pub" ] "enum" identifier
                    [ generic_params ] "as" "{" { enum_variant } "}"
                  | decorations "define" [ visibility ] "enum" identifier
-                   [ generic_params ] "as" { enum_variant } "end" ;
+                   [ generic_params ] "as" { enum_variant } "end"
+                 | decorations "define" [ visibility ] "enum" identifier
+                   [ generic_params ] "{" enum_case { "," enum_case } [ "," ] "}" ;
+enum_case        = identifier [ "{" enum_field { "," enum_field } [ "," ] "}" ] ;
+enum_field       = identifier ":" type | type identifier ;
+(* TARGET 2027-01-01: the canonical brace form with named payloads,
+   `define enum Level { Low, High { by: int } }` (chapter 02,
+   spec/27-typed-enum-pattern-aliases.md, language/adt-actor-supervision-v1.md,
+   decisions/2026-12-31-plain-data-enums-in-actors.md). *)
 enum_variant     = identifier [ "(" type_list ")" ]
                  | identifier [ "(" param_list ")" ] "->" "on" pattern
                  | [ "|" ] identifier [ "=" integer_literal ] ;
@@ -711,7 +746,11 @@ pattern          = identifier | [ "-" ] ( integer_literal | float_literal )
                  | identifier "(" [ pattern { "," pattern } ] ")"
                  | qualified_pattern | list_pattern | record_pattern
                  | range_pattern | relational_pattern | binary_pattern
-                 | sequence_pattern | regex_pattern | option_pattern ;
+                 | sequence_pattern | regex_pattern | option_pattern | variant_pattern ;
+variant_pattern  = named_type "{" identifier { "," identifier } [ "," ] "}" ;
+(* TARGET 2027-01-01: `on Run { job_id, payload } as r -> ...`. Renaming a field
+   in the braces is deferred (spec/27-typed-enum-pattern-aliases.md,
+   language/adt-actor-supervision-v1.md). *)
 option_pattern   = "Some" "(" [ pattern ] ")" | "None" ;
 (* language/typed-match-switch-arms-v1.md: `Some()` discards the payload and
    `None()` is an error. *)
@@ -765,8 +804,10 @@ break_stmt       = "break" [ expression ] [ semicolon ] ;
 continue_stmt    = "continue" [ semicolon ] ;
 defer_stmt       = "defer" "{" { statement } "}"
                  | "defer" expression semicolon ;
-drop_stmt        = "drop!" identifier semicolon ;
-(* TARGET 2026-12-31 (decisions/2026-12-31-grammar-corpus-gaps.md): the
+drop_stmt        = "drop!" identifier [ "." identifier ] semicolon ;
+(* `drop! old.scratch;` gives up a field in a state_conversion block; elsewhere
+   the operand is a binding.
+   TARGET 2026-12-31 (decisions/2026-12-31-grammar-corpus-gaps.md): the
    statement ends with its semicolon, `drop! ticket;`
    (decisions/2026-12-22-drop-cleanup-ordering.md). *)
 try_stmt         = "try" "{" { statement } "}" "catch" identifier "{" { statement } "}"
@@ -928,7 +969,13 @@ primary          = literal | option_expr | identifier | "(" expression ")"
                  | handle_state_expr | channel_read_expr | loop_expr
                  | channel_probe
                  | "(" ( bare_call_group | explicit_call ) ")" | "self" | "this"
-                 | pattern_value | contextual_literal | construct_expr ;
+                 | pattern_value | contextual_literal | construct_expr
+                 | variant_value ;
+variant_value    = named_type "{" field_init { "," field_init } [ "," ] "}" ;
+(* TARGET 2027-01-01: `Level.High { by: 2 }`. The name must resolve to an enum
+   variant; other owners are built with `make` or `new`
+   (decisions/2026-12-31-plain-data-enums-in-actors.md,
+   spec/27-typed-enum-pattern-aliases.md). *)
 contextual_literal = list_literal ( "with" ( bundle_clause | named_type )
                      | "as" ( type | bundle_literal ) )
                  | ( named_type | generic_type ) "[" [ expression { "," expression } ] "]" ;
@@ -1003,8 +1050,16 @@ lambda_param     = [ "mut" ] [ type ] identifier | pattern ;
 await_expr       = "await" expression ;
 spawn_expr       = "spawn" expression
                  | "spawn" postfix "with" "{" { spawn_section } "}"
+                 | "spawn" postfix "with" ( "schedule" "(" arg_list ")" | scheduling_clause )
                  | "self" "." "spawn_actor" "(" [ arg_list ] ")" "with" "{" { spawn_section } "}" ;
-(* TARGET 2026-12-31 (decisions/2026-12-31-open-surface-forms.md, Q7): options
+scheduling_clause = "{" [ schedule_field { "," schedule_field } [ "," ] ] "}"
+                 | identifier | "(" expression ")" ;
+schedule_field   = identifier ":" expression ;
+(* TARGET 2027-01-01: typed placement options, as in `spawn A() with {affinity:
+   Affinity.Unbound}`, or one policy value, as in `spawn A() with policy`
+   (language/task-actor-with-placement-v1.md). `with schedule(...)` is the
+   earlier spelling (language/actor-scheduling-policy-v1.md).
+   TARGET 2026-12-31 (decisions/2026-12-31-open-surface-forms.md, Q7): options
    on a supervisor's own `self.spawn_actor(child, ...)`, which selects the
    supervisor in source (language/actor-spawn-options-v1.md). The sections stay
    the closed set. Interim until the general spawn and scope grammar is
@@ -1045,8 +1100,11 @@ seq_step         = expression | explicit_call | let_decl | val_decl | const_loca
 maybe_expr       = "maybe" { pattern "?=" expression semicolon } expression
                    "else" { match_arm [ semicolon ] } "end" ;
 (* TARGET 2026-12-26: language/maybe-else-defer-v1.md. *)
-task_expr        = [ "sync" ] "task" [ "<" type ">" ] block_stmt ;
-(* TARGET 2026-12-26: language/typed-task-payload-sync-v1.md. *)
+task_expr        = [ "sync" ] "task" [ "<" type ">" ] block_stmt
+                 | "task" [ "<" type ">" ] "with" scheduling_clause block_stmt ;
+(* TARGET 2027-01-01: language/task-actor-with-placement-v1.md. `sync task`
+   runs inline, so it takes no placement.
+   TARGET 2026-12-26: language/typed-task-payload-sync-v1.md. *)
 select_expr      = "select" [ "<" type ">" ] "{" { select_arm | select_when } "}"
                  | "select" "<" type ">" "(" expression ")" "over" { select_when } "end"
                  | "select_stream" "<" type ">" "over" { select_when } "end"
