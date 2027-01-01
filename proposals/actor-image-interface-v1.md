@@ -9,13 +9,15 @@ A host that loads a compiled actor sees numbers and hashes. It cannot show a fie
 
 ## Scope
 
-An actor has an image of this profile, and therefore these files, exactly when:
+This document covers the images of int-only actors, and only these have the two files:
 
 - the program defines one actor, which receives `ActorMail<int>`;
 - every field is an `int`;
 - the actor does not suspend and is not isolated.
 
-A compiler refuses anything else by name and writes no file. A file that left something out would read as if the actor did not have it.
+LLVM gives other actors a v1 image too: ones with the older `on_message(int amount): int` form, whose protocol string ends in `->int`, and ones that suspend or are isolated. Those images have no interface files.
+
+Asked for the files of any other actor, a compiler refuses by name and writes nothing. A file that left something out would read as if the actor did not have it.
 
 Neither file is authority. Nothing in them proves which image is running, and the 64-bit IDs are not collision resistant.
 
