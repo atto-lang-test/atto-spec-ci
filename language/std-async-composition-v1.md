@@ -1,10 +1,10 @@
 # std.async Future composition v1
 
 **Status: normative TARGET**, except the last section, which is a proposal.
-Java is the only backend that executes it
-([#3912](https://github.com/atto-lang/atto-source.java/pull/3912),
-[#4105](https://github.com/atto-lang/atto-source.java/pull/4105)). The evidence is
-local and focused Linux guest runs. The rs, llvm, cranelift and .NET backends fail
+Java and Graal execute it. The evidence is local and focused Linux guest runs.
+`all_settled`, `any`, `map_limit` and `parallel_limit` are written in Atto, once for
+every backend, in the `std/future` module of
+[atto-common-source](https://github.com/atto-lang/atto-common-source). The rs, llvm, cranelift and .NET backends fail
 closed: they reject every fixture with no artifact. A backend that
 cannot lower an operation MUST reject it before emitting an artifact. It MUST
 NOT emulate the operation with blocking, unbounded buffering or host threads.
@@ -19,19 +19,32 @@ Tracking: [#905](https://github.com/atto-lang/atto-spec/issues/905).
 
 ## Names
 
-All operations are `pub` members of the `Future` namespace. Callable names
-are snake_case. There are no camelCase aliases and no `_async` variants.
+Four operations are primitives. They are `pub` members of the `Future` namespace,
+and every backend supplies them. The others are library functions of the module
+`atto.std/future`
+([decision](../decisions/2027-01-01-std-async-is-shared-library-code.md)):
 
-| Operation | Kind | Inputs |
-| --- | --- | --- |
-| `all(fs)` | observe | started Futures |
-| `race(fs)` | observe | started Futures |
-| `all_settled(fs)` | observe | started Futures |
-| `any(fs)` | observe | started Futures |
-| `first(fs)` | observe, cancels owned losers | started Futures |
-| `map_limit(items, limit, worker)` | own | values and a callable |
-| `map_limit(input, limit, worker, output)` | own | two channels and a callable |
-| `parallel_limit(steps, limit)` | own | zero-argument callables |
+```atto
+import module future from "atto.std/future";
+```
+
+Callable names are snake_case. There are no camelCase aliases and no `_async`
+variants. A backend MUST reject `Future.all_settled`, `Future.any`, `Future.map_limit`
+and `Future.parallel_limit` before it emits an artifact.
+
+| Operation | From | Kind | Inputs |
+| --- | --- | --- | --- |
+| `Future.all(fs)` | primitive | observe | started Futures |
+| `Future.race(fs)` | primitive | observe | started Futures |
+| `Future.settle(f)` | primitive | observe | one started Future |
+| `Future.first(fs)` | primitive | observe, cancels owned losers | started Futures |
+| `future.all_settled(fs)` | library | observe | started Futures |
+| `future.any(fs)` | library | observe | started Futures |
+| `future.map_limit(items, limit, worker)` | library | own | values and a callable |
+| `future.map_limit(input, limit, worker, output)` | library | own | two channels and a callable |
+| `future.parallel_limit(steps, limit)` | library | own | zero-argument callables |
+
+An empty list literal has no element type, so name it: `future.all_settled<int>([])`.
 
 ## Observe versus own
 
@@ -44,12 +57,42 @@ An **owning** operation starts each item as a child task that it owns. It
 MUST reject a started Future where lazy work is required. An eager value is
 not a plan.
 
+## settle
+
+`Future.settle(f): Future<Result<T, Error>>` (owner decision 2026-12-31)
+
+Reports how one Future ended, as a value:
+
+| `f` ended by | Result |
+| --- | --- |
+| returning `v` | `Ok(v)` |
+| a failure that `trap` converts | `Err(error)` |
+| cancellation that the runtime authenticated | `Err(#cancelled)` |
+| a panic or any other failure that `trap` does not convert | none: the result fails with it |
+
+- `trap await f` cannot do this, because cancellation bypasses `trap`. `settle`
+  reports only the cancellation of `f`. Cancelling the task that waits for the
+  result still cancels that task.
+- A program tests for cancellation with `outcome == Err(#cancelled)`.
+- An argument that is not a `Future<T>` is rejected before any guest code runs.
+
+`settle` is the primitive. `all_settled` and `any` are ordinary library code built
+on it, under the rules below.
+
+## Chained Futures
+
+`f.map(g)` and `f.flat_map(g)` produce a new Future. If the runtime
+authenticated the cancellation of `f`, or of the Future that a `flat_map` callback
+returned, the new Future MUST end cancelled too, as `race` already does. It
+MUST NOT end as an ordinary failure or as a fault. A cancellation-like error
+that was merely thrown stays a failure.
+
 ## all_settled
 
-`Future.all_settled(fs): Future<List<Result<T, Error>>>`
+`future.all_settled(fs): Future<List<Result<T, Error>>>`
 
-- Each input becomes the `Result` that `trap await f` would produce. Results
-  are in input order, whatever the completion order.
+- Each input becomes the `Result` that `settle(f)` produces. Results are in
+  input order, whatever the completion order.
 - An input reports `Err(#cancelled)` only if the runtime authenticated its
   cancellation. A thrown error that looks like cancellation stays an ordinary
   `Err`.
@@ -60,7 +103,7 @@ not a plan.
 
 ## any
 
-`Future.any(fs): Future<T>`
+`future.any(fs): Future<T>`
 
 - The first observed success wins.
 - Ordinary failures and authenticated cancellations are skipped.
@@ -76,14 +119,16 @@ not a plan.
 ## map_limit and parallel_limit
 
 ```atto
+import module future from "atto.std/future";
+
 susp fnc fetch(string url): int { ... }   // direct-style: a call yields int
 
 pub susp fnc main(): void {
   let Future<int> a = task { return fetch("a"); };   // Futures come from task { }
   let Future<int> b = task { return fetch("b"); };
-  val outcomes = await Future.all_settled([a, b]);
-  val pages = await Future.map_limit(urls, 4, fetch);
-  val ready = await Future.parallel_limit([load_a, load_b], 2);
+  val outcomes = await future.all_settled([a, b]);
+  val pages = await future.map_limit(urls, 4, fetch);
+  val ready = await future.parallel_limit([load_a, load_b], 2);
 }
 ```
 
@@ -108,8 +153,8 @@ a Future. Only `task { }` produces a Future to pass to an observing operation.
 - If that Future is a `task { }` handle, the child owns it and cancels it when
   the child is cancelled.
 
-**Ordering.** The result list is in input order. A `void` result occupies a
-`null` slot.
+**Ordering.** The result list is in input order. A worker MUST return a value. A
+`void` worker is rejected before any guest code runs.
 
 **Failure.**
 
@@ -142,6 +187,14 @@ actor turns.
   ready. The callee that this call starts is owned by the awaiting task: it is
   cancelled with that task and must retire before the `await` completes or the
   task finishes unwinding ([#935](https://github.com/atto-lang/atto-spec/issues/935)).
+  If `f` starts a `task { }` and returns it, that task is owned too. A Future
+  that `f` only passes on was not started by the call, so it is observed.
+  Neither depends on how `f` gets there: loops, waits and further calls
+  before the `return` change nothing.
+- A task that is cancelled while one of its `task scope` blocks is open cancels
+  the children of that scope, and retires only after they have.
+- A child that fails stops the other children of its `task scope` and the
+  scope's own body ([decision](../decisions/2027-01-01-scope-failure-stops-the-body.md)).
 - A Future reached any other way is observed, never cancelled.
 - Open question: whether a Future that a task created and then stored before
   awaiting is also owned. Futures are affine, so its holder is unique. Until
@@ -149,19 +202,20 @@ actor turns.
 
 ## Channel stage
 
-`Future.map_limit(input: Channel<T>, limit, worker, output: Channel<U>): Future<int>`
+`future.map_limit(input: Channel<T>, limit, worker, output: Channel<U>): Future<int>`
 
 The four-argument form is a streaming pipeline stage. It follows every
 `map_limit` rule above for limits, execution, owned callees and actors, except
 where this section says otherwise.
 
 ```atto
-val first = Future.map_limit(raw, 4, parse, parsed);
-val second = Future.map_limit(parsed, 2, store, stored);   // closing parsed ends this
+val first = future.map_limit(raw, 4, parse, parsed);
+val second = future.map_limit(parsed, 2, store, stored);   // closing parsed ends this
 ```
 
 **Channels.** `input` and `output` MUST be distinct channels. Other values are
-rejected statically where the types are known. The stage is the only owner of
+rejected statically where the types are known. Passing one channel as both fails
+the stage before it reads, and leaves that channel open. The stage is the only owner of
 closing `output`: other writers MUST NOT rely on it staying open.
 
 **Bounds.** An item occupies one of the `limit` slots from the moment it is read
@@ -171,7 +225,7 @@ the producer after at most `limit` items plus the capacity of `output`. Memory
 held by the stage MUST NOT grow with the number of items processed.
 
 **Ordering.** Results are written in the order the stage read the items. A
-worker MUST produce a value. A `void` result fails the stage.
+worker MUST return a value, as above.
 
 **Completion.** When `input` is closed and drained and every slot is free, the
 stage closes `output` and then completes with the number of items written.
@@ -196,8 +250,9 @@ Because `output` carries no error, `await` the stage as well to observe failure.
 
 ## Effects
 
-Worker slots in `map_limit` and `parallel_limit` accept suspending and
-non-suspending callables. The ordinary-callable rules of the
+Worker slots in `map_limit` and `parallel_limit` have the type
+[`Sendable<fnc(...) -> U>`](generic-callables-v1.md#sendable-functions-owner-decision-2026-12-31).
+They accept suspending and non-suspending callables. The ordinary-callable rules of the
 [std.async proposal](../proposals/std-async-composability-v1.md) (EFFECT-001..012)
 apply unchanged to every other slot. A suspending lambda in a slot that
 excludes suspension MUST be rejected with `E_EFFECT` before any guest code
@@ -217,25 +272,26 @@ contract in full.
 | A function | `fetch` |
 | A module function | `ops.fetch` |
 | A function with extra context | <code>susp \|string url\| : Page -> fetch(url, token)</code> |
-| A method | <code>\|string url\| -> client.fetch(url)</code> |
+| A method | <code>\|string url\| : Page -> { val c = new Client(); ^ c.fetch(url); }</code> |
 
 - The first three forms work in a worker slot whether or not the callee suspends.
-- A method follows the ordinary loan rules: its receiver loan may not live across
-  a suspension. Its lambda needs no marker when the method does not suspend.
+- A worker may capture copyable, task-safe values only. `client.fetch(url)` with a
+  captured `client` is therefore refused with `E_TASK_CAPTURE`: the worker
+  creates its own receiver, or calls a function that does.
 - A suspending worker lambda runs as a `task { }` that its child owns. The
   rules under [owned callees](#map_limit-and-parallel_limit) apply to it.
 - Workers may run concurrently, so a worker lambda MUST NOT share a mutable
   local with its siblings or with the caller. Ordinary task capture rules decide.
-- A method is passed through a lambda. This version does not create an implicit
-  bound reference, because that would capture the receiver silently.
+- This version does not create an implicit bound method reference, because that
+  would capture the receiver silently.
 
 ## Static types
 
 | Operation | Worker or step | Result |
 | --- | --- | --- |
-| `map_limit(List<T>, int, worker)` | `T -> U` | `Future<List<U>>` |
+| `map_limit(List<T>, int, worker)` | `T -> U`, `U` not `void` | `Future<List<U>>` |
 | `map_limit(Channel<T>, int, worker, Channel<U>)` | `T -> U`, `U` not `void` | `Future<int>` |
-| `parallel_limit(steps, int)` | `() -> U` | `Future<List<U>>` |
+| `parallel_limit(steps, int)` | `() -> U`, `U` not `void` | `Future<List<U>>` |
 
 `U` is the value after the child awaits a returned `Future<U>`. A backend MUST
 reject a wrong arity, item type, result type or channel element type before any

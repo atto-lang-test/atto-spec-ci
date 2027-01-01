@@ -95,6 +95,8 @@ pub async routine main(): void {
 }
 ```
 
+A session that fails [stops the accept loop too](../decisions/2027-01-01-scope-failure-stops-the-body.md). A server that must outlive a broken connection catches errors inside the session's task.
+
 ### Split connections and timers (v1.1)
 
 Push-style protocols (NATS `MSG` fan-out, AMQP `basic.deliver`, Kafka long-poll `Fetch`) must write to a client while also reading from it.
@@ -127,6 +129,6 @@ For logs, journals and append-only stores (Kafka partitions, AMQP durable queues
 
 | Backend | Status |
 | --- | --- |
-| Java/GraalVM | IMPLEMENTED on `oreslang-source.java` main: `Bytes` v1 (#3043, tests `AttoBytesV1GuestTest`), codec helpers v1.1 (#3056, `AttoBytesCodecGuestTest`), Async TCP v1 (#2894, #3042, `AttoNioAffineTaskMoveGuestTest`), split connections and `process.sleep_async` (#3051, `AttoNioSplitAndTimerGuestTest`), async file I/O v1 (#3057, `AttoBinaryFileGuestTest`). The runtime still carries transitional RESP-specific `read_resp2_*`/`write_resp2_*` members, which are outside this contract and scheduled for removal. |
+| Java/GraalVM | IMPLEMENTED on `atto-source.java` main: `Bytes` v1 (#3043, tests `AttoBytesV1GuestTest`), codec helpers v1.1 (#3056, `AttoBytesCodecGuestTest`), Async TCP v1 (#2894, #3042, `AttoNioAffineTaskMoveGuestTest`), split connections and `process.sleep_async` (#3051, `AttoNioSplitAndTimerGuestTest`), async file I/O v1 (#3057, `AttoBinaryFileGuestTest`). The runtime still carries transitional RESP-specific `read_resp2_*`/`write_resp2_*` members, which are outside this contract and scheduled for removal. |
 | LLVM | NOT_IMPLEMENTED. |
 | .NET | NOT_IMPLEMENTED. |

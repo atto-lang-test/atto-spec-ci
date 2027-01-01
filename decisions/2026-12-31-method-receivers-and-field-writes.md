@@ -113,9 +113,9 @@ As of 2026-12-31, all four backends have merged the method rules:
 
 Java first implemented the earlier version of rule 4 in #4095. #4111, merged,
 refuses direct access in every actor, and #4148 brings its static Native Image
-pilot and durable counter in line. LLVM #2717 and #2733 and Rust #2471 are open
-for the same change. .NET #1360, merged, covers mailbox actors, and #1379 covers
-its durable counter and typed startup.
+pilot and durable counter in line. LLVM #2717 and #2733, Rust #2471, and .NET
+#1360 (mailbox actors) and #1379 (durable counter and typed startup) make the
+same change. All are merged.
 
 Java, LLVM and Cranelift still allow only one constructor per class.
 

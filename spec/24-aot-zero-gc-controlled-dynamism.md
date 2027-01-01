@@ -31,7 +31,7 @@ A manually written subclass is permitted, but it is not a substitute for compile
 ## Mandatory memory invariants
 
 1. Every guest allocation has a provenance, owner (actor/task/region/value), bounded admission, destructor/drop path and explicit failure behavior; shared ownership requires a documented cycle strategy. Merely calling a region an "arena" proves nothing.
-2. The compiler rejects use-after-`rt take`, double drop, escaping loans, conflicting mutable aliases and stale-generation handles before native IR/code emission. Existing `rt borrow`, `rt share`, `rt take` and `rt copy` rules remain authoritative; no unchecked pointer syntax.
+2. The compiler rejects use-after-`rt take`, double drop, escaping loans, conflicting mutable aliases and stale-generation handles before native IR/code emission. Existing `rt borrow`, `share!`, `rt take` and `rt copy` rules remain authoritative; no unchecked pointer syntax.
 3. Strong cycles are prohibited, made weak at appropriate edges, or reclaimed as a proven whole-region lifetime. Unrestricted strong-reference cycles cannot be combined with a leak-free, solely reference-counted reclamation claim.
 4. A long-lived actor MUST have a safe way to release temporary/retired allocations while remaining alive. Actor termination arena teardown alone is insufficient. Scratch/task regions, explicit drops, bounded pools or provably safe reclamation are valid mechanisms.
 5. Suspended continuations own or pin their frames and captures. Cancellation, exceptions, task completion, restart, supervisor shutdown and normal return must each release exactly once. Cleanup cannot race with in-flight I/O or generation fences.

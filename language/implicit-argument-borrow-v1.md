@@ -24,7 +24,7 @@ pub fnc main(): int {
 }
 ```
 
-By default, an ordinary nonprimitive formal `Foo f` is a *non-owning* parameter. It is **not** an implicit move, clone, `share!`, `rt share`, deep copy or cross-actor transport permit. For primitive/value-copy scalars (e.g. `int`, `bool`, `float`), preserve value passing. Nonprimitive collections, aggregates, generics and opaque types follow the same target intent only after their representation and provenance are proven; unsupported targets reject instead of falling back to an owned handle.
+By default, an ordinary nonprimitive formal `Foo f` is a *non-owning* parameter. It is **not** an implicit move, clone, `share!`, deep copy or cross-actor transport permit. For primitive/value-copy scalars (e.g. `int`, `bool`, `float`), preserve value passing. Nonprimitive collections, aggregates, generics and opaque types follow the same target intent only after their representation and provenance are proven; unsupported targets reject instead of falling back to an owned handle.
 
 For nonprimitive reference-backed formals, `Foo f` declares a readonly call-scoped loan and `mut Foo f` a writable one. Ownership operators are written at call sites only: reject `borrow!`, `take!`, `share!` and `copy!` in any signature ([decision, 2026-12-31](../decisions/2026-12-31-ownership-operators-call-site-only.md)). Forwarding an existing readonly or exclusive incoming loan to a compatible readonly formal with a bare named argument is a checked reborrow, not a move or a new owner. Explicit `borrow! f` has the same semantics; no implicit escalation to a mutable destination. See [BAE-FWD-v1](borrow-argument-elision-v1.md#bae-fwd-v1-frame-free-forwarding-without-inlining) for independently gated physical reference-move elision. This forwarding rule is separate from the opt-in migration of previously owned plain formals.
 
@@ -153,7 +153,7 @@ Rust separates reassignment of a local binding from writes through a mutable ref
 | `consume(take! foo)` | intentional ownership transfer **only when the resolved formal is marked `mut` or `rebind`** |
 | `consume(take! clone)` | explicit transfer of a named, independently owned value (e.g. `val clone = copy!! foo;`), requiring a `mut` or `rebind` formal |
 | `retain(share! handle)` | explicit shared-owner handle duplication, not borrowed-object promotion |
-| `rt share foo` | explicit unique-to-readonly-shared conversion within verified domain, not ordinary call lowering |
+| `share! foo` | explicit unique-to-readonly-shared conversion within verified domain, not ordinary call lowering |
 
 For the borrow-by-default call profile, `inspect(copy! foo)` creates a
 fresh *shallow* root and lends that temporary root to the non-owning callee.
@@ -229,7 +229,7 @@ This specification does not assert general Java/LLVM/.NET/Forge parity or full l
 Ordinary nonprimitive `fnc inspect(Foo foo)` or `class M { read(Foo foo) }` inputs have an **inferred lifetime tied to the actual caller owner**, just as `Borrow<Foo>` would. The default hides *notation*, never lifetime constraints.
 
 1. **Ordinary synchronous nonescaping call:** infer a short read loan for each argument. Track its origin, exclusivity, full argument-evaluation window, body last use, cleanup and NLL end. The incoming value remains tagged `borrowed` even after its active loan ends; expiry does not grant drop/move authority. Any replacement has separately tracked origin and ownership.
-2. **Borrowed result, single input:** require return type `Borrow<Child>` (to distinguish from an owned `Child`). If every returned view is provably rooted in the sole borrowed parameter or method `self`, elide the result lifetime by associating it with that input. On return the *input's* loan survives as needed for all caller uses; callee's stack cannot be the owner.
+2. **Borrowed result, single input:** require return type `Borrow<Child>` (to distinguish from an owned `Child`). If every returned view is provably rooted in the sole borrowed parameter or method `self`, elide the result lifetime by associating it with that input. On return the *input's* loan survives as needed for all caller uses; callee's stack cannot be the owner. Strings and scalars are values, so a callable that declares `string` or `int` may return such a field directly ([decision](../decisions/2026-12-31-returning-fields-from-a-borrow.md)).
 3. **Borrowed result, multiple inputs:** require an explicit owner-to-result lifetime relation when it cannot be independently and unambiguously proven from the exported signature. Canonical `lt! a` binder and `lt=a` named reference; `lifetime! a` is a source alias. Never accept Rust apostrophes or positional lifetime arguments. `Borrow<T>` remains available for such formal annotations.
 4. **Stored/escaping borrows:** require a containing type/closure/task lifetime contract and a proven outlives relationship. Without it, return, field-store, callback capture, FFI export, `await`, actor messaging, or detached task escape rejects with no output artifact. `borrow!` cannot override this.
 5. **Public signature metadata:** preserve the borrowed-formal mode, origin/region, mutable effects and quantified lifetime relationships across compilation units, virtual/interface dispatch, closed-world AOT and error/unwind paths. Unknown effects are not treated as read-only.

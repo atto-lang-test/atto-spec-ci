@@ -125,6 +125,15 @@ test("statement match arms close with end or braces", () => {
   reject("statement", "match value over on 1 -> process_one(); on _ -> fallback(); end");
 });
 
+test("an arrow initializes a let local, and only that", () => {
+  // decisions/2026-12-31-arrow-borrows.md
+  accept("statement",
+    "let a <- b;", "let string s <- t;", "let mut a <- take! b;", "let Parcel a <- copy! b;",
+    "set a <- take! b;", "set self.f <- copy! b;");
+  reject("statement",
+    "val a <- b;", "const a <- b;", "const int a <- b;", "let (a, b) <- pair;");
+});
+
 test("set <- is the only simple reassignment", () => {
   // spec/27-optional-and-named-arguments.md, language/math-mutation-named-shapes-v1.md
   accept("statement",
@@ -319,6 +328,18 @@ test("types close nested generics and name lifetimes, callables and entries", ()
   reject("type", "Array<int", "Array<int>>", "|int|. int");
 });
 
+test("a generic enum takes its type arguments before the variant or in a clause", () => {
+  // decisions/2027-01-01-generic-enum-variants.md
+  accept("generic_variant", "Poll<int>.Pending", "Poll<int>.Ready { value: 7 }", "Poll<T=int>.Ready { value: 7 }");
+  accept("variant_with", "Poll.Pending with <T=int>", "Poll.Pending with <int>", "Poll.Ready { value: 7 } with <T=int>",
+    "s.Opt.Full(7) with <T=int>", "Either.Left { value: a < b } with <L=bool, R=Array<int>>");
+  accept("expression", "ready(Poll.Pending with <T=int>)", "a eq Poll.Pending with <T=int>",
+    "Poll<int>.Ready { value: 7 }", "value with {age: 31}");
+  reject("generic_variant", "Poll<int.Ready { value: 7 }", "Poll<int>.Ready { value }", "Poll<int>.Pending with <T=int>");
+  reject("variant_with", "Poll.Pending with {T=int}", "Poll.Pending with <>", "Poll.Pending with <T: int>",
+    "Poll<int>.Pending with <T=int>", "identity(42) with <T=int>");
+});
+
 test("every spelling of a function type is a type", () => {
   // decisions/2026-12-31-function-types-and-async.md
   accept("type",
@@ -433,20 +454,30 @@ test("the owner's rulings on open surface forms", () => {
 test("parametric bundles, inference binders and contextual literals", () => {
   // language/parametric-bundles-inference-v1.md, decisions/2026-12-31-grammar-corpus-gaps.md
   // GCG-11: bundles and inference binders.
-  accept("source_file", "type T = <type=int, size=5>;", "type X = T with {size=6};",
+  accept("source_file", "type T = <type=int, size=5>;", "type X = T with <size=6>;",
     "type Fixed<E, const N> = <type=E, size=N>;", "type Base = <type=Particle, size=5, layout=soa>;");
   accept("type", "Array<infer X from T>", "Tuple<infer T>", "Array<type=infer E, size=infer N>", "Array<type=int, size=5>");
   // Bare `infer` reads as a type name here; rejecting it is a semantic rule.
   reject("type", "Array<infer X extends T>", "Array<infer X from>");
-  reject("source_file", "type T = <>;", "type T = <type int>;");
+  reject("source_file", "type T = <>;", "type T = <type int>;", "type X = T with {size=6};");
   // GCG-12: literals specialized by a bundle; runtime copy-update keeps its colon form.
-  accept("expression", "[1, 2, 3] with {type=int, size=3}", "[1, 2, 3] with T", "[1, 2, 3] as T",
-    "[1, 2, 3] as <type=int, size=3>", "T[1, 2, 3]", "Array<T>[1, 2, 3]", "[1, 2, 3] with {size=infer}",
+  accept("expression", "[1, 2, 3] with <type=int, size=3>", "[1, 2, 3] with T", "[1, 2, 3] as T",
+    "[1, 2, 3] as <type=int, size=3>", "T[1, 2, 3]", "Array<T>[1, 2, 3]", "[1, 2, 3] with <size=infer>",
     "state with {phase: Phase.Done}");
-  reject("expression", "[1, 2, 3] with {type=int size=3}", "[1, 2, 3] with {type=}");
+  reject("expression", "[1, 2, 3] with <type=int size=3>", "[1, 2, 3] with <type=>",
+    "[1, 2, 3] with {type=int, size=3}"); // decisions/2027-01-01-type-argument-clause.md
   // GCG-13: contextual nominal construction and projection.
   accept("expression", "make {x: 10, y: 20}", "new {name: \"a\"}", "make Particle {x: 1}",
     "new Widget {name: \"a\"}", "X.type", "X.size", "new Pair<int>(1, 2)");
   reject("expression", "make {x = 10}", "make Particle (x: 1)");
+});
+
+test("a receiver named this is usable in the method body", () => {
+  // decisions/2026-12-31-method-receivers-and-field-writes.md, rule 2
+  accept("member", "release(mut this)() -> void { guard this.requests gt 0 { return; } set this.requests--; }",
+    "size(this)() -> int { ^ this.n; }");
+  accept("expression", "this.n + self.m");
+  accept("statement", "set this.requests--;", "set this.n <- 1;");
+  reject("statement", "val this = 1;");
 });
 

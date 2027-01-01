@@ -1,6 +1,6 @@
 # Default namespace imports and re-exports v1
 
-**Status: TARGET, owner-directed, 2026-12-25; NOT_EXECUTED.** No backend implements this document. It amends [static imports v2](static-imports-v2.md), [package manifests and namespace scopes v3](package-manifests-and-namespace-scopes-v3.md) and [namespaced exports v1](namespaced-exports-v1.md). Where they conflict, this document wins; everything else in them stands.
+**Status: TARGET, owner-directed, 2026-12-25.** Of section 5, the nominal compilers of Cranelift (atto-source.cranelift #1324) and LLVM (atto-source.llvm #2860) implement re-exports that are imported by name, for every kind except `const` and `trait` (2027-01-01). They do not yet let a program use a re-exported name through an imported namespace, and do not implement `import default`, which the acceptance cases of section 8 use: those cases are NOT_EXECUTED. It amends [static imports v2](static-imports-v2.md), [package manifests and namespace scopes v3](package-manifests-and-namespace-scopes-v3.md) and [namespaced exports v1](namespaced-exports-v1.md). Where they conflict, this document wins; everything else in them stands.
 
 ## 1. Motivation
 
