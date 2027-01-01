@@ -54,7 +54,7 @@ At the swap, a queued message is:
 
 1. delivered, if the new version receives the same type under rule 1, or the enum rule below allows it;
 2. converted, if a message migration for that type is declared;
-3. otherwise rejected to its sender with a typed failure. It is never dropped silently.
+3. otherwise handled by the old version before the swap ([chapter 27](../spec/27-actor-heaps-stacks-and-hot-upgrade.md), rule 19). It is never dropped silently.
 
 **Enum messages.** `receive` takes exactly one `ActorMail<T>` ([chapter 05](../spec/05-actors-and-state.md)), so an actor with several messages can make `T` an enum. Comparing the whole enum would reject all queued mail whenever a variant is added. For a queued enum message, compare only the variant that was queued. It is delivered if:
 
@@ -63,9 +63,9 @@ At the swap, a queued message is:
 
 Adding, removing or changing other variants does not matter. If the variant's discriminant changed, the runtime must give the message the new discriminant before delivery. It must never read the old number as a different variant.
 
-This applies only to the message type `T` itself. An enum inside a payload or in actor state is compared whole, by rule 1. This is a deliberate reading of chapter 27's "message type is unchanged" and needs owner approval.
+This applies only to the message type `T` itself. An enum inside a payload or in actor state is compared whole, by rule 1. This is a deliberate reading of chapter 27's "message type is unchanged". It is part of the [owner decision on old mail](../decisions/2026-12-31-upgrade-old-mail-finishes.md).
 
-Source syntax for a message migration does not exist yet and is not proposed here. Until it does, a changed message type means rejection.
+Source syntax for a message migration does not exist yet and is not proposed here. Until it does, mail of a changed type finishes on the old version.
 
 ## How a backend checks it
 
