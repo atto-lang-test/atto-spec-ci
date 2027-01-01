@@ -98,6 +98,47 @@ Square brackets are not an alternate generic declaration or call grammar. For ex
   new method dispatch capabilities. Generic bounds must be rechecked with
   concrete substituted types, not just accepted at template declaration.
 
+## The `Sendable` bound (owner decision 2026-12-31)
+
+`<T: Sendable>` says that a value of type `T` is safe to hand to a task. It
+lets generic library code start tasks.
+
+```atto
+fnc later<T: Sendable>(T value): Future<T> {
+    ^ task { ^ value; };
+}
+
+val n = await later(41);      // T = int
+// await later(new Mutex<int>(1));   // E_GENERIC_BOUND: a mutex may not move
+```
+
+**At the call.** After inference, explicit arguments and defaults are resolved,
+the compiler MUST prove that each concrete argument is task-safe, or reject the
+call with `E_GENERIC_BOUND`. The proof is the one already used for a task's
+result type. It is transitive: a class is checked through its fields, its
+parents and its type arguments. A `T: Sendable` of the calling function counts
+as proven, so a bound can be forwarded. An unbounded generic does not.
+
+**In the body.** A value of type `T` may be captured by a task, be a task's
+result, and appear inside any type whose own rule only asks for task-safe
+contents, such as `List<T>`, `Option<T>` or `Future<T>`. Nothing else
+changes. `T` is not copyable, so a capture moves it. `Mutex<T>` is still
+confined. The bound does not permit sending `T` to an actor, sharing it or
+serializing it. Those keep their own rules.
+
+**Suspending functions.** An `async fnc` or `susp fnc` that takes or returns a
+value of type `T` needs `T: Sendable`, because its frame may resume on another
+thread.
+
+**What may be written.** `Sendable` is a compiler witness, not an interface. A
+program cannot declare, implement or assert it. It is the only bound on
+function type parameters that this section defines. A compiler that does not
+support another bound MUST reject it by name rather than ignore it.
+
+**Interfaces.** A bound is part of a function's public signature. Generated
+headers and separately compiled interfaces MUST record it, because adding one
+can reject an existing caller.
+
 ## Return checking is not syntax checking
 
 ```atto
