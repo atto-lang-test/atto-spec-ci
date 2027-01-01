@@ -253,6 +253,13 @@ A supported actor hot upgrade MUST satisfy the remaining drain, generation, migr
     If the deadline expires with policy **cancel**, old mail that is left is a counted,
     reported loss. With policy **roll back**, generation N keeps all of it.
 
+    An actor with
+    [urgent mail](../decisions/2027-01-01-batch-receive-and-urgent-mail.md) has two lanes,
+    and this rule applies to each lane separately. A lane without old mail waits for generation N+1. A
+    batch on generation N never takes a message past the last old one in its lane. If
+    generation N+1 declares other urgent variants, waiting mail is sorted into the new
+    lanes at the switch, in the order it was delivered.
+
 ## 4. Restart
 
 20. A restart creates a new incarnation. It gets:

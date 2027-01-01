@@ -76,7 +76,7 @@ Define normative syntax and semantics; document actor isolation, effects, owners
 
 - [Clocked hardware actors v1](proposals/clocked-hardware-actors-v1.md): owner-decided rules, otherwise a draft, for compiling a small serial-actor subset to synchronous hardware: one clock and reset per module, declared mailbox capacity, one turn per edge, checked arithmetic, and failure with supervised restart. Bounded host model here; a first compiler implementation is under review.
 
-- [Batch receive and urgent mail v1](proposals/batch-receive-and-urgent-mail-v1.md): proposed draft. A receive can take more waiting messages from the front of its mailbox, and an actor can name enum variants that start first, with reserved room and a limit that protects other mail. No backend has built it.
+- [Batch receive and urgent mail v1](proposals/batch-receive-and-urgent-mail-v1.md): **TARGET**, [decided 2027-01-01](decisions/2027-01-01-batch-receive-and-urgent-mail.md). A receive can take more waiting messages from the front of its mailbox, and an actor can name enum variants that start first, with reserved room and a limit that protects other mail. No backend has built it.
 
 - [Authenticated incremental build cache](proposals/incremental-compilation-unit-boundaries-v1.md): proposed unit identity and provenance, never an authorization to reuse an untrusted artifact.
 

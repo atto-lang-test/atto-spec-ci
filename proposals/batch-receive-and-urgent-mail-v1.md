@@ -1,8 +1,8 @@
 # Batch receive and urgent mail v1
 
-**Status: PROPOSED DRAFT, 2027-01-01.** Not decided, and not built by any backend. Section 7
-lists the questions for the language owner. They are S-77 and S-78 in
-[chapter 12](../spec/12-open-questions.md).
+**Status: TARGET, accepted 2027-01-01.** The language owner accepted the recommended answers in
+section 7 ([decision](../decisions/2027-01-01-batch-receive-and-urgent-mail.md)). Sections 3 to 6 hold
+the details, which the owner can still change. No backend has built this.
 
 This page adds two things to the actor mailbox:
 
@@ -95,8 +95,8 @@ together ([S-67](../spec/18-runtime-guarantees.md#commit)).
 
 ### When a batch fails
 
-Chapter 18 says that the message that was running is not redelivered. This proposal applies that
-rule to every message in the batch:
+Chapter 18 says that the message that was running is not redelivered. The same rule
+applies to every message in the batch:
 
 - the failed step is undone;
 - no message in the batch runs again;
@@ -104,7 +104,7 @@ rule to every message in the batch:
 - mail that was not taken carries over in order.
 
 So one bad message can lose up to `limit` messages. An actor that cannot accept that should use a
-small limit, or check messages before it changes state. Section 7 (Q2) has the alternative.
+small limit, or check messages before it changes state. Section 7 (Q2) has the alternative that was not chosen.
 
 ## 4. Urgent mail
 
@@ -197,8 +197,7 @@ Every backend that claims support runs the same compiled programs. None of these
 | UM06 | Upgrade with old mail in both lanes: generation N handles each lane up to its last old message, and nothing is lost |
 | UM07 | Upgrade that makes `Ack` urgent while acks are waiting: older acks still start before newer ones |
 
-If this is accepted, chapters 05 and 18 and rule 19 of chapter 27 need matching changes. This PR
-leaves them alone.
+Chapters 05 and 18 and rule 19 of chapter 27 carry the matching rules.
 
 **Grammar.** Nothing new is needed. `take_following` is an ordinary call and `urgent_mail` an
 ordinary attribute, and `grammar/grammar.ebnf` accepts both. It does not accept the whole example,
@@ -206,15 +205,17 @@ for a reason that predates this page: it lacks the brace form of enum payloads a
 [chapter 16](../spec/16-lexical-and-grammar-reference.md) calls canonical. The formatter needs no
 new rule.
 
-## 7. Questions for the language owner
+## 7. Decisions
 
-| # | Question | Recommended | Alternative |
+The owner accepted every answer below on 2027-01-01.
+
+| # | Question | Decision | Alternative, not chosen |
 | --- | --- | --- | --- |
 | Q1 | How does an actor get a batch? | Call `take_following` inside the normal receive. Chapter 05 stays as it is: `receive` takes exactly one `ActorMail<T>` | A second form, `receive(ActorBatch<T> batch)`. The batch is visible in the signature, but unrelated messages arrive together and chapter 05 must change |
 | Q2 | What happens to the other messages when a batch fails? | All are lost and reported, as for any running message | Put them back and run them one at a time, so only the bad message is lost. This loses less, but it reruns messages that had started, which chapter 18 rules out, and it costs a second restart |
 | Q3 | How many levels of priority? | Two lanes | Numbered levels. RabbitMQ's queues use several, from 0 to 9, but each extra level weakens order further |
 | Q4 | Who decides what is urgent? | The receiving actor, by variant | The sender, for each message. This needs a permission, or every sender will mark its mail urgent |
-| Q5 | How many urgent messages in a row? | 8 on every backend, until measured | Let each actor set it |
+| Q5 | How many urgent messages in a row? | 8 on every backend. Not measured yet | Let each actor set it |
 | Q6 | Names | `take_following` and `urgent_mail` | `take_more`, `priority_mail` |
 
 ## 8. Left out of v1
