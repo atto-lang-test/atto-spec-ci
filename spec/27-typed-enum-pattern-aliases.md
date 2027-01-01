@@ -37,7 +37,7 @@ mtd (Worker self) receive(ActorMail<WorkerMsg> mail): void {
 ## Target grammar
 
 ```ebnf
-enum_decl      = "define" ["pub"] "enum" IDENT "{" variant {"," variant} [","] "}" ;
+enum_decl      = "define" ["pub"] "enum" IDENT [generic_params] "{" variant {"," variant} [","] "}" ;
 variant        = IDENT ["{" field_decl {"," field_decl} [","] "}"] ;
 stmt_match     = "do" "match" expression "over" { "on" variant_pattern [guard] "->" statement_block } "end" ;
 value_match    = "match" expression "over" { "on" variant_pattern [guard] "->" value_block } "end" ;
