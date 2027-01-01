@@ -131,12 +131,12 @@ writing recursion, with no `Box` or `indirect`, costs nothing and is kept.
 | Backend | State |
 | --- | --- |
 | Cranelift | Done ([#1340](https://github.com/atto-lang/atto-source.cranelift/pull/1340), [#1358](https://github.com/atto-lang/atto-source.cranelift/pull/1358)) |
-| LLVM | Done ([#2906](https://github.com/atto-lang/atto-source.llvm/pull/2906)); a class field that starts as a variant follows by sync |
-| rs (WebAssembly, `nominal/`) | Done ([#2578](https://github.com/atto-lang/atto-source.rs/pull/2578)); same gap as LLVM |
+| LLVM | Done ([#2906](https://github.com/atto-lang/atto-source.llvm/pull/2906), [#2942](https://github.com/atto-lang/atto-source.llvm/pull/2942)) |
+| rs (WebAssembly, `nominal/`) | Done ([#2578](https://github.com/atto-lang/atto-source.rs/pull/2578), [#2592](https://github.com/atto-lang/atto-source.rs/pull/2592)) |
 | .NET | Done ([#1472](https://github.com/atto-lang/atto-source.net/pull/1472)) |
 | Java | Done ([#4307](https://github.com/atto-lang/atto-source.java/pull/4307)). An arm of a match on a local `Option` may still take the value, which uses up the option |
 | Graal | Done ([#107](https://github.com/atto-lang/atto-source.graal/pull/107)), with the same `Option` gap as Java |
-| rs (browser compiler) | Enums without type parameters, and only fields that are values |
+| rs (browser compiler, `src/`) | Enums without fields |
 | C | Enums without fields |
 | Others | No enums with fields |
 
