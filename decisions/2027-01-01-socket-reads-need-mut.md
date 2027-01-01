@@ -1,7 +1,7 @@
-# Decision 2027-01-01: reading from or writing to a socket needs `mut`
+# Decision 2027-01-01: socket reads and writes, and file changes, need `mut`
 
-**Status:** The language owner agreed on 2027-01-01 that a read needs `mut`.
-Writes follow the same rule (rule 1). This page is a proposal until it is merged.
+**Status:** The language owner agreed on 2027-01-01 to all the rules below. This page
+is a proposal until it is merged.
 
 ## Rule
 
@@ -29,6 +29,21 @@ pub async fnc drop_input(rebind NioReader input): void {
    received ownership, `mut` or `rebind`.
 5. As for any other object, the caller writes `take!` to hand the socket over to a
    `mut` or `rebind` parameter.
+6. `BinaryFile` follows the same rules. `append_async` and `truncate_async` change the
+   file, so through a parameter they need `mut`. `read_at_async`, `size_async` and
+   `sync_async` do not change it and work through any parameter. `close_async`
+   consumes the file.
+7. `listener.accept_async()` does not need `mut`. It creates a new connection and
+   takes nothing out of an existing one.
+
+```atto
+pub async fnc add_record(mut BinaryFile log, rebind Bytes record): int {  // mut: appends
+  val at = await log.append_async(take! record);
+  await log.sync_async();
+  await log.close_async();
+  return at;
+}
+```
 
 ## Why
 
@@ -41,17 +56,17 @@ It also protects programs. A socket admits one pending read and one pending writ
 With `mut`, a loan for reading is exclusive, so two functions cannot hold one at the
 same time.
 
+`BinaryFile.read_at_async` is different from a socket read: it names its offset, so
+reading the same place twice gives the same bytes. Only the two methods that change
+the content need `mut`.
+
 ## Consequences
 
 - A function that reads from or writes to a plain socket parameter must add `mut`,
   and its callers must write `take!` if the function keeps or closes the socket.
+- A function that appends to or truncates a plain `BinaryFile` parameter must add `mut`.
 - The accept loop in [chapter 26](../spec/26-bytes-and-async-tcp.md) passes
   `take! socket`.
-
-## Not decided here
-
-- Whether `listener.accept_async()` needs `mut`.
-- Whether the methods of `BinaryFile` need `mut`.
 
 ## Support
 
@@ -62,6 +77,8 @@ State of `main` on 2027-01-01.
 | .NET | Supported. Read from the source; there is no test for this rule |
 | Cranelift, LLVM, rs (shared nominal frontend) | Supported, with a unit test. A `mut` socket parameter always receives the socket, so it cannot be lent |
 | Java, Graal | Supported, with guest tests (`AttoSocketParameterMutTest`). Lending is not possible here either |
+
+`BinaryFile` exists only in Java and Graal. Rule 6 is being added there.
 
 The older C++ frontend of the LLVM compiler still lets an actor handler read from a
 plain socket parameter.

@@ -124,7 +124,7 @@ For logs, journals and append-only stores (Kafka partitions, AMQP durable queues
 | `file.truncate_async(int size)` | `void`: shrink to `size` (e.g. drop a torn tail during recovery). Growing is rejected. |
 | `file.close_async()` | `void`; later use fails. |
 
-`BinaryFile` is affine Send: it may move into one task, never be shared.
+`BinaryFile` is affine Send: it may move into one task, never be shared. `append_async` and `truncate_async` change the file, so a parameter they are called on MUST be `mut` ([decision](../decisions/2027-01-01-socket-reads-need-mut.md)).
 
 ## Backend status
 
