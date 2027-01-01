@@ -3,7 +3,7 @@
 **Status: normative TARGET**, except the last section, which is a proposal.
 Java and Graal execute it. The evidence is local and focused Linux guest runs.
 `all_settled`, `any`, `map_limit` and `parallel_limit` are written in Atto, once for
-every backend, in the `std/future` module of
+every backend, in the `std.future` module of
 [atto-common-source](https://github.com/atto-lang/atto-common-source). The rs, llvm, cranelift and .NET backends fail
 closed: they reject every fixture with no artifact. A backend that
 cannot lower an operation MUST reject it before emitting an artifact. It MUST
@@ -21,11 +21,11 @@ Tracking: [#905](https://github.com/atto-lang/atto-spec/issues/905).
 
 Four operations are primitives. They are `pub` members of the `Future` namespace,
 and every backend supplies them. The others are library functions of the module
-`atto.std/future`
+`std.future`
 ([decision](../decisions/2027-01-01-std-async-is-shared-library-code.md)):
 
 ```atto
-import module future from "atto.std/future";
+import module future from std.future;
 ```
 
 Callable names are snake_case. There are no camelCase aliases and no `_async`
@@ -119,7 +119,7 @@ that was merely thrown stays a failure.
 ## map_limit and parallel_limit
 
 ```atto
-import module future from "atto.std/future";
+import module future from std.future;
 
 susp fnc fetch(string url): int { ... }   // direct-style: a call yields int
 
