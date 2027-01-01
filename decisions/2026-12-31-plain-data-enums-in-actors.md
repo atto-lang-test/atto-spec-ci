@@ -7,10 +7,10 @@ go ahead with the recommendation. Resolves S-73.
 and that the ownership rules must be right in every compiler. The details below complete
 that. The owner was asked about them on the same day and left the decision to the sessions
 that worked on it, so this is not an explicit yes to each point, and the owner can change
-them. New since 2026-12-31: `double`
-and the `ActorRef` of a declared actor are plain data, the same rule covers mail and the
-arguments of `init`, `untrusted` actors are decided, and the ownership rules are written
-down. The owner agreed to the `ActorRef` separately on 2027-01-01.
+them. New since 2026-12-31: `double` and the `ActorRef` of a declared actor are plain data,
+the same rule covers mail and the arguments of `init`, `untrusted` actors are decided, and
+the ownership rules are written down. The owner agreed to the `ActorRef` separately on
+2027-01-01.
 
 ## Rule
 
@@ -100,8 +100,12 @@ in a live upgrade.
   or a `List`.
 - Accept a use after `val b = a` and after `send(a)`, also with an `ActorRef` inside.
   Reject a use after `take! a`, and a second use of an enum with a `List` after it moved.
+- Reject another enum in the same place, even one with the same cases and fields: an enum is
+  known by its name. This and the use after a move are separate obligations.
 - Reject a state guard that returns `borrow! s.level`, directly or in an arm.
 - Convert one enum into another in an `upgrade from` block and back in `downgrade to`.
 
 The programs of `tests/fixtures/enum-actors-v1` in atto-source.cranelift cover the points
-about state, mail, `init` and ownership. Host-only models are not guest evidence.
+about state, mail, `init` and ownership. `wrong_mail` and `other_enum` send or store another
+enum, and `used_after_take` and `sent_after_take` use one that was given
+away. Host-only models are not guest evidence.
