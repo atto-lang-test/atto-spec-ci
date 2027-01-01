@@ -6,7 +6,7 @@
 
 **Library split (proposed 2026-12-31):** [std.distributed v1](std-distributed-v1.md) places the journal in `std.distributed` and the actor side in `std.theatre`.
 
-**Stored bytes (proposed 2026-12-31):** [event-sourced actor storage v1](event-sourced-storage-v1.md) fixes one encoding, one SQLite layout and the rules for changing an actor that has data. Its section 9 lists the requirements below that it does not meet yet.
+**Stored bytes (proposed 2026-12-31):** [event-sourced actor storage v1](event-sourced-storage-v1.md) fixes one encoding, one SQLite layout and the rules for changing an actor that has data. Its section 9 lists the requirements below that it does not meet. [Version 2](event-sourced-storage-v2.md) proposes to meet them by using the journal of atto-eventlog.rs.
 
 **Case IDs:** `ES01`–`ES24` here and `ES01`–`ES12` in [the language contract](../language/actor-event-sourcing-v1.md) name different rules. Cite them with the contract name, for example `event-sourced-actors-v1/ES01`.
 

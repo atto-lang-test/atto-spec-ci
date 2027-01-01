@@ -137,6 +137,10 @@
     "LIT-11": {
       "status": "NOT_EXECUTED",
       "reason": "no backend run yet for decisions/2026-12-31-int-division.md; double results are not in the LLVM scalar subset"
+    },
+    "LIT-12": {
+      "status": "NOT_EXECUTED",
+      "reason": "no backend run yet for decisions/2026-12-31-sized-integer-division.md"
     }
   }
 }
