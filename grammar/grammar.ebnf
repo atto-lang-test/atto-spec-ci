@@ -66,7 +66,11 @@ float_literal    = digit { digit } "." digit { digit } [ exponent ] ;
 exponent         = ("e" | "E") [ "+" | "-" ] digit { digit } ;
 string_literal   = '"' { string_char | interpolation } '"'
                  | "'" { ? any character except a single quote or a newline ? } "'" ;
-string_char      = ? any character except '"' or a newline ? ;
+string_char      = ? any character except '"', a backslash or a newline ?
+                 | escape_sequence ;
+escape_sequence  = ? a backslash followed by any character except a newline ? ;
+(* TARGET 2026-12-31: `\n` `\r` `\t` `\"` `\'` `\\` and a Unicode form; an
+   unknown escape keeps the character (spec/16-lexical-and-grammar-reference.md). *)
 interpolation    = "${" expression "}" ;
 (* TARGET 2026-12-26: string interpolation, as used throughout spec/ and
    language/ examples. *)
@@ -120,7 +124,7 @@ contextual_keyword = "enum" | "state" | "pipe" | "final" | "record"
                  | "eq" | "neq" | "lt" | "lte" | "gt" | "gte"
                  | "throws" | "raises" | "panics" | "finally" | "readch" | "writech" | "regex!"
                  | "throw!" | "raise!" | "panic!" | "take!" | "share!"
-                 | "copy!" | "copy!!" | lifecycle_bang ;
+                 | "copy!" | "copy!!" | "borrow!" | lifecycle_bang ;
 (* TARGET 2026-12-26: contextual words are keywords only in the positions
    where the productions below use them; elsewhere they remain ordinary
    identifiers (spec/23-keyword-taxonomy-and-highlighting.md). The words in
@@ -148,7 +152,11 @@ annotation_arg   = expression | identifier ":" expression ;
 outer_attribute  = "#[" attribute { "," attribute } "]" ;
 inner_attribute  = "#![" attribute { "," attribute } "]" ;
 inner_attribute_list = inner_attribute { inner_attribute } ;
-attribute        = named_type [ "(" [ annotation_args ] ")" ] ;
+attribute        = named_type [ "(" [ attribute_args ] ")" ] ;
+attribute_args   = attribute_arg { "," attribute_arg } ;
+attribute_arg    = annotation_arg | keyword ;
+(* TARGET 2026-12-31: `#![deny(unsafe)]` names a lint with a reserved word
+   (language/unified-annotations-attributes-v1.md). *)
 decoration       = annotation | outer_attribute ;
 decorations      = { decoration } ;
 
@@ -171,7 +179,14 @@ primitive_type   = "int" | "i8" | "i16" | "i32" | "i64"
 
 named_type       = identifier { "." identifier } ;
 generic_type     = named_type "<" type_arg { "," type_arg } ">" ;
-type_arg         = type | identifier "=" type | additive ;
+type_arg         = type | bundle_key "=" ( type | additive ) | additive
+                 | "infer" identifier [ "from" type ]
+                 | bundle_key "=" "infer" identifier ;
+(* TARGET 2026-12-31 (decisions/2026-12-31-grammar-corpus-gaps.md, rule 11):
+   inference binders and named formals, `Array<infer X from T>`,
+   `Tuple<infer T>`, `Array<type=infer E, size=infer N>`
+   (language/parametric-bundles-inference-v1.md). The candidate spelling
+   `infer X extends T` is not admitted. *)
 (* `Borrow<T, lt=a>` (spec/27-inferred-lifetimes.md), `Array<T, R * C>`
    (language/opaque-newtypes-bounds-const-generics-v1.md). *)
 array_type       = type "[" "]" | type "[" integer_literal "]" ;
@@ -204,7 +219,7 @@ mut_type         = "mut" type ;
 
 type_list        = type { "," type } ;
 generic_params   = "<" generic_param { "," generic_param } ">" ;
-generic_param    = identifier | "const" type identifier | "lt!" identifier
+generic_param    = identifier | "const" type identifier | "const" identifier | "lt!" identifier
                  | identifier ":" type ;
 (* TARGET 2026-12-26: const generics, language/opaque-newtypes-bounds-
    const-generics-v1.md (`<T, const usize R>`); lifetime parameters
@@ -258,7 +273,11 @@ import_source    = builtin_name | string_literal | external_source
 external_source  = "pkg" [ ":" identifier ] string_literal ;
 builtin_name     = ( "core" | "alloc" | "std" ) "." identifier ;
 qualified_name   = identifier { "." identifier } ;
-project_path     = identifier { ( "/" | "-" | "." ) identifier } ;
+project_path     = path_segment { ( "/" | "-" | "." ) path_segment } ;
+path_segment     = identifier | keyword ;
+(* TARGET 2026-12-31: a project path names files and folders, so a segment
+   may be a reserved word: `import ids from +src/durable/ids;`
+   (language/static-imports-v2.md). *)
 (* TARGET 2026-12-26: language/static-imports-v2.md sections 2 to 2.2.
    `namespace` is the default kind and `ns` its synonym. `default as name`
    selects a package's root namespace, and `default` without `as` is an error
@@ -411,7 +430,7 @@ field_decl       = [ "mut" ] type identifier [ "=" expression ]
                  | [ visibility ] identifier ":" type [ "=" expression ] semicolon ;
 (* TARGET 2026-12-26: `let int count: 0;` state fields and class field
    forms (language/class-field-binding-defaults-v2.md). *)
-inline_receiver  = "(" [ "mut" ] identifier ")" ;
+inline_receiver  = "(" [ "mut" ] ( identifier | "self" | "this" ) ")" ;
 self_params      = "(" [ "mut" ] "self" [ "," param_list ] ")" ;
 (* TARGET 2026-12-31: decisions/2026-12-31-method-receivers-and-field-
    writes.md. `x(mut this)(int n)` names the receiver. `x(mut self, int n)`
@@ -491,11 +510,27 @@ constructor_decl = [ visibility ] "constructor" "(" [ param_list ] ")" body ;
    `self(...)` chains to a sibling constructor. `overload` is not a
    keyword. *)
 type_alias       = "define" [ "pub" ] "type" identifier [ generic_params ]
-                   "=" type [ semicolon ]
-                 | [ "pub" ] "type" identifier [ generic_params ] "=" type semicolon ;
+                   "=" ( type | bundle_value ) [ semicolon ]
+                 | [ "pub" ] "type" identifier [ generic_params ] "=" ( type | bundle_value ) semicolon ;
+bundle_value     = bundle_literal | named_type "with" bundle_clause ;
+bundle_literal   = "<" bundle_entry { "," bundle_entry } ">" ;
+bundle_clause    = "{" bundle_entry { "," bundle_entry } "}" ;
+bundle_entry     = bundle_key "=" ( "infer" | type | additive ) ;
+bundle_key       = identifier | keyword ;
+(* TARGET 2026-12-31 (decisions/2026-12-31-grammar-corpus-gaps.md, rule 11):
+   a parametric bundle is a compile-time map of named formals,
+   `type T = <type=int, size=5>;`, derived with `type X = T with {size=6};`,
+   and parameterized as `type Fixed<E, const N> = <type=E, size=N>;`
+   (language/parametric-bundles-inference-v1.md). Keys are declared formal
+   names, so `type` and `layout` are keys here. A whole `infer` value is
+   admitted only in a seeded literal refinement, `with {size=infer}`. *)
 (* The short form is language/unit-tuple-record-v3.md. *)
 const_decl       = "define" [ "pub" ] "const" identifier [ ":" type ]
-                   "=" expression ;
+                   "=" initializer semicolon ;
+(* TARGET 2026-12-31 (decisions/2026-12-31-grammar-corpus-gaps.md): the
+   declaration ends with its semicolon, and the initializer is an expression
+   root, so `define const C = add::curry $, $;` is a bare explicit call
+   (language/explicit-invocation-v1.md). *)
 newtype_decl     = "define" [ visibility ] "newtype" identifier
                    "(" type ")" ( semicolon | "where" expression semicolon "end" ) ;
 (* TARGET 2026-12-26: language/opaque-newtypes-bounds-const-generics-v1.md. *)
@@ -626,8 +661,14 @@ match_arm        = pattern "->" statement_list
                  | "on" pattern [ "as" arm_binding ] [ "when" expression ] [ ":" type ] "->" arm_body
                  | [ "on" ] "is" [ "~" | "structural" | "!" ] type [ "as" binding_kind identifier ]
                    [ "when" expression ] [ ":" type ] "->" arm_body
+                 | "is" [ "~" | "structural" | "!" ] type "as" identifier
+                   [ "when" expression ] [ ":" type ] "->" arm_body
                  | "when" expression [ ( "as" | ":" ) arm_binding ] "->" arm_body
                  | expression "->" arm_body ;
+(* TARGET 2026-12-31 (decisions/2026-12-31-grammar-corpus-gaps.md): the
+   direct arm `is Type as binding ->` takes an immutable binding with no
+   binding kind (language/ready-or-future-v1.md). After `on`, the capture
+   names its kind (language/type-tests-casts-and-using-v1.md). *)
 arm_binding      = [ binding_kind ] [ "rebind" ] [ "mut" ] [ type ] identifier
                  | "(" identifier { "," identifier } ")" ;
 switch_arm       = ( "case" | "on" ) pattern [ "when" expression ] [ ":" type ] "->" arm_body
@@ -703,7 +744,10 @@ break_stmt       = "break" [ expression ] [ semicolon ] ;
 continue_stmt    = "continue" [ semicolon ] ;
 defer_stmt       = "defer" "{" { statement } "}"
                  | "defer" expression semicolon ;
-drop_stmt        = "drop!" identifier ;
+drop_stmt        = "drop!" identifier semicolon ;
+(* TARGET 2026-12-31 (decisions/2026-12-31-grammar-corpus-gaps.md): the
+   statement ends with its semicolon, `drop! ticket;`
+   (decisions/2026-12-22-drop-cleanup-ordering.md). *)
 try_stmt         = "try" "{" { statement } "}" "catch" identifier "{" { statement } "}"
                  | "try" block_stmt { "catch" [ "(" [ type ] identifier ")" ] block_stmt }
                    [ "finally" block_stmt ] ;
@@ -822,15 +866,19 @@ bang_intrinsic   = ( "expand!" | "seq!" | "lt!" | "deref!" | "ref!" | "unref!"
    mut! and lifetime! are OBSERVED in atto-platform-conformance fixtures. *)
 ownership_arg    = ( "take!" | "share!" | "copy!" | "copy!!"
                    | "borrow!" [ "mut" ] | "mut" ) unary ;
-(* language/implicit-argument-borrow-v1.md; `borrow! x` is optional where
+(* TARGET 2026-12-31 (decisions/2026-12-31-grammar-corpus-gaps.md): `borrow!`
+   is a reserved compound word like `take!`, so `f(borrow! x)` lexes it.
+   language/implicit-argument-borrow-v1.md; `borrow! x` is optional where
    the parameter is a readonly loan
    (decisions/2026-12-31-ownership-operators-call-site-only.md). *)
 postfix          = primary { postfix_op } [ "::" "ref" ] ;
-postfix_op       = "." callable_name
+postfix_op       = "." callable_name | "." ( "true" | "false" | "type" )
                  | "<" type_list ">" ( "." callable_name | "(" [ arg_list ] ")" ) | "(" [ arg_list ] ")" | "[" expression "]"
                  | "!" | "?" | "??" postfix
                  | "::" member_name | "with" "{" [ with_fields ] "}"
                  | "::" virtual_head ( "!" | "(" ( arg_list | bare_args ) ")" ) ;
+(* TARGET 2026-12-31: `assert.true(c)` and `assert.false(c)` name members of
+   the standard assert module (language/standard-assert-module-v1.md). *)
 member_name      = ? an identifier other than ref, do, call and the
                      virtual_name words ? ;
 virtual_head     = virtual_name [ "::" ( "do" | "call" ) ] | "do" | "call" ;
@@ -853,7 +901,24 @@ primary          = literal | option_expr | identifier | "(" expression ")"
                  | map_literal | brace_record_literal | tuple_literal
                  | handle_state_expr | channel_read_expr | loop_expr
                  | channel_probe
-                 | "(" ( bare_call_group | explicit_call ) ")" | "self" ;
+                 | "(" ( bare_call_group | explicit_call ) ")" | "self"
+                 | pattern_value | contextual_literal | construct_expr ;
+contextual_literal = list_literal ( "with" ( bundle_clause | named_type )
+                     | "as" ( type | bundle_literal ) )
+                 | ( named_type | generic_type ) "[" [ expression { "," expression } ] "]" ;
+construct_expr   = ( "make" | "new" ) [ named_type ] "{" [ field_init { "," field_init } [ "," ] ] "}" ;
+(* TARGET 2026-12-31 (decisions/2026-12-31-grammar-corpus-gaps.md, rules 12
+   and 13; language/parametric-bundles-inference-v1.md): a literal specialized
+   by its bundle, `[1, 2, 3] with {type=int, size=3}`, `[...] with T`,
+   `[...] as T`, `[...] as <type=int, size=3>`, `T[1, 2, 3]`,
+   `Array<T>[1, 2, 3]`; this `with {k=v}` is a compile-time clause, not the
+   runtime copy-update `with {f: v}`. `make {x: 1}` constructs a value and
+   `new {x: 1}` a reference, of the unique expected nominal owner, or of a
+   named one (`make Particle {...}`). `X.type` projects a bundle formal. *)
+pattern_value    = "regex!" unary | "on" pattern | "is" type | "implements" type ;
+(* TARGET 2026-12-31: a Pattern value, as in `const Pattern p = regex! digits;`
+   and `[on 5, is int, regex! digits]` (language/regex-bang-patterns-v1.md,
+   language/first-class-pattern-values-v1.md). *)
 option_expr      = "Some" "(" expression ")" | "None" ;
 (* spec/27-optional-and-named-arguments.md: `Some(value)` and `None`. Both
    words are reserved, so neither is an ordinary call or name. *)
