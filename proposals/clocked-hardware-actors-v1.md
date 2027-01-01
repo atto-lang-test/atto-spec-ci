@@ -1,10 +1,10 @@
 # Clocked hardware actors v1
 
-**Status: owner decisions recorded 2026-12-31 (section 1); the rest is a PROPOSED DRAFT,
-2026-12-26. Not normative, and no grammar is ratified here.** The experimental Rust compiler in
+**Status: owner decisions recorded 2026-12-31 and 2027-01-01 (section 1); the rest is a PROPOSED
+DRAFT, 2026-12-26. Not normative, and no grammar is ratified here.** The experimental Rust compiler in
 `atto-lang/atto-source.hdl` implements sections 3 to 5 for `bool`, `int` and the sized integers.
 It also implements section 8, pipelines, added on 2026-12-31. Section 9, turns of several cycles,
-was added on 2027-01-01. It is not implemented, and its four questions are open.
+was added on 2027-01-01, and its compiler support is under development.
 
 This proposal says what an Atto actor means when it is compiled to synchronous hardware:
 how clocks, reset, mailbox capacity, turns, failures and arithmetic behave. It gives the
@@ -22,7 +22,7 @@ It builds on [chapter 05](../spec/05-actors-and-state.md) (actors),
 ## 1. Decisions
 
 The owner decided Q1 to Q6 on 2026-12-31: Q3 first, then the other recommendations as written.
-Q7 followed the same day.
+Q7 followed the same day. The owner accepted the recommendations for Q8 to Q11 on 2027-01-01.
 
 | # | Question | Decision |
 |---|---|---|
@@ -33,6 +33,10 @@ Q7 followed the same day.
 | Q5 | Must hardware actors be declared `serial`? | Yes, in v1 |
 | Q6 | How does an actor produce output? | As the reply to a unary request, or by Q7. Other sends come later |
 | Q7 | How do actors pass messages to each other? | In a fixed pipeline, with `emit` and `Actor.pipe`. A full receiver makes the sender wait (section 8) |
+| Q8 | Who decides how many cycles a turn takes? | The actor declares it with `turn_cycles(n)`. Left out, it is 1. The compiler decides where to split the work (section 9) |
+| Q9 | Is the number exact? | Yes. Every turn takes exactly `n` cycles, including short and failed ones |
+| Q10 | What happens to mail that arrives during a turn? | It queues up to `mailbox_capacity`. The running message keeps its place in the mailbox until the turn ends (section 9) |
+| Q11 | What does `turn_cycles` mean when the same actor runs as software? | Nothing. The software compiler accepts it and says it has no effect |
 
 ## 2. Example
 
@@ -118,7 +122,7 @@ never finishes with nowhere to put its result.
 
 A message accepted on one edge can run on the next, so its reply appears two edges after it is
 offered. With no stalls, the actor completes one message per cycle. If a turn's logic is too slow
-for the target clock, the build fails timing. Section 9 proposes turns of several cycles.
+for the target clock, the build fails timing. Section 9 describes turns of several cycles.
 
 **Failure (Q4).** A turn that throws an unhandled error, such as overflow, follows chapter 18's
 restart rules:
@@ -318,7 +322,8 @@ must be checked separately.
 
 ## 9. Turns of several cycles
 
-**PROPOSED 2027-01-01. Nothing in this section is decided or implemented.**
+**Decided by the owner, 2027-01-01:** an actor may declare how many cycles its turns take, as Q8 to
+Q11 in section 1 say. The rest of this section is the proposed detail.
 
 Section 5 runs a whole turn in one clock cycle, so the longest calculation in any actor sets the
 clock speed of the whole module. Estimates for an ECP5 FPGA (LFE5U-25F, slowest speed grade) show
@@ -343,14 +348,7 @@ end
 
 Here 80 is illustrative. At 100 MHz this actor would answer 1.25 million messages a second.
 
-### Questions for the owner
-
-| # | Question | Recommendation |
-|---|---|---|
-| Q8 | Who decides how many cycles a turn takes? | The actor declares it with `turn_cycles(n)`. Left out, it is 1. The compiler decides where to split the work |
-| Q9 | Is the number exact? | Yes. Every turn takes exactly `n` cycles, including short and failed ones |
-| Q10 | What happens to mail that arrives during a turn? | It queues up to `mailbox_capacity`. The running message keeps its place in the mailbox until the turn ends |
-| Q11 | What does `turn_cycles` mean when the same actor runs as software? | Nothing. The software compiler accepts it and says it has no effect |
+### Reasons for the decisions
 
 **Why declare it (Q8).** The number is part of what the actor promises to the logic around it, like
 its mailbox capacity. If the compiler chose it, an upgrade or a different chip could change it
@@ -367,9 +365,9 @@ hardware needs no second copy of either. The cost is that the running message us
 place, so an actor that should accept mail while it works needs a capacity of at least 2.
 
 **Why software accepts it (Q11).** Results do not depend on `turn_cycles`, so the same actor can be
-tested as software first. This needs a decision because
-[annotations v1](../language/unified-annotations-attributes-v1.md) tells compilers to reject labels
-they cannot honor.
+tested as software first. This is an exception to
+[annotations v1](../language/unified-annotations-attributes-v1.md), which tells compilers to reject
+labels they cannot honor.
 
 ### Behavior
 
@@ -439,7 +437,7 @@ same FPGA and with the same tools as above, one checked product per turn in a si
 | 16-bit | 89 to 105 MHz | 1 |
 | 32-bit | 57 to 64 MHz | 4 |
 
-So the compiler is being limited to 16-bit products in one cycle. The registers inside the
+So the compiler allows products of at most 16 bits in one cycle. The registers inside the
 multiplier blocks go unused there, and a turn of several cycles could use them. 64-bit products are
 not measured. The minimum number of cycles for 32-bit and 64-bit products should come from
 measurement too, not from this document.
@@ -457,8 +455,8 @@ empty within `(2C + 1)n + 2C + 2` cycles. With `n` = 1 that gives the 7 and 11 o
 [`verification/multi-cycle-hardware-turn-v1.rs`](../verification/multi-cycle-hardware-turn-v1.rs)
 checks P1 to P7, P11 and P12 for the example with 2-bit values, at capacities 1 to 3 and 1 to 4
 cycles. It visits every state the model can reach, so sequences of any length are covered at those
-sizes. It also compares one cycle with section 5, checks the pace and the P10 limit, prints the trace above,
-and confirms that 12 deliberately wrong variants are caught. It does not check P8 or P9. **It is a
+sizes. It also compares one cycle with section 5, checks the pace and the P10 limit, prints the
+trace above, and confirms that 12 deliberately wrong variants are caught. It does not check P8 or P9. **It is a
 host model only** and says nothing about generated hardware.
 
 Before the HDL backend claims support it needs the checks of section 7 repeated for several values
