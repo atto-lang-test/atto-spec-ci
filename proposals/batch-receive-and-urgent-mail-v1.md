@@ -209,6 +209,7 @@ Every backend that claims support runs the same compiled programs. None of these
 | UM10 | Upgrade while a sender has not committed a message only generation N can read: the switch waits, and the message runs on generation N |
 | UM11 | Upgrade with policy cancel, old normal mail left, and a new urgent message: the old mail is reported lost and never reaches generation N+1 |
 | UM12 | Upgrade with old mail only in the normal queue: urgent mail that arrives meanwhile starts on generation N, ahead of the normal mail |
+| UM13 | After an upgrade the actor fails, and a message only generation N can read is sent while it restarts: `send` returns an error and the restarted actor never gets it |
 
 Chapters 05 and 18 and rule 19 of chapter 27 carry the matching rules.
 

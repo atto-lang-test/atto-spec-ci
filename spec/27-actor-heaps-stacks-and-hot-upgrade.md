@@ -253,6 +253,10 @@ A supported actor hot upgrade MUST satisfy the remaining drain, generation, migr
     If the deadline expires with policy **cancel**, old mail that is left is a counted,
     reported loss. With policy **roll back**, generation N keeps all of it.
 
+    A restart does not weaken this rule. A message sent while the actor restarts gets the same
+    check, against the generation that will run. Old mail that was given up under **cancel** never
+    reaches generation N+1, even if the actor fails before it is counted.
+
     An actor with
     [urgent mail](../decisions/2027-01-01-batch-receive-and-urgent-mail.md) has two mail queues,
     and this rule applies to each queue separately:
