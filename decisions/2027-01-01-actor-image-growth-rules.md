@@ -1,6 +1,6 @@
 # Decision 2027-01-01 — How the native actor image may grow
 
-**Status:** Normative from 2027-01-01. Resolves the first part of S-81.
+**Status:** Normative from 2027-01-01. Resolves S-81.
 
 The language owner was asked twice on 2027-01-01, in two agent sessions, and gave short
 answers to questions that covered more than this one point:
@@ -33,7 +33,17 @@ They cover the image of an int-only actor and its
 Hosts read a fixed number of words and compare the interface files whole. Any change to
 either would otherwise need a second version, and every host would have to support both.
 
+## The name `.attoabi`
+
+`.attoabi` names files that a compiler writes. The JSON in which the polyglot host describes
+a running actor is not one of them. Its format is `atto-actor-host-v1`.
+
+The owner was asked "Rename it, so the name only means the compilers' files?", with a
+recommendation to do so. This was the second of two questions in one message, after the one
+about the growth rules. The whole answer to both was "ok figure it out, coordinate with other
+agents", which the agent read as a yes. Implemented in atto-polyglot-actors
+[#13](https://github.com/atto-lang/atto-polyglot-actors/pull/13).
+
 ## Still open
 
-- Whether the polyglot host keeps the suffix `.attoabi` for its own, different JSON.
 - What an `.attoi` file contains, and whether it is text.

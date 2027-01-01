@@ -106,9 +106,11 @@ For a sender, or for someone planning an upgrade. Format `atto-actor-interface-i
 
 Only the suffix `.attoi` is decided. What such a file contains, and whether it is text, is still open ([module interfaces](native-module-interfaces-v1.md)). This section records what the compilers write today and does not decide that.
 
-## Other formats with the same suffix
+## Other formats
 
-These also end in `.attoabi` and describe something else: the functions of a library unit (`"profile":"atto-header-module-scalar-v1"`), and a running actor of the polyglot host (`"attoabi":1` with `"profile":"language-host"`). `profile` tells them apart. Whether the polyglot host should keep this suffix for its own JSON is undecided.
+A file that describes the functions of a library unit also ends in `.attoabi`. Its `profile`, `atto-header-module-scalar-v1`, tells the two apart.
+
+The polyglot host describes a running actor as JSON with `"format":"atto-actor-host-v1"`. That is [not an `.attoabi` file](../decisions/2027-01-01-actor-image-growth-rules.md#the-name-attoabi).
 
 ## Growth rules
 
