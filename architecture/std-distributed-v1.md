@@ -229,9 +229,17 @@ Code for these steps is in
   keeps leases in memory. As rule 2 says, a lease never permits an append.
 - **Snapshots.** An owner starts from the last snapshot and reads the later events
   ([#9](https://github.com/atto-open-infra/atto-eventlog.rs/pull/9)).
+- **Replacing nodes.** An administrator adds and removes nodes while owners keep
+  writing, for groups of 3 to 7
+  ([#10](https://github.com/atto-open-infra/atto-eventlog.rs/pull/10),
+  [atto-consensus #31](https://github.com/atto-cluster/atto-consensus/pull/31)).
+  The change is a journal command, so a new leader continues it. A new node copies
+  the history before it votes. Node IDs are never used again. Every node must run
+  this version before the first change.
 
-The tests run all processes on one machine and only simulate power loss. The
-actor is not a `define durable actor`. No obligation is claimed as passed.
+The tests run all processes on one machine and only simulate power loss. Not
+tested: separate machines, real networks and real power cuts. The actor is not a
+`define durable actor`. No obligation is claimed as passed.
 
 On Java, [atto-source.java #4128](https://github.com/atto-lang/atto-source.java/pull/4128)
 covers steps 1 to 4 for one node with the real actor runtime on SQLite. It kills
