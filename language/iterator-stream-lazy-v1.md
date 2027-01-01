@@ -113,10 +113,7 @@ These are target source examples, not proof that a particular compiler accepts t
 - **Cancellation.** Cancelling the consumer revokes every open pull, so no abandoned reader can take a later item. Held `merge` items and the items already taken for a `zip` row MUST be kept: the next pull continues that row at the source it had reached. Dropping them would pair later items with the wrong partners.
 - **Types.** `merge` and `zip_all` require one element type. They never form a union implicitly.
 
-> **Known gap.** In `std/stream` a failure is reported once, and the next pull goes
-> on with the following item. `merge` and `zip` also pass a failure on as a new
-> `Error` with the same message. Keeping the original error needs a way to throw a
-> caught error again, which Atto does not have yet.
+**Reporting a failure.** An `Error` has one owner, so only one pull can receive the original. The pull that fails first MUST throw the original `Error`, with its class and message. Every later pull MUST throw an `Error` with the same message, and MUST NOT pull a source or call a callback. Its class may be plain `Error`. This holds for every Stream, and a combined Stream passes on the original `Error` of the source that failed. A cancelled pull is not a failure. For items that may fail one by one, use a Stream of `Result`.
 
 `formal/check-stream-combine-v1.mjs` explores `merge` for up to three sources over every order of arrival, end, pull completion and demand, with at most one failing source and at most one cancellation. It checks `zip` for every pair and triple of lengths up to 3, with one cancellation at any pull. Fifteen rule-breaking mutants must be caught, each by the rule it breaks. It does not model callbacks, or failure in `zip`.
 
