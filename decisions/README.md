@@ -43,6 +43,7 @@ a later decision supersedes an earlier one by reference.
 | 2027-01-01 | [`with <...>` is the clause for compile-time arguments](2027-01-01-type-argument-clause.md) | rules 11 and 12 of the grammar corpus decision (spelling) |
 | 2027-01-01 | [A message may hold an `ActorRef` of the same TenantVM](2027-01-01-actor-refs-in-tenant-messages.md) | S-76 |
 | 2027-01-01 | [`std.fs` and `std.http` work inside a TenantVM](2027-01-01-std-fs-and-http-in-tenants.md) | S-79 |
+| 2027-01-01 | [Where a function value may be kept](2027-01-01-stored-function-values.md) (proposed) | — |
 
 Every decision states: the rule, what backends must do, what must be
 rejected, and the conformance obligations that prove it. Host-only

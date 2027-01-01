@@ -40,6 +40,11 @@ aliases, asynchronous use and transitive closure captures remain unsupported
 until distinct ownership proofs are implemented. They must produce errors
 **before** guest Wasm emission, not silently degrade into direct calls.
 
+These are limits of ABI v1, not rules of the language. What a lambda may capture
+is decided in [objects in lambdas](../decisions/2027-01-01-objects-in-lambdas.md).
+Where a function value may be kept is proposed in
+[stored function values](../decisions/2027-01-01-stored-function-values.md).
+
 An Atto function value may be represented by a compiler-private callable, but
 cannot be forged from integer, string, pointer, foreign funcref or host message.
 Transport between actors/tenants is prohibited. A future separately specified
