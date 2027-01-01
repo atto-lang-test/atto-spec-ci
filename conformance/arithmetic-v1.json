@@ -82,6 +82,24 @@
       "obligation": "Integer.div_trunc on two values of one sized integer type truncates toward zero and returns that type, also for u64 values above the int maximum (decisions/2026-12-31-sized-integer-division.md)",
       "kind": "positive",
       "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "LIT-14",
+      "obligation": "An int meeting an i32 without a written conversion is refused at compile time in a binding, an argument, a return value and both operands of an operator, also when the value is known to fit; the same program with `as` is accepted (decisions/2027-01-01-integer-conversions.md)",
+      "kind": "negative",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "LIT-15",
+      "obligation": "An integer literal takes the declared type when it fits, including the minimum value; a literal out of range and a named constant of another integer type are refused at compile time (decisions/2027-01-01-integer-conversions.md)",
+      "kind": "positive",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "LIT-16",
+      "obligation": "`value as i32` keeps a value that fits, at both edges of the range, and throws a catchable ArithmeticOverflowError one past each edge; `as?` gives Some or None for the same values (decisions/2027-01-01-integer-conversions.md)",
+      "kind": "positive",
+      "status": "NOT_EXECUTED"
     }
   ]
 }
