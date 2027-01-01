@@ -51,7 +51,7 @@ changes:
 - Names match `[A-Za-z_][A-Za-z0-9_]*`. Names are unique within their record, case or enum.
 - A record or case has at most 64 fields, and an enum has 1 to 256 cases. A record
   has at least one field.
-- The text has no spaces and does not contain the name of the record or enum.
+- The text has no spaces, and does not contain the name of the record or enum.
 
 ## 3. Values
 
@@ -187,8 +187,10 @@ stored, so a retry runs `decide` again.
 4. otherwise starts from the initial state and applies every event, from version 1;
 5. accepts commands.
 
-An owner MUST NOT start if an event, type, receipt or digest is missing, damaged or
-out of order. It may read events in pages, so a long stream can still start.
+An owner MUST NOT start if an event, type, receipt or digest that it reads is missing,
+damaged or out of order. A start from stored state reads only the newest command, so
+damage to older events is found by the next full replay. Events may be read in pages,
+so a long stream can still start.
 
 ## 7. Changing an actor that has data
 

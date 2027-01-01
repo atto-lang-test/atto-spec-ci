@@ -17,6 +17,6 @@
     { "id": "ESSTORE-10", "obligation": "an older program stops at an event case it does not know and does not skip it", "kind": "negative", "status": "NOT_EXECUTED" },
     { "id": "ESSTORE-11", "obligation": "a command whose events cannot be applied is refused and stores nothing", "kind": "negative", "status": "NOT_EXECUTED" },
     { "id": "ESSTORE-12", "obligation": "after another compiler takes over with a higher epoch, the old owner can neither store nor look up a command", "kind": "negative", "status": "NOT_EXECUTED" },
-    { "id": "ESSTORE-13", "obligation": "a missing or damaged event, type, receipt or digest stops the owner before it accepts a command", "kind": "negative", "status": "NOT_EXECUTED" }
+    { "id": "ESSTORE-13", "obligation": "a missing or damaged event, type, receipt or digest that a start reads stops the owner before it accepts a command", "kind": "negative", "status": "NOT_EXECUTED" }
   ]
 }
