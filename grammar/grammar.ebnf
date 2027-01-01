@@ -1061,18 +1061,27 @@ task_expr        = [ "sync" ] "task" [ "<" type ">" ] block_stmt ;
 select_expr      = "select" [ "<" type ">" ] "{" { select_arm | select_when } "}"
                  | "select" "<" type ">" "(" expression ")" "over" { select_when } "end"
                  | "select_stream" "<" type ">" "over" { select_when } "end"
+                 | "select" [ "<" type ">" ] "over" select_arm { select_arm } "end"
                  | "select" "fair" "from" expression ;
-select_arm       = [ arm_policy ] channel_op "->" ( expression semicolon | block_stmt [ semicolon ] )
-                 | "default" ":" block_stmt ;
-arm_policy       = "once" | "case" | "when" [ "<" ( "all" | "any" | "quorum" ) ">" ]
-                 | "ready" "<" ( type | template_args ) ">" ;
+select_arm       = [ arm_policy ] channel_op "->" ( expression | block_stmt ) [ arm_end ]
+                 | "default" ":" block_stmt
+                 | "default" [ ":" ] "->" ( expression | block_stmt ) [ arm_end ] ;
+arm_end          = semicolon | "," ;
+arm_policy       = arm_introducer [ "<" arm_option { "," arm_option } ">" ] ;
+arm_introducer   = "case" | "when" | "upon" | "ready" | "once" ;
+arm_option       = "all" | "any" | template_arg ;
 channel_op       = ( "val" | "let" ) identifier "<<" expression
-                 | expression ( ">>" ( "val" | "let" ) identifier | "<<" expression )
+                 | expression ( ">>" arm_receiver | "<<" expression )
                  | "(" channel_op { "," channel_op } ")" ;
+arm_receiver     = ( "val" | "let" ) ( [ type ] identifier | identifier ":" type ) ;
 select_when      = "when" ( "readch" | "writech" ) expression ":" arm_binding
                    "->" ( expression | block_stmt ) [ "," ] ;
 (* TARGET 2026-12-26: language/select-arm-policies-v1.md,
-   language/counted-select-v1.md, spec/27-channel-immediate-probes.md. *)
+   language/counted-select-v1.md, spec/27-channel-immediate-probes.md.
+   TARGET 2026-12-31: language/select-arms-portable-v1.md. An arm_end may be
+   left out only after a block or the last arm. In arm_option, template_arg
+   covers a policy alias and `quorum=2`, `limit=1`, `rl=100`, `per=1s`,
+   `burst=20`. The introducers are contextual names. *)
 channel_read_expr = "(" expression ">>" ")" | "(" "<<" expression ")" | "readch" expression ;
 (* TARGET 2026-12-26: language/postfix-channel-read-expression-v1.md. *)
 new_expr         = "new" named_type [ "<" type_list ">" ] "(" [ arg_list ] ")" ;
