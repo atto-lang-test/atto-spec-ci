@@ -78,8 +78,8 @@ State of `main` on 2027-01-01.
 | Cranelift, LLVM, rs (shared nominal frontend) | Supported, with a unit test. A `mut` socket parameter always receives the socket, so it cannot be lent |
 | Java, Graal | Supported, with guest tests (`AttoSocketParameterMutTest`). Lending is not possible here either |
 
-`BinaryFile` exists only in Java and Graal. Java follows rule 6 (atto-source.java #4310);
-for Graal it is in atto-source.graal #95.
+`BinaryFile` exists only in Java and Graal. Both follow rule 6
+(atto-source.java #4310, atto-source.graal #95).
 
 The older C++ frontend of the LLVM compiler, which has its own socket handler for
 actors, requires `mut` there too (atto-source.llvm #2915).
