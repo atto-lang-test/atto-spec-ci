@@ -1,6 +1,8 @@
 # Cleanup of an actor's other receives before it restarts
 
-Status: **PROPOSED** 2027-01-01, for the language owner to confirm.
+Status: **IN USE** since 2027-01-01. The owner was asked about the choices below and
+left them to the implementers, so the compilers follow this page. The owner can
+still change any of it.
 
 An ordinary actor can have several receives waiting at once. When one of them
 fails, the actor restarts. This page says what happens to the others.
@@ -34,10 +36,9 @@ actor's memory. Exhausting the stack counts as a panic.
 the receive stops at its next wait. The same holds for a task that is cancelled,
 and when the program ends.
 
-## Three choices to confirm
+## Three choices
 
-The implementations made these choices, because something had to happen. Each can
-still change.
+Something had to happen in these cases, and the implementations chose this.
 
 | | Chosen | The alternative |
 |---|---|---|
@@ -71,10 +72,10 @@ Checked 2027-01-01 with the same programs on each.
 
 | | Cranelift and LLVM | .NET | Java |
 |---|---|---|---|
-| Others clean up after a throw | atto-source.llvm#2912 | atto-source.net#1486 | not yet |
+| Others clean up after a throw | atto-source.llvm#2912 | yes | yes; rules A to C with atto-source.java#4338 |
 | Nothing cleans up after a panic | yes | yes | not checked here |
-| `tear_down`, newest first, when `main` fails | atto-source.llvm#2912 | atto-source.net#1486 | not checked here |
-| A cleanup that already runs goes on | atto-source.llvm#2912 | yes | not yet: it is cut short |
+| `tear_down`, newest first, when `main` fails | atto-source.llvm#2912 | yes | not checked here |
+| A cleanup that already runs goes on | atto-source.llvm#2912 | yes | atto-source.java#4338 |
 
 A saved actor on LLVM does not restart. When it throws, its tasks clean up, and
 then nothing of the turn is saved. atto-source.rs has neither restarts, `finally`
