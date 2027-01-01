@@ -1,7 +1,8 @@
 # Event-sourced actor storage v2: one journal for one disk or five nodes
 
-**Status: PROPOSED (2026-12-31).** No compiler writes this format yet. The journal
-under it exists, in [atto-eventlog.rs](https://github.com/atto-open-infra/atto-eventlog.rs).
+**Status: PROPOSED (2026-12-31).** atto-source.llvm and atto-source.java write this format
+on one disk. The journal under it is
+[atto-eventlog.rs](https://github.com/atto-open-infra/atto-eventlog.rs).
 
 **Owner decisions (2026-12-31).** A refusal is final for its operation ID (section 1).
 Actors send messages after a commit through an interface named `Publishes` (section 6).
@@ -63,6 +64,10 @@ actor type is the declared name, a dot and the state field, such as
 `BankAccount.account`. The key names the entity, such as `account-42`. Each part is
 limited to 128 bytes and follows the rules for names in version 1, section 5.
 
+**The source file MUST name the namespace**, with `use namespace a.b;`. A compiler MUST
+refuse an event-sourced actor without it. Elsewhere the folder gives the default, but here
+moving the file would then give the actor another ID, and it would start empty.
+
 **Digests.** Each digest covers a name, one zero byte, and then its parts. Every part
 has an 8-byte length in front of it.
 
@@ -116,12 +121,20 @@ An owner handles a command in this order:
    reply. A different request is `CONFLICT`.
 2. Call `decide`.
 3. For each event, call `apply_event` and then `effects`, in memory.
-4. Append. If the outcome is unknown, look the ID up again. Until that succeeds, the
-   owner MUST NOT answer or take another command.
+4. Append. If the outcome is unknown, repeat the same append until one succeeds. Until
+   then, the owner MUST NOT take another command. It MAY stop instead, and then answers
+   that the outcome is unknown.
 5. Change its own state, then answer.
 
 An owner MAY skip step 1 and let the append find the stored operation, because
-`decide` changes nothing.
+`decide` changes nothing. If `decide`, `apply_event` or `effects` then faults, it MUST
+look the ID up before it answers with the fault.
+
+**After a commit that failed**, finding nothing proves nothing. SQLite may have written the
+commit to its log without a flush, and it can come back after a crash. Only a later commit
+that succeeds settles it. If the repeated append finds the command stored, this attempt
+stored it only if the stored version is the expected version plus the events of this
+append. Otherwise it was stored long before, and the answer is a duplicate.
 
 ## 5. Starting
 
@@ -166,7 +179,7 @@ interface Publishes<State, Event, Effect> {
 }
 ```
 
-No compiler accepts this interface yet. The stream's owner calls it once for each new event, with the state after that event. It never calls it during replay.
+The stream's owner calls it once for each new event, with the state after that event. It never calls it during replay.
 The effect type follows the same rules as an event type. An outbox payload is the
 effect's type text encoded as a `string`, then the encoded value.
 
@@ -221,4 +234,9 @@ old retries are still recognized. Versions change, because declarations take one
 
 The Rust journal stored the rows in the test vectors.
 `tests/event-sourced-storage-v2.test.mjs` computes the same rows from this page with
-separate code. No Atto program has run on this format.
+separate code.
+
+atto-source.llvm and atto-source.java run compiled actors through the same steps and compare
+every row. They have also taken turns on one file, with each other and with the Rust
+journal. Both survive killed processes and cut power on Linux without losing or repeating a
+command. ESSTORE2-15, five nodes, has not been tested.
