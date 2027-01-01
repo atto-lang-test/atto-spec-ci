@@ -341,6 +341,7 @@
     "spec/28-explicit-initialization-no-implicit-defaults.md",
     "spec/28-fatal-fault-containment-evidence.md",
     "spec/29-guard.md",
+    "spec/30-native-threads.md",
     "spec/actor-native-software-factory-v1.md",
     "spec/atto-live-runtime-devtools-mcp-v1.md",
     "spec/compiler-runtime-contract.md",
