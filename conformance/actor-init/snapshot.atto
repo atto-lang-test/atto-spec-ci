@@ -4,12 +4,12 @@ define actor Worker as
 
   on_start(): void {
     const data = self.take_init();
-    self.count = data.seed + data.step;
+    self.handle_state(critical-write |s| -> { s.count = data.seed + data.step; });
     return;
   }
 
   receive(ActorMail<String> mail): void {
-    self.send(self.count);
+    self.send(self.handle_state(critical-read |s| -> s.count));
     self.end();
     return;
   }

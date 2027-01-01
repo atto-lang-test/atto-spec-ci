@@ -342,3 +342,111 @@ test("module names may be dotted and take either body form", () => {
     "define module foo. as end", "define module .foo as end", "define module foo..bar { }",
     "define module foo.bar { end", "define module foo.bar as }");
 });
+
+test("forms the atto-poc corpus needs that the spec already defines", () => {
+  // decisions/2026-12-31-grammar-corpus-gaps.md
+  // GCG-01: a const declaration ends with its semicolon; its initializer is
+  // an expression root (language/explicit-invocation-v1.md).
+  accept("const_decl", "define pub const MAX: int = 1000;", "define const C = add::curry $, $;",
+    "define pub const C: Fnc<int, int> = f::compose g;", "define const R = f::ref;",
+    "define const Q = sql<Db>\"SELECT 1\";", "define const F = |int x| -> 1;");
+  reject("const_decl", "define const MAX: int = 1000", "define const = 1;", "define const C = ;");
+  // GCG-02: `is T as x` without a binding kind (language/ready-or-future-v1.md).
+  // After `on` the kind stays required (language/type-tests-casts-and-using-v1.md).
+  accept("match_arm", "is Route as route -> 1", "on is Route as val route -> 1", "is Stop -> 2",
+    "is Route as route when route.ok -> 1");
+  reject("match_arm", "is Route as -> 1", "is Route as route route -> 1", "on is Route as route -> 1");
+  // GCG-03: reserved words as project path segments (language/static-imports-v2.md).
+  accept("import_decl", "import ids from +src/durable/ids;", "import a from +src/actor/state;");
+  reject("import_decl", "import ids from +src//ids;", "import ids from +/ids;");
+  // GCG-04: reserved words as attribute arguments
+  // (language/unified-annotations-attributes-v1.md).
+  accept("inner_attribute", "#![deny(unsafe)]", "#![permissions(net.listen(\"127.0.0.1:1\"))]");
+  reject("inner_attribute", "#![deny(unsafe]", "#![]");
+  // GCG-05: Pattern values (language/regex-bang-patterns-v1.md,
+  // language/first-class-pattern-values-v1.md).
+  accept("expression", "regex! digits", "[on 5, is int, regex! digits]", "[on \"foo\", is Int, implements Foo]");
+  reject("expression", "regex!", "[regex!]");
+  // GCG-06: written receivers named self or this
+  // (decisions/2026-12-31-method-receivers-and-field-writes.md).
+  accept("member", "name_of_mtd(int foo) -> void { }", "name_of_mtd(mut self)(int foo) -> void { }",
+    "name_of_mtd(mut this)(int foo) -> void { }", "name_of_mtd(mut self, int foo) -> void { }");
+  reject("member", "name_of_mtd(mut self)(mut self)(int foo) -> void { }", "name_of_mtd(mut)(int foo) -> void { }");
+  // GCG-07: borrow! is a call-site operator
+  // (decisions/2026-12-31-ownership-operators-call-site-only.md).
+  accept("expression", "consume(borrow! value)", "consume(borrow! mut value)", "f(take! a, borrow! b)");
+  reject("param", "borrow! T x");
+  // GCG-08: drop! ends with its semicolon (decisions/2026-12-22-drop-cleanup-ordering.md).
+  accept("statement", "drop! ticket;");
+  reject("statement", "drop! ticket", "drop! ;");
+  // GCG-09: string escapes (spec/16-lexical-and-grammar-reference.md).
+  accept("expression", "\"a \\\"b\\\" c\"", "\"tab\\tend\"", "'it\\'s'", "\"\\\\\"");
+  reject("expression", "\"open \\\"", "\"a\nb\"");
+  // GCG-10: assert.true and assert.false (language/standard-assert-module-v1.md).
+  accept("statement", "assert.true(1 eq 1);", "assert.false(1 eq 2);");
+  reject("statement", "val true = 1;", "val false = 0;");
+});
+
+test("block comments nest at most 128 deep", () => {
+  // spec/16-lexical-and-grammar-reference.md
+  accept("source_file", "/* a /* b */ c */ val x = 1;", "/* outer\n  /* inner */\n  fnc f() -> int :: 1 end\n*/");
+  accept("source_file", "/*".repeat(128) + "*/".repeat(128) + " val x = 1;");
+  reject("source_file", "/*".repeat(129) + "*/".repeat(129) + " val x = 1;", "/* a /* b */ val x = 1;");
+});
+
+test("the owner's rulings on open surface forms", () => {
+  // decisions/2026-12-31-open-surface-forms.md
+  // Q1: literal tuple element selection.
+  accept("expression", "pair.0", "t.0.1", "r.unwrap().0", "result.0.current_term");
+  reject("expression", "pair.", "pair.-1");
+  accept("expression", "1.5", "x + 0.25");
+  // Q2: dotted builtin module paths.
+  accept("import_decl", "import sqlite from std.db.sqlite;", "import signals from std.process.signals;");
+  reject("import_decl", "import sqlite from std.db.;", "import x from std;");
+  // Q3: a capability argument.
+  accept("expression", "id_from_name(using authority, ns, name)", "q.assign_lock(using authority)");
+  reject("expression", "f(using)", "f(using using a)");
+  // Q4: one state block in a state container.
+  accept("state_container_decl", "define state container Q as pub val int cap = 1; state { let int n: 0; } end",
+    "define state container Q as let int n = 0; end");
+  reject("state_container_decl", "define state container Q as state { } state { } end");
+  // Q5: reserved words in a resource path.
+  accept("capability_decl", "define pub capability T for durable.tenant.authenticate as revocable true end");
+  reject("capability_decl", "define pub capability T for durable. as end");
+  // Q6: `default` stays reserved as a label; `fallback` is an ordinary one.
+  accept("expression", "args.get_string(\"db\", fallback = \"./data\")");
+  reject("expression", "args.get_string(\"db\", default = \"./data\")");
+  // Q7: options on a supervisor's own spawn_actor call.
+  accept("expression", "self.spawn_actor(L(), restart: #permanent) with { init { a = 1; } resources { mailbox_capacity = 2; } }");
+  reject("expression", "self.spawn_actor(L()) with { lifecycle { a = 1; } }", "other.spawn_actor(L()) with { init { a = 1; } }");
+  // Q9: `unary` is an actor modifier; replies still go through respond_with.
+  accept("source_file", "define unary actor AddService receives AddRequest as\n  receive(ActorMail<AddRequest> mail) -> void { mail.respond_with(1).or_throw(); }\nend");
+  reject("source_file", "define unary class A as end", "define unary struct A as end");
+  // Q10: historical forms stay rejected; `use namespace` is defined (static imports v2).
+  reject("source_file", "external mtd (Grain g) init(): void { }", "critical mtd (Grain g) visit(int count): int { return count; }");
+  reject("statement", "nb select { case writech ch, 1: { } }", "nb select { val v << ch -> { } }",
+    "using state.write(critical |state| -> { 1; });");
+  accept("statement", "select { val v << ch -> { } }", "self.handle_state(critical-write |state| -> { 1; });");
+  accept("source_file", "use namespace network.http;");
+});
+
+test("parametric bundles, inference binders and contextual literals", () => {
+  // language/parametric-bundles-inference-v1.md, decisions/2026-12-31-grammar-corpus-gaps.md
+  // GCG-11: bundles and inference binders.
+  accept("source_file", "type T = <type=int, size=5>;", "type X = T with {size=6};",
+    "type Fixed<E, const N> = <type=E, size=N>;", "type Base = <type=Particle, size=5, layout=soa>;");
+  accept("type", "Array<infer X from T>", "Tuple<infer T>", "Array<type=infer E, size=infer N>", "Array<type=int, size=5>");
+  // Bare `infer` reads as a type name here; rejecting it is a semantic rule.
+  reject("type", "Array<infer X extends T>", "Array<infer X from>");
+  reject("source_file", "type T = <>;", "type T = <type int>;");
+  // GCG-12: literals specialized by a bundle; runtime copy-update keeps its colon form.
+  accept("expression", "[1, 2, 3] with {type=int, size=3}", "[1, 2, 3] with T", "[1, 2, 3] as T",
+    "[1, 2, 3] as <type=int, size=3>", "T[1, 2, 3]", "Array<T>[1, 2, 3]", "[1, 2, 3] with {size=infer}",
+    "state with {phase: Phase.Done}");
+  reject("expression", "[1, 2, 3] with {type=int size=3}", "[1, 2, 3] with {type=}");
+  // GCG-13: contextual nominal construction and projection.
+  accept("expression", "make {x: 10, y: 20}", "new {name: \"a\"}", "make Particle {x: 1}",
+    "new Widget {name: \"a\"}", "X.type", "X.size", "new Pair<int>(1, 2)");
+  reject("expression", "make {x = 10}", "make Particle (x: 1)");
+});
+
