@@ -83,20 +83,20 @@ A SQLite provider uses a file selected by the trusted host, WAL, `synchronous=FU
 Nothing in this section is a rule.
 
 - **Event-sourced actors** (`define durable actor Name implements EventSourced<...>`) compile on Java and LLVM. See [event-sourced actors](../architecture/event-sourced-actors-v1.md).
-- **A durable actor with a `state` block and a `receive`**, the form this chapter describes, is not compiled by any backend yet. Java, .NET and LLVM only have a fixed counter and a state codec for it.
-- **On Java and .NET, the host can run an ordinary compiled actor as a durable one**, one actor per key (`AttoDurableKeyedActorsV1`). Both use the same SQLite tables and bytes, so either can continue an actor that the other saved. The rest of this section is about these.
+- **A durable actor with a `state` block and a `receive`**, the form this chapter describes, compiles on Java and .NET (atto-source.java#4304, atto-source.net#1479). The host runs it, one actor per key, with `AttoDurableKeyedActorsV1`. It never runs in memory only: `spawn` does not compile, and the other host APIs refuse it with `E_PERSISTENCE_IO`. LLVM has a fixed counter and a state codec for it.
+- **The same table also runs an ordinary compiled actor as a durable one**. Both backends use the same SQLite tables and bytes, so either can continue an actor that the other saved. The rest of this section is about this table.
 
 | | Java | .NET |
 |---|---|---|
 | Inbox, state and outbox in one transaction, fenced by the epoch | yes | yes |
-| State fields | `int`, `bool`, `String` | `int`, `bool`, `String` |
+| State fields | `int`, `bool`, `String`; enums of these only in an actor without the word `durable` | `int`, `bool`, `String`, enums of these, arrays of `int`, `bool` and plain enums |
 | Messages and outputs | `int`, `double`, `bool`, `String` | `int`, `bool`, `String` |
 | `await` in a receive | yes, it holds no thread | yes, it holds no thread |
 | Code changed by `atto-deploy` | yes | only for actors whose `receive` takes an `int` |
 | Killed with SIGKILL at random moments in tests | yes | yes, also as NativeAOT |
 | Timers, records in state | no | no |
 
-Both run the same `ledger.atto` unchanged and check the same stored schema, state and message bytes (atto-source.java#4241, atto-source.net#1442).
+Both run the same `ledger.atto` and `gauge.atto` (enums) unchanged and check the same stored schema, state and message bytes (atto-source.java#4241 and #4292, atto-source.net#1442 and #1470).
 
 Saved state of another version is converted by the rules of [chapter 27](27-actor-heaps-stacks-and-hot-upgrade.md) (atto-source.java#4175, atto-source.net#1392):
 
@@ -109,7 +109,7 @@ Both hosts can also change the code while the table runs:
 
 - Two versions can run at once. Each shard of keys runs on one of them, so a key never mixes versions. A rollout can start with some shards and continue or go back automatically, based on failed messages.
 - An operator does this with `atto-deploy`, where the table allows it, using the same commands as for actors whose state is only in memory. `stage` refuses a version that would stop an actor or from which the actors could not come back.
-- A promoted version is not stored. A restarted process runs the version it was built with, so the host must build the promoted version in before the next restart.
+- A promoted version can be stored, and a restarted process then starts on it (atto-source.java#4265, atto-source.net#1460). If the process dies between the promotion and storing it, it starts on the version it was built with, and the keys stop until the version is promoted again.
 - One process owns the table. Nothing yet decides which of several processes owns a shard, or notices that an owner has died.
 
 ## Conformance gates for every supported backend
