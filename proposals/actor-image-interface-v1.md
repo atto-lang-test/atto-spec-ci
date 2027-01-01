@@ -1,6 +1,6 @@
 # Native int actor image and its interface files v1
 
-Status: **PROPOSED**. The formats describe what two compilers already write; see [Evidence](#evidence). [Growth rules](#growth-rules) is new, and nothing enforces all of it yet.
+Status: **PROPOSED**. The formats describe what two compilers already write; see [Evidence](#evidence). The [growth rules](#growth-rules) are [decided](../decisions/2027-01-01-actor-image-growth-rules.md), and nothing enforces all of them yet.
 Applies the names from [generated header profiles](../language/header-ratification-v1.md) to actors. How an upgrade behaves is in [chapter 27, section 3](../spec/27-actor-heaps-stacks-and-hot-upgrade.md); this document covers only the formats.
 
 ## Problem
@@ -78,7 +78,7 @@ For a host that loads the image. Profile `atto-actor-image-int-v1`:
 | `upgrade_value` | what a derived upgrade gives this field when it is new. `null` if there is no such value, because `on_start` or a computed initializer sets it |
 | `migrations` | one `{"direction":"upgrade","fields":["total","count"]}` per block, or `"downgrade"`, in the order the code reads them, one per line |
 
-A host checks every value it can against the loaded image and refuses the file if one differs. It cannot check `replies`, because the image does not record it ([proposal](#first-use-replies)).
+A host checks every value it can against the loaded image and refuses the file if one differs. It cannot check `replies`, because the image does not record it unless it has the [traits table](#first-use-replies).
 
 `protocol_id` does not depend on `replies`. A new version that stops replying is therefore still compatible by ID, and a host has to compare `replies` itself.
 
@@ -112,6 +112,8 @@ These also end in `.attoabi` and describe something else: the functions of a lib
 
 ## Growth rules
 
+Decided 2027-01-01. They hold for every addition after version 1.
+
 1. The descriptor stays at eight words and a field at five. A host may rely on that for version 1.
 2. Anything new gets its own exported table, named like the others. Its first word is its size in bytes, so it can grow too. A host that does not know the table ignores it.
 3. If ignoring an addition would change what the actor does, the image also sets a new flag bit. A host refuses an image with a flag it does not know. Both existing hosts already do this.
@@ -122,7 +124,7 @@ No length field is needed in the descriptor: rule 1 fixes its size, and every la
 
 ### First use: `replies`
 
-The image does not record `replies`, so a host cannot check that value of the `.attoabi` file. Proposed: a table `atto_actor_T_traits_v1` with two words, its size (16) and 1 if the source contains `self.send`, otherwise 0. A host that knows the table checks the file against it. Older hosts are unaffected, and neither the file nor the image version changes.
+The image does not record `replies`, so a host cannot check that value of the `.attoabi` file. A table `atto_actor_T_traits_v1` adds it with two words: its size (16), and 1 if the source contains `self.send`, otherwise 0. A host that knows the table checks the file against it, and needs no file to know whether the actor replies. Older hosts are unaffected, and neither the file nor the image version changes. An image without the table makes no claim. Only images of int-only actors have it, because the older `on_message` form returns a value without `self.send`.
 
 ### Not proposed: message names
 
