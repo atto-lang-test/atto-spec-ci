@@ -59,6 +59,32 @@ end
 - **Several blocks.** One block covers one other schema. An actor may have several with different headers, so an actor can skip versions. Two blocks in the same direction with the same header are refused.
 - **Access.** The block runs as one CONTROL turn after the drain, with no other turn live. It therefore needs no `self.handle_state` and no `using` clause, and `self` is not in scope.
 
+### An enum whose cases changed
+
+Such an enum is another type, so a field that holds it is neither carried nor readable under the old name. The header needs no extra syntax for this. Keep the old enum as it was, give the new one another name, and convert the value with `match`:
+
+```atto
+define enum Level { Low, High }
+define enum Mood { Calm, Loud { by: int } }
+
+define actor Store as
+  let Mood mood = Mood.Calm;
+
+  upgrade from (Level level) as |old, s| -> {
+    s.mood = match old.level over
+      on Level.Low -> Mood.Calm,
+      on Level.High -> Mood.Loud { by: 1 }
+    end;
+  }
+  downgrade to (Level level) as |cur, s| -> {
+    s.level = match cur.mood over on Mood.Calm -> Level.Low, on Mood.Loud { by } -> Level.High end;
+  }
+  ...
+end
+```
+
+The old enum can be deleted once no live actor and no block uses it. `match` covers every case, so a case that the new version forgot is a compile error.
+
 ### Rolling back
 
 A `downgrade to` block follows the same rules and runs as a fresh upgrade (HU08). It is compiled into the **new** version, because the old image was built before the new schema existed.
@@ -116,14 +142,12 @@ The conformance registry stays `NOT_EXECUTED`. The [evidence file](https://githu
 Not covered yet:
 
 - **Linear fields (HU04).** No backend has a linear or owned resource field that a block could move.
-- **Enums.** On the general actors, a field whose enum type changed its cases counts as a different type, so it can be neither carried nor read. This page does not say whether the header should be able to name the old cases.
 - **`await` in a block.** It is outside what a block may contain, but no test names it.
 
 ## Next steps
 
 1. Add the same blocks to general actors on Java and .NET.
 2. Record Java and Cranelift evidence from runs whose logs name the cases.
-3. Decide how a header names the old cases of an enum that changed.
-4. Admit the grammar.
+3. Admit the grammar.
 
 One trap for every backend: a rename keeps the number of fields, so a shape check cannot tell the old layout from the new one. After a failed block the runtime must refuse code for the new layout until the actor is routed back to its old schema.
