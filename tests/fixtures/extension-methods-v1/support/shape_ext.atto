@@ -1,4 +1,6 @@
 // Support module: Point extension with the same name as an int extension.
+use namespace shape_ext;
+
 import type Point from "./shapes.atto";
 
 pub extension mtd (Point self) is_even(): bool {

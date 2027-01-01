@@ -8,3 +8,7 @@ extension mtd (int self) describe(): int {
 extension mtd (bool self) describe(): int {
     return 0;
 }
+
+pub fnc main(): int {
+    return 0;
+}

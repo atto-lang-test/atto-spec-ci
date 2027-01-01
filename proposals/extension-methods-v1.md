@@ -1,6 +1,6 @@
 # Extension methods v1
 
-**Status: PROPOSED / NOT_EXECUTED.** Source-language design only. No parser, checker, backend or guest execution is claimed. Tracked as S-69 in [open questions](../spec/12-open-questions.md) and as feature F12 in the [full-AOT feature matrix](../language/full-aot-feature-coverage-v1.md).
+**Status: PROPOSED, partly implemented.** The rules are still under review, apart from the two owner decisions in [section 14](#14-decisions). See [implementation status](#15-implementation-status). Tracked as S-69 in [open questions](../spec/12-open-questions.md) and as feature F12 in the [full-AOT feature matrix](../language/full-aot-feature-coverage-v1.md).
 
 ## 1. Motivation
 
@@ -187,3 +187,21 @@ The [target fixtures](../tests/fixtures/extension-methods-v1/README.md) cover th
 These settle those two points only; the rest of the proposal remains PROPOSED.
 
 **Open:** after v1, which should come first: generic receivers such as `List<T>`, consuming receivers, or uncalled method references?
+
+## 15. Implementation status
+
+As of 2027-01-01. This records what compilers do. It does not ratify the rules above.
+
+| Receiver | Rust/Wasm | LLVM | Java |
+| --- | --- | --- | --- |
+| `int`, `bool` | Merged ([#2318](https://github.com/atto-lang/atto-source.rs/pull/2318), [#2321](https://github.com/atto-lang/atto-source.rs/pull/2321)) | Merged ([#2512](https://github.com/atto-lang/atto-source.llvm/pull/2512), [#2743](https://github.com/atto-lang/atto-source.llvm/pull/2743)) | Merged ([#4215](https://github.com/atto-lang/atto-source.java/pull/4215)) |
+| `string` | Merged ([#2524](https://github.com/atto-lang/atto-source.rs/pull/2524)) | Merged ([#2832](https://github.com/atto-lang/atto-source.llvm/pull/2832)) | Merged ([#4215](https://github.com/atto-lang/atto-source.java/pull/4215)) |
+| Imported class | Merged ([#2532](https://github.com/atto-lang/atto-source.rs/pull/2532)) | Merged ([#2832](https://github.com/atto-lang/atto-source.llvm/pull/2832)) | `E_UNSUPPORTED` |
+| Imported struct | Draft ([#2563](https://github.com/atto-lang/atto-source.rs/pull/2563)) | Draft ([#2889](https://github.com/atto-lang/atto-source.llvm/pull/2889)) | Not tested |
+| Enum, record | `E_UNSUPPORTED` or an import error | Not implemented | Not tested |
+
+Shared executable cases are in [atto-platform-conformance](https://github.com/atto-lang/atto-platform-conformance/tree/main/fixtures/extension-methods-v1). Its README records the results for each backend.
+
+**Known gap, D2.** When two files declare the same namespace and one imports a class from the other to extend it, Rust accepts the program unless it also has to join the two files for another reason. The LLVM struct draft rejects it with `E_EXTENSION_OWNED`, as D2 requires. Neither struct draft applies D2 between two files that have no `use namespace` header and share a folder. A Rust fix is planned in [#2563](https://github.com/atto-lang/atto-source.rs/pull/2563).
+
+Re-exports, imports from another package, and the incremental-build rule in section 9 have no execution evidence.
