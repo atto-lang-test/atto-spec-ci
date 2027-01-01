@@ -136,7 +136,7 @@ writing recursion, with no `Box` or `indirect`, costs nothing and is kept.
 | .NET | Done ([#1472](https://github.com/atto-lang/atto-source.net/pull/1472)) |
 | Java | Done ([#4307](https://github.com/atto-lang/atto-source.java/pull/4307)). An arm of a match on a local `Option` may still take the value, which uses up the option |
 | Graal | Done ([#107](https://github.com/atto-lang/atto-source.graal/pull/107)), with the same `Option` gap as Java |
-| rs (browser compiler, `src/`) | Enums without fields |
+| rs (browser compiler, `src/`) | Done ([#2600](https://github.com/atto-lang/atto-source.rs/pull/2600)). Not yet in class fields, actors or suspending functions, or as the result of a ternary |
 | C | Enums without fields |
 | Others | No enums with fields |
 
