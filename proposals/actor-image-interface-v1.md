@@ -110,6 +110,8 @@ Only the suffix `.attoi` is decided. What such a file contains, and whether it i
 
 A file that describes the functions of a library unit also ends in `.attoabi`. Its `profile`, `atto-header-module-scalar-v1`, tells the two apart.
 
+The suffix says nothing about the version. A reader checks `profile` first and refuses a value it does not know, including a later version of one that it does.
+
 The polyglot host describes a running actor as JSON with `"format":"atto-actor-host-v1"`. That is [not an `.attoabi` file](../decisions/2027-01-01-actor-image-growth-rules.md#the-name-attoabi).
 
 ## Growth rules
