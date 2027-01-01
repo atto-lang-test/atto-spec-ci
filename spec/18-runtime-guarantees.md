@@ -73,7 +73,7 @@ Status of rules 5 to 8 (for item 7, the restart part):
 
 1. The failed turn's uncommitted work is discarded, and the supervisor receives the reason on CONTROL.
 2. The new incarnation gets fresh memory, runs initialization, and loads the last committed state.
-3. The message that was running is not redelivered, because it may be what caused the crash. A waiting caller receives a typed actor failure, and the supervisor receives a record of the loss.
+3. The message that was running is not redelivered, because it may be what caused the crash. A waiting caller receives a typed actor failure, and the supervisor receives a record of the loss. If the receive had taken a batch, this holds for every message in it ([decision](../decisions/2027-01-01-batch-receive-and-urgent-mail.md)).
 4. **Mail that was queued but never started carries over** to the new incarnation in its original order. It never ran, so this cannot duplicate work.
 
 This changes an existing rule. `ACTOR_RUNTIME_RESILIENCE_V1` section 9 says mail accepted by a failed incarnation is not replayed into a new one. An amendment is drafted but not yet merged.
@@ -118,7 +118,7 @@ A send during a turn reserves mailbox capacity and returns its admission result 
 
 The [reasons and details](../proposals/await-commit-boundary-v1.md) cover failure, cancellation, restart, cost and durable actors.
 
-**PROPOSED:** mail from one sender to one mailbox arrives in the order the sender's turns commit, and within a turn in the order it was sent. When one turn starts after another has committed, its mail always arrives later. Turns that overlap may commit in either order. There is no order between senders or across mailboxes.
+**PROPOSED:** mail from one sender to one mailbox arrives in the order the sender's turns commit, and within a turn in the order it was sent. When one turn starts after another has committed, its mail always arrives later. Turns that overlap may commit in either order. There is no order between senders or across mailboxes. If the receiving actor declares [urgent mail](../decisions/2027-01-01-batch-receive-and-urgent-mail.md), this order holds within each of its two queues, and an urgent message may start before older normal mail.
 
 **PROPOSED:** `mail.sequence` identifies an accepted send to a mailbox. Numbers are never reused. They may have gaps and may arrive out of number order, so a gap does not mean lost mail.
 

@@ -250,8 +250,33 @@ A supported actor hot upgrade MUST satisfy the remaining drain, generation, migr
     - `Closed` if generation N+1 cannot read the message. This keeps the wait finite;
     - `Full` if only generation N+1 can read it. The sender may try again.
 
+    The type of a request (`UnaryRequest<T>`) includes the answer `T` its caller was
+    promised. A request whose fields or answer type changed is old mail, and the code that
+    takes a request also answers it. A caller therefore gets one answer or an error, and
+    never an answer of another type.
+
     If the deadline expires with policy **cancel**, old mail that is left is a counted,
     reported loss. With policy **roll back**, generation N keeps all of it.
+
+    A restart does not weaken this rule. A message sent while the actor restarts gets the same
+    check, against the generation that will run. Old mail that was given up under **cancel** never
+    reaches generation N+1, even if the actor fails before it is counted.
+
+    An actor with
+    [urgent mail](../decisions/2027-01-01-batch-receive-and-urgent-mail.md) has two mail queues,
+    and this rule applies to each queue separately:
+    - while old mail is left in the normal queue, generation N also keeps handling urgent mail. The
+      limit on urgent messages in a row still holds, so the old mail finishes;
+    - normal mail behind the last old message in its queue waits for generation N+1. While it
+      waits, it does not count toward that limit, or old urgent mail could never finish;
+    - when no old mail is left in either queue, urgent mail waits for the switch too;
+    - a batch on generation N takes only messages that generation N may start;
+    - if generation N+1 declares other urgent variants, waiting mail is sorted into the new
+      queues at the switch, in the order it was delivered.
+
+    Mail whose sender has not committed yet counts as queued for this rule, in actors with one
+    queue too. Its `send` already returned `Ok`, so the switch waits until the sender's step
+    commits it or fails.
 
 ## 4. Restart
 

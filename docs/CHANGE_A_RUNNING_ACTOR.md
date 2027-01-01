@@ -85,6 +85,9 @@ before it takes a new version, and a refusal changes nothing.
 - **Queued messages** that the new code can read go to the new code. If one that it cannot
   read is in the queue, the old code handles the queue up to and including that message.
 - **New messages** wait in the mailbox meanwhile.
+- **Requests** get their answer from the code that takes them. If you change the answer type
+  of a request, the old code still answers the ones in the queue. A caller that sends the
+  old form later gets an error at once.
 
 This waiting has a time limit. Your operator chooses what happens when it is over:
 
@@ -133,9 +136,5 @@ On 2027-01-01, for actors with `receive(ActorMail<T>)`:
 | New code, new fields with literals | Yes | Yes | Yes |
 | Blocks for `int`, `bool`, `String` and enums | Yes | Yes | Yes, except in programs compiled ahead of time |
 | `cancel` when the time is over | Yes | No, always rolls back | Yes, from a host program |
-
-**Known gap:** on LLVM and Cranelift an actor whose state fields stay the same still takes
-the new code while an older receive is suspended.
-[atto-source.llvm #2894](https://github.com/atto-lang/atto-source.llvm/pull/2894) changes that.
 
 The Rust and WebAssembly compiler checks upgrades but cannot change a live actor.
