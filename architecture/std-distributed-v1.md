@@ -223,6 +223,12 @@ Code for these steps is in
   ([#3](https://github.com/atto-open-infra/atto-eventlog.rs/pull/3)), or as five
   processes that use Raft over TLS
   ([#6](https://github.com/atto-open-infra/atto-eventlog.rs/pull/6)).
+- **Who owns a stream.** An owner renews a lease, and a standby can take the stream
+  only when the lease ends or is released
+  ([#8](https://github.com/atto-open-infra/atto-eventlog.rs/pull/8)). The Raft leader
+  keeps leases in memory. As rule 2 says, a lease never permits an append.
+- **Snapshots.** An owner starts from the last snapshot and reads the later events
+  ([#9](https://github.com/atto-open-infra/atto-eventlog.rs/pull/9)).
 
 The tests run all processes on one machine and only simulate power loss. The
 actor is not a `define durable actor`. No obligation is claimed as passed.
