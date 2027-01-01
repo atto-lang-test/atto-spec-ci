@@ -43,6 +43,6 @@ in small ways, and every fix has to be made in each of them.
 
 | Backend | State |
 | --- | --- |
-| Java | [atto-source.java#4244](https://github.com/atto-lang/atto-source.java/pull/4244) |
+| Java | Merged ([atto-source.java#4244](https://github.com/atto-lang/atto-source.java/pull/4244)) |
 | Graal | [atto-source.graal#65](https://github.com/atto-lang/atto-source.graal/pull/65) |
 | rs, LLVM, Cranelift, .NET | They reject both spellings. They still lack some of the primitives |
