@@ -450,3 +450,12 @@ test("parametric bundles, inference binders and contextual literals", () => {
   reject("expression", "make {x = 10}", "make Particle (x: 1)");
 });
 
+test("a receiver named this is usable in the method body", () => {
+  // decisions/2026-12-31-method-receivers-and-field-writes.md, rule 2
+  accept("member", "release(mut this)() -> void { guard this.requests gt 0 { return; } set this.requests--; }",
+    "size(this)() -> int { ^ this.n; }");
+  accept("expression", "this.n + self.m");
+  accept("statement", "set this.requests--;", "set this.n <- 1;");
+  reject("statement", "val this = 1;");
+});
+
