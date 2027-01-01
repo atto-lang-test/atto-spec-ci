@@ -223,6 +223,18 @@
       ]
     },
     {
+      "doc": "decisions/2027-01-01-type-definitions-and-bare-shapes.md",
+      "productions": [
+        "closed_shape",
+        "literal_type",
+        "named_member",
+        "record_shape",
+        "shape_field",
+        "structural_type",
+        "type_statement"
+      ]
+    },
+    {
       "doc": "language/actor-event-sourcing-v1.md",
       "productions": [
         "actor_contract",
@@ -433,6 +445,7 @@
     {
       "doc": "language/collection-factory-spelling-target-v1.md",
       "productions": [
+        "closed_shape",
         "record_shape",
         "shape_field",
         "structural_type"
@@ -742,6 +755,7 @@
       "doc": "language/opaque-newtypes-bounds-const-generics-v1.md",
       "productions": [
         "bracket_tuple_type",
+        "closed_shape",
         "generic_param",
         "generic_params",
         "mut_type",
@@ -1028,6 +1042,7 @@
     {
       "doc": "language/structural-member-witness-v1.md",
       "productions": [
+        "closed_shape",
         "record_shape",
         "shape_field",
         "structural_type"
@@ -1036,6 +1051,7 @@
     {
       "doc": "language/structural-tilde-collection-factories-v1.md",
       "productions": [
+        "closed_shape",
         "record_shape",
         "shape_field",
         "structural_type"
@@ -1170,11 +1186,8 @@
         "annotation_decl",
         "block_item",
         "block_kind",
-        "literal_type",
         "marker_decl",
-        "named_block_decl",
-        "named_member",
-        "type_statement"
+        "named_block_decl"
       ]
     },
     {
@@ -1276,6 +1289,7 @@
         "call_type_arg",
         "call_type_args",
         "cast_suffix",
+        "closed_shape",
         "conversion_mark",
         "generic_param",
         "generic_params",
@@ -1438,6 +1452,7 @@
         "additive",
         "bang_intrinsic",
         "bracket_tuple_type",
+        "closed_shape",
         "comparison",
         "equality",
         "generic_param",

@@ -627,16 +627,20 @@ test("parameters that take an aggregate apart", () => {
   reject("param", "(x)", "{}", "(x: int y: int)");
 });
 
-test("open shapes need a mark", () => {
-  // language/structural-member-witness-v1.md
-  accept("type", "~{foo: int}", "structural {foo: int}", "struct{foo: int}");
-  reject("type", "{foo: int}", "~{}", "structural {foo}");
+test("a bare shape is closed and a marked one is open", () => {
+  // decisions/2027-01-01-type-definitions-and-bare-shapes.md,
+  // language/structural-member-witness-v1.md. Which fields a value may have is
+  // a type rule; the grammar only keeps `...` out of a closed shape.
+  accept("type", "{foo: int}", "{foo: int, bar: string | int}", "~{foo: int}", "structural {foo: int}", "struct{foo: int}");
+  reject("type", "{}", "{foo: int, ...}", "{foo?: int}", "~{}", "structural {foo}");
+  accept("function_decl", "fnc exact({x: int} p): int { return p.x; }", "fnc at_least(p: ~{x: int}): int { return p.x; }");
   accept("match_arm", "on is ~{foo: int} as val p -> p.foo");
 });
 
 test("declare, define and denote a type", () => {
-  // language/type-declarations-v1.md
-  accept("type_alias", "declare type Foo = bool | int;", "define type Foo as bool | int;", "define type Bar as interface Z { }",
+  // language/type-declarations-v1.md; the `=` form of `define type` is
+  // decisions/2027-01-01-type-definitions-and-bare-shapes.md
+  accept("type_alias", "define type Scores = Map<string, int>;", "declare type Foo = bool | int;", "define type Foo as bool | int;", "define type Bar as interface Z { }",
     "define type Bar2 as trait T { }", "denote type Dice = 1 | 2 | 3;", "denote type Pair<T> = (T, T);",
     "denote pub[pkg] type Status = #ready | #busy;");
   reject("type_alias", "declare type Foo as bool;", "define type Foo as bool | ;", "define type Foo as | bool;",

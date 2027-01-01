@@ -173,7 +173,7 @@ type             = primitive_type | named_type | generic_type
                  | callable_type | bracket_tuple_type | refined_type
                  | mut_type | dotted_callable_type | entry_type
                  | explicit_tuple_type | type_query | structural_type
-                 | bracket_collection_type ;
+                 | bracket_collection_type | closed_shape ;
 
 primitive_type   = "int" | "i8" | "i16" | "i32" | "i64"
                  | "u8" | "u16" | "u32" | "u64"
@@ -195,6 +195,7 @@ type_arg         = type | bundle_key "=" ( type | additive ) | additive
 (* `Borrow<T, lt=a>` (spec/27-inferred-lifetimes.md), `Array<T, R * C>`
    (language/opaque-newtypes-bounds-const-generics-v1.md). *)
 structural_type  = ( "~" | "structural" ) ( type | record_shape ) | "struct" record_shape ;
+closed_shape     = "{" shape_field { "," shape_field } [ "," ] "}" ;
 record_shape     = "{" shape_field { "," shape_field } [ "," "..." ] [ "," ] "}" ;
 shape_field      = ( identifier | string_literal ) ":" type ;
 (* TARGET 2027-01-01: language/structural-tilde-collection-factories-v1.md and
@@ -204,8 +205,8 @@ shape_field      = ( identifier | string_literal ) ":" type ;
    a required-field bound. `~{foo: int}`, `structural {foo: int}` and
    `struct{foo: int}` are open read-only shapes
    (language/structural-member-witness-v1.md, spec/02-types-and-patterns.md).
-   A shape with no mark, `{foo: int}`, is not a type here: the documents do
-   not agree whether it is open or closed. *)
+   A shape with no mark, `{foo: int}`, is closed
+   (decisions/2027-01-01-type-definitions-and-bare-shapes.md). *)
 array_type       = type "[" "]" | type "[" integer_literal "]" ;
 option_type      = "Option" "<" type ">" | type "?" ;
 result_type      = "Result" "<" type "," type ">" ;
@@ -1259,7 +1260,7 @@ annotated_body   = ( "<" type ">" | "(" type ")" ) lambda_body | type block_stmt
    parameter; `|| e` is an error. `const fnc f = x -> x + 5` is an error too,
    because `x -> e` is an Entry. *)
 
-aggregate_param  = aggregate_pattern [ ":" ( type | record_shape ) ]
+aggregate_param  = aggregate_pattern [ ":" type ]
                    [ "as" [ "rebind" ] [ "mut" ] identifier ] ;
 aggregate_pattern = "(" [ aggregate_item "," { aggregate_item "," } [ aggregate_item ] ] ")"
                  | [ named_type ] "{" aggregate_field { "," aggregate_field } [ "," ] "}" ;
@@ -1278,9 +1279,8 @@ named_member     = type | literal_type ;
 literal_type     = [ "-" ] integer_literal | string_literal | bool_literal | symbol_literal ;
 (* language/type-declarations-v1.md: `declare type X = T` is a contract,
    `define type X as T` a definition, and `denote type Dice = 1 | 2 | 3;` names a
-   complete type. That document makes `define type X = T` an error, and
-   language/unified-define-declarations-v1.md uses it, so type_alias keeps it
-   until the owner decides. *)
+   complete type. `define type X = T`, in type_alias, means the same as the form
+   with `as` (decisions/2027-01-01-type-definitions-and-bare-shapes.md). *)
 
 virtual_construction = "::" ( "new" "(" [ arg_list ] ")"
                    | "make" ( "(" [ arg_list ] ")" | "{" [ expression { "," expression } ] "}" ) ) ;

@@ -72,7 +72,7 @@
   ],
   "candidate": {
     "language/actor-behavioral-state-machine-v1.md": "`state machine as ... end`, `saga {}`, `migrate from`; \"not ratified grammar\"",
-    "language/anonymous-structural-shapes-v1.md": "unmarked `{x: int}` types; \"PROPOSED semantics\". spec/17 gives that form another meaning",
+    "language/anonymous-structural-shapes-v1.md": "literal field types, `{foo: \"dog\"}`; \"PROPOSED semantics\". The closed `{x: int}` form is mapped from its decision",
     "language/collection-subtypes-v1.md": "`extends Map<K, V>`; \"Proposed declaration forms (grammar integration required)\"",
     "language/custom-matcher-patterns-v1.md": "`const Pattern p = match |x| -> ...`; \"Status: draft\"",
     "language/destructure-capture-v1.md": "nested and typed captures, `((a) as p)`; \"candidate binding-pattern contract\"",
