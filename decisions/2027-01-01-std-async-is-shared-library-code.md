@@ -6,7 +6,7 @@ ruling. Rules 2 to 5 are its consequences.
 ## Rule
 
 ```atto
-import module future from "atto.std/future";
+import module future from std.future;
 
 val pages = await future.map_limit(urls, 4, fetch);
 val outcomes = await future.all_settled([a, b]);

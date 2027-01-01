@@ -76,6 +76,14 @@ end
 
 Conflicting state loans obey the state confinement rules during receives. Messages may be rejected due to full/closed inbox, stale actor generation, invalid payload, cancelled sender or missing authority. No backend may silently drop a message while returning success.
 
+**Batch receive and urgent mail (TARGET, [decided 2027-01-01](../decisions/2027-01-01-batch-receive-and-urgent-mail.md)).**
+
+- A receive may call `mail.take_following(limit, condition)` to take more waiting messages from the front of its mailbox. The call never waits, never skips a message, and stands outside `handle_state`. `receive` still takes exactly one `ActorMail<T>`.
+- An actor may name urgent variants of the enum it receives, as in `#[mailbox_capacity(1024), urgent_mail(QueueMsg.Ack, capacity: 64)]`. Urgent mail starts first and has its own places within the mailbox. While normal mail waits, at most 8 urgent messages in a row may start.
+- Urgent mail is still DATA. It carries no authority and never passes CONTROL.
+
+The [proposal](../proposals/batch-receive-and-urgent-mail-v1.md) has the full rules. No backend has built them.
+
 ## Lifecycle
 
 Conceptual lifecycle: allocate identity and quotas → initialize owned state → run reserved `on_start()` → publish ready → receive DATA/control-admitted turns → stop/cancel/fail → run finalization/`tear_down()` → physically retire owned resources → settle `done`. Construction must not implicitly inject a user message into `receive`.
