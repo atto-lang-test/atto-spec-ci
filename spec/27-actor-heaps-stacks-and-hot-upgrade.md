@@ -253,6 +253,12 @@ A supported actor hot upgrade MUST satisfy the remaining drain, generation, migr
     If the deadline expires with policy **cancel**, old mail that is left is a counted,
     reported loss. With policy **roll back**, generation N keeps all of it.
 
+### 3.5 Several kinds of actors
+
+A change can touch several kinds of actors that send each other messages. The order in
+which they switch, and which of them switch together, is worked out from their message
+types: [one release plan](../proposals/actor-release-plan-v1.md).
+
 ## 4. Restart
 
 20. A restart creates a new incarnation. It gets:

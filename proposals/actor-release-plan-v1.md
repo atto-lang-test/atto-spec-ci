@@ -1,6 +1,6 @@
 # Upgrade several kinds of actors as one release, v1
 
-Status: **proposal**, 2027-01-01. Needs a decision by the language owner. No compiler implements it. It adds no syntax.
+Status: **accepted direction**, 2027-01-01. The language owner left the two open questions to the recommendations made here, see [Decisions](#decisions). No compiler implements it yet. It adds no syntax.
 Extends [chapter 27, section 3](../spec/27-actor-heaps-stacks-and-hot-upgrade.md) and the [deployment API](../architecture/actor-deployment-api-v1.md).
 
 ## Problem
@@ -35,7 +35,7 @@ RP1. These answers form a graph of "must not switch before". Kinds on a cycle of
 
 RP2. A reply is a message from the actor that answers to the actor that asks, and counts as such. Messages within one kind do not change the order, because a step switches all actors of a kind. They matter for a canary (RP10).
 
-RP3. Senders are found by type: every kind that can hold an `ActorRef<M>` counts as a sender to every kind that receives `M`. This can find a pair that never talks. It cannot miss one.
+RP3. Senders are found by type: every kind that can hold an `ActorRef<M>` counts as a sender to every kind that receives `M`. This can find a pair that never talks. It cannot miss one. A compiler that sees all code a kind can run may count only the kinds that contain a send of `M`.
 
 RP4. Code outside actors cannot be upgraded ([section 3.0](../spec/27-actor-heaps-stacks-and-hot-upgrade.md)), so `main`, hosts and kinds that are not part of the release never switch. If the plan would need one of them to switch, the release is refused before anything is staged. The message names the two kinds and the message type.
 
@@ -105,10 +105,12 @@ What it takes from OTP: one plan for the whole release, a joint switch of proces
 
 Three wrong planners are run as controls, and each one is caught: always senders first, one kind at a time on a cycle, and ignoring kinds that cannot switch. The model checks the rule, not a runtime. It does not cover the drain of a group, stored messages (RP4a), deadlines or crashes.
 
-## Open questions for the owner
+## Decisions
 
-1. Should a group switch together by default, or only if the operator allows it? This proposal says by default, since a group is the smallest step that is safe.
-2. Should RP3 count every `ActorRef<M>`, or should an author be able to say that two kinds never talk? This proposal offers no such statement, because a wrong one would lose the guarantee.
+Two questions were open. On 2027-01-01 the owner told the author of this proposal to settle them, and its recommendations stand:
+
+1. **A group switches together by default.** It is the smallest step that is safe. The plan names the group and its kinds before anything changes.
+2. **An author cannot say that two kinds never talk.** A wrong statement would lose the guarantee without a warning. An implementation may leave out a pair of kinds when the compiler proves that the sender has no code that sends the message.
 
 ## AI provenance
 
