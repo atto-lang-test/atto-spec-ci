@@ -90,12 +90,12 @@ end
 - **HU-M1** Every field of `New` has exactly one source: a moved or converted old field, or an explicit default.
 - **HU-M2** Every field of `Old` is moved, converted or explicitly dropped. A linear resource field (TX) must be moved into `New` or discharged by an authorized cleanup. It may never be implicitly discarded.
 - **HU-M3** The guest `migrate` performs no I/O, has no `await`, does not allocate outside the staged heap, and is bounded by the declared budget (§3.3 item 16, CBC03, CBC05). This restricts guest code only. The runtime's own scrubbed staging buffers (for example the two in llvm #2146) are runtime-internal and are accounted for separately.
-- **HU-M4** Identical schemas need no `migrate` (§3.3 item 15). Differing schemas without one are a compile-time error, not a runtime layout refusal.
+- **HU-M4** Identical schemas need no `migrate` (§3.3 item 15), and neither does a derivable change (§3.3 item 16). Any other change without one is a compile-time error where the old schema is available. Staging always refuses it as well.
 - **HU-M5** Contracts compose across the upgrade. `migrate` discharges `invariant_N(old) ⇒ invariant_N+1(result)` as a CBC06 verification condition. UNKNOWN or timeout cannot admit a strict-verified upgrade.
 
 ### HU-P — protocol and session compatibility
 
-- **HU-P1** Every message type accepted by generation N for which the upgrade declares no conversion is either unchanged or rejected to its sender as a typed failure (§3.4). It is never dropped and never delivered against the wrong type.
+- **HU-P1** Every message type accepted by generation N for which the upgrade declares no conversion is either unchanged or handled by generation N before the switch (chapter 27, §3.4). It is never dropped and never delivered against the wrong type.
 - **HU-P2** Every live session endpoint held by a client against N must, after publication, still be dual to N+1. This requires a declared state map from N's protocol graph to N+1's that is a simulation: each message accepted at state *s* is accepted at *map(s)* with a compatible reply type and cardinality. Otherwise the upgrade either waits (within the drain deadline) for the session to reach a terminal state, or settles it with the generation-fenced failure of CBC16/#665 P3. The handle is never silently reinterpreted.
 - **HU-P3** Pending correlated replies stay generation-bound and single-use. A reply minted by N cannot settle a request committed under N+1.
 
@@ -126,14 +126,14 @@ The static checks above do not remove runtime checks. The heap-side runtime refu
 Every negative fixture must parse, include a paired positive, exercise the named obligation (not merely fail to parse) and emit no guest artifact.
 
 - **HU01** Identical-schema upgrade needs no `migrate`; publication keeps the heap. (positive)
-- **HU02** Schema change without `migrate` is rejected at compile time. (negative)
+- **HU02** A schema change that is not derivable, such as a removed, renamed or retyped field, is rejected without `migrate`: at compile time where the old schema is available, and always at staging. Its paired positive adds a field with a literal initializer and needs no `migrate`. (negative)
 - **HU03** A new field without a source or default is rejected. (negative)
 - **HU04** An old linear resource field neither moved nor discharged is rejected. (negative)
 - **HU05** A `migrate` that reads `old` after moving it, or that returns `old` while also yielding `New`, is rejected. (negative)
 - **HU06** A `migrate` with I/O, `await` or unbounded allocation is rejected. (negative)
 - **HU07** A `migrate` with a failure path returns the old state; the runtime receipt shows the old heap digest unchanged. (positive)
 - **HU08** A post-publication downgrade without a reverse migrator yields `RollbackUnavailable`; with one, it runs as a fresh upgrade. (positive and negative)
-- **HU09** A queued message whose type changed without a conversion is rejected to its sender with a typed failure, not dropped. (negative)
+- **HU09** A queued message whose type changed without a conversion runs on generation N before the switch. It is not dropped and not delivered to N+1. (positive)
 - **HU10** A live session whose state graph has no simulation map into N+1 is settled with a generation-fenced failure or waited out; a valid map is accepted. (positive and negative)
 - **HU11** A stale N reply cannot settle an N+1 request. (negative)
 - **HU12** A silently widened effect row (for example a new I/O effect) is rejected without deployer admission. (negative)
@@ -141,6 +141,10 @@ Every negative fixture must parse, include a paired positive, exercise the named
 - **HU14** An upgrade whose staged heap would exceed the budget is refused before the old heap is touched. (negative)
 - **HU15** A schema-changing canary without a reverse migrator cannot plan "return canaries to N"; the plan is rejected as promote-all or abort-before-first-turn. (negative)
 - **HU16** Cross-backend: for the same pinned source, each of Java, Rust and LLVM produces either the same upgrade outcome and receipts, or a static exclusion with a recorded reason (for example, a case that is a compile error on Rust). Silent divergence fails (CBC19). (positive)
+- **HU17** The state holds `Money price`, and the new version changes a field inside `Money`. The upgrade is refused before the old state is touched, although the field's name and type name are unchanged. See [same-type rule](canonical-type-digests-v1.md). (negative)
+- **HU18** A queued message whose type name is unchanged but whose nested type changed runs on generation N before the switch. Once the upgrade is under way, a new send of the old message returns a typed error. (positive and negative)
+- **HU19** An upgrade that changes only comments, method bodies or the order of state fields carries every field. (positive)
+- **HU20** The message type is an enum and the new version adds a variant. Queued messages of unchanged variants are delivered as the same variant, even if discriminants moved. A queued message whose own variant was removed or changed runs on generation N before the switch. If the deadline expires first under the roll-back policy, generation N stays. (positive and negative)
 
 ## Executable reference (abstract, SMT)
 
@@ -168,7 +172,7 @@ Status: **BOUNDED_VERIFIED** only for this abstract model within its stated assu
 
 1. Owner review of the commit-point reading and of whether HU-P2 session simulation belongs in v1 or v2.
 2. Reconcile with #665 (header and branching syntax), chapter 27 §3.3 and #662. Choose the `upgrade`/`migrate`/`reverse` spelling.
-3. Write the conformance fixtures HU01–HU16 in `atto-platform-conformance` (paired positives and negatives, no `.py`).
+3. Write the conformance fixtures HU01–HU20 in `atto-platform-conformance` (paired positives and negatives, no `.py`).
 4. Add the typed HIR/MIR obligations: descriptor diff, `migrate` totality, linear discharge, effect-row subset.
 5. Build a guest slice on Java, Rust and LLVM against the existing runtime refusals (#2146, #2145).
 6. Collect exact-head stepful CI receipts.

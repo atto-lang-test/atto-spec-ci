@@ -88,7 +88,8 @@ it does not change that decision's interim gate.
     `yield` / `yield*`, `throw!` / `raise!` / `panic!`, lifecycle bangs;
   - I/O and calls: directional I/O, paren-free calls, `do nb`.
 - **Expressions:**
-  - operators: word comparisons, integer `&` / `|` / `^^`, shifts `<<<` /
+  - operators: word comparisons, integer `&` / `|`, `^^` / `xor` (Boolean or integer by type, see
+    [Boolean operators](../docs/CANONICAL_BOOLEAN_OPERATORS_V1.md)), shifts `<<<` /
     `>>>` / `ashr`, ternary, `is` tests, ownership arguments, `trap!`;
   - callable members `::do` / `::call` / `::partial` / `::curry` / `::ref` /
     `::signature!`;

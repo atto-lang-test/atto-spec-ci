@@ -1,6 +1,6 @@
 # Actor initialization conformance
 
-These fixtures target the proposed integer profile of [grouped actor spawn](../../language/actor-spawn-options-v1.md). The source uses the current Java field and spawn syntax to isolate startup behavior. Explicit supervisor selection, sealed state lowering and other backends require separate verification.
+These fixtures target the proposed integer profile of [grouped actor spawn](../../language/actor-spawn-options-v1.md). The source uses the current Java spawn syntax to isolate startup behavior, and reaches actor fields through `handle_state`, as every actor must. Explicit supervisor selection, sealed state lowering and other backends require separate verification.
 
 | Input | Test procedure | Expected result |
 | --- | --- | --- |
@@ -11,5 +11,5 @@ These fixtures target the proposed integer profile of [grouped actor spawn](../.
 Additional cases derived from `snapshot.atto` follow.
 
 - Replace `define actor` with `define isoactor`. Require identical output.
-- Wrap the assignment to `self.count` in `if data.step != 2; do ... fi` so the first worker leaves its required field uninitialized. The first READY must fail. No successful DATA result may escape from that worker.
+- Wrap the assignment to `s.count` in `if data.step != 2; do ... fi` so the first worker leaves its required field uninitialized. The first READY must fail. No successful DATA result may escape from that worker.
 - Add `fnc mark(int n): int { stdio.stdout.write(n); return n; }` at file scope. In the first spawn only, replace `step = step; seed = 40;` with `step = mark(step); seed = mark(40);`. Require `24042|49`, proving source order and exactly one evaluation.

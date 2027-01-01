@@ -4,3 +4,7 @@
 pub mtd (int self) is_odd(): bool {
     return Integer.rem(self, 2) != 0;
 }
+
+pub fnc main(): int {
+    return 0;
+}

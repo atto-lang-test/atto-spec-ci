@@ -9,3 +9,7 @@ extension mtd (Point self) scaled_sum(int factor): int {
 fnc check(Point p): int {
     return p.scaled_sum(2);
 }
+
+pub fnc main(): int {
+    return 0;
+}

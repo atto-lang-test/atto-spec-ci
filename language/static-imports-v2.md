@@ -49,14 +49,14 @@ The external names and dotted lexical bindings are allowed even if they resemble
 
 ### Import kind default and keyword synonyms
 
-`namespace` is the default import kind. In the namespace from-import form, omitting the kind is exactly equivalent to writing `namespace`, and `ns` is an exact synonym for `namespace` everywhere a namespace kind keyword is accepted (namespace imports, mixed lists, direct qualified imports and built-in selectors). `module` is not a namespace synonym: `import module name from source;` explicitly selects a declared public `module` of that name and must fail if no such module is exported; it is never synthesized from a namespace.
+`namespace` is the default import kind. In the namespace from-import form, omitting the kind is exactly equivalent to writing `namespace`, and `ns` is an exact synonym for `namespace` everywhere a namespace kind keyword is accepted (namespace imports, mixed lists, direct qualified imports and built-in selectors). `module` is not a namespace synonym: `import module name from source;` explicitly selects a declared `module` of that name. The module must be public, or belong to the importing file's own package ([decision](../decisions/2026-12-31-module-import-visibility.md)). The import must fail if no such module is visible; it is never synthesized from a namespace.
 
 | Import | Effective kind | Static binding |
 | --- | --- | --- |
 | `import demo from "+src/common";` | namespace (default) | namespace `demo` |
 | `import namespace demo from "+src/common";` | namespace | namespace `demo` |
 | `import ns demo from "+src/common";` | namespace | namespace `demo` |
-| `import module demo from "+src/common";` | module | declared public module `demo` only |
+| `import module demo from "+src/common";` | module | declared module `demo` only; it is in the same package, so it needs no `pub` |
 
 The same equivalences hold for every source domain. The following are independent examples, not one conflict-free source file; the quoted string form is canonical and the unquoted project-root form denotes the same project source only as legacy compatibility:
 
@@ -141,6 +141,10 @@ For `std.io`, `io` (or any other alias) denotes that single library unit's publi
 
 ### 2.1 Mixed-kind selectors with explicit delimited groups
 
+> **Status (2027-01-01):** the nominal compilers of Cranelift (atto-source.cranelift
+> #1314) and LLVM (atto-source.llvm #2853) accept these lists and the homogeneous
+> shorthand. Section 2.2 is not implemented there.
+
 An outer pair of parentheses or square brackets may introduce a heterogeneous selection list. An outer delimiter is not required when every top-level item specifies its kind. Same-kind groups may use either kind-first spelling, such as `class (C, D)` or `class [C, D]`, or the earlier kind-inside spelling, such as `(class C, D)` or `[class C, D]`. Parentheses and square brackets are interchangeable at each grouping position independently; each opening delimiter must match its own closing delimiter. All are static syntax, not runtime tuple, array, call or destructuring expressions.
 
 ```atto
@@ -220,7 +224,7 @@ import std.{
 import std.collections.{self as col, HashMap, HashSet};
 ```
 
-Examples are alternatives, not one scope. An untyped direct leaf selects a unique static public declaration, inferring its kind from the authenticated export table, not the runtime type of an expression. A typed leaf asserts its declaration kind; `namespace` and `ns` are synonymous assertions of namespace kind, and `module` asserts a declared public module. Ordinary leaves bind the final component or an explicit alias; the previously specified special form import namespace std.collections; preserves its exact qualified binding (the `ns` spelling is identical). A direct unaliased builtin namespace leaf may expose its natural and full name as in section 5. The self leaf binds the current group prefix itself (natural final name or explicit alias), not a runtime receiver. A group expands recursively into explicit leaves, with no implicit import of every other member or automatic runtime initialization. Each leaf kind is independent in a brace tree (as with top-level mixed-list items; only explicitly delimited same-kind groups inherit a kind). Nonempty nested brace groups permit one trailing comma. Braces are only import-tree syntax after a dotted prefix, never destructuring in a from-list. No new flattened wildcard import (import std.collections.*;) in this draft; retain legacy star-as namespace compatibility only.
+Examples are alternatives, not one scope. An untyped direct leaf selects a unique static public declaration, inferring its kind from the authenticated export table, not the runtime type of an expression. A typed leaf asserts its declaration kind; `namespace` and `ns` are synonymous assertions of namespace kind, and `module` asserts a declared module that is public or in the same package. Ordinary leaves bind the final component or an explicit alias; the previously specified special form import namespace std.collections; preserves its exact qualified binding (the `ns` spelling is identical). A direct unaliased builtin namespace leaf may expose its natural and full name as in section 5. The self leaf binds the current group prefix itself (natural final name or explicit alias), not a runtime receiver. A group expands recursively into explicit leaves, with no implicit import of every other member or automatic runtime initialization. Each leaf kind is independent in a brace tree (as with top-level mixed-list items; only explicitly delimited same-kind groups inherit a kind). Nonempty nested brace groups permit one trailing comma. Braces are only import-tree syntax after a dotted prefix, never destructuring in a from-list. No new flattened wildcard import (import std.collections.*;) in this draft; retain legacy star-as namespace compatibility only.
 
 ```atto
 use namespace network.http;

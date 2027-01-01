@@ -8,9 +8,7 @@
         "annotation_decl",
         "block_item",
         "block_kind",
-        "capability_decl",
         "marker_decl",
-        "module_decl",
         "named_block_decl"
       ]
     },
@@ -18,9 +16,20 @@
       "doc": "decisions/2026-12-22-actor-hop-fences.md",
       "productions": [
         "actor_handler",
-        "actor_method",
         "handle_state_expr",
         "new_expr"
+      ]
+    },
+    {
+      "doc": "decisions/2026-12-22-drop-cleanup-ordering.md",
+      "productions": [
+        "break_stmt",
+        "continue_stmt",
+        "defer_stmt",
+        "drop_stmt",
+        "for_binding",
+        "for_update",
+        "loop_stmt"
       ]
     },
     {
@@ -30,15 +39,202 @@
       ]
     },
     {
+      "doc": "decisions/2026-12-31-arrow-borrows.md",
+      "productions": [
+        "binding_kind",
+        "binding_note",
+        "const_local",
+        "initializer",
+        "let_decl",
+        "statement",
+        "val_decl"
+      ]
+    },
+    {
+      "doc": "decisions/2026-12-31-dotted-module-names.md",
+      "productions": [
+        "builtin_name",
+        "direct_import",
+        "direct_path",
+        "direct_tree",
+        "export_list",
+        "export_spec",
+        "external_source",
+        "group_leaf",
+        "import_decl",
+        "import_group",
+        "import_kind",
+        "import_root",
+        "import_source",
+        "mixed_import",
+        "mixed_item",
+        "mixed_items",
+        "module_decl",
+        "module_kind",
+        "namespace_import",
+        "namespace_kind",
+        "namespace_list",
+        "namespace_spec",
+        "package_import",
+        "typed_import",
+        "wildcard_import"
+      ]
+    },
+    {
+      "doc": "decisions/2026-12-31-function-types-and-async.md",
+      "productions": [
+        "callable_type",
+        "effect",
+        "suspend_effect",
+        "visibility"
+      ]
+    },
+    {
+      "doc": "decisions/2026-12-31-grammar-corpus-gaps.md",
+      "productions": [
+        "break_stmt",
+        "bundle_clause",
+        "bundle_entry",
+        "bundle_key",
+        "bundle_literal",
+        "bundle_value",
+        "const_decl",
+        "construct_expr",
+        "contextual_literal",
+        "continue_stmt",
+        "defer_stmt",
+        "drop_stmt",
+        "for_binding",
+        "for_update",
+        "generic_type",
+        "loop_stmt",
+        "match_arm",
+        "match_stmt",
+        "named_type",
+        "ownership_arg",
+        "primitive_type",
+        "type",
+        "type_alias",
+        "type_arg"
+      ]
+    },
+    {
+      "doc": "decisions/2026-12-31-method-receivers-and-field-writes.md",
+      "productions": [
+        "actor_method",
+        "callable_signature",
+        "inline_receiver",
+        "interface_decl",
+        "self_params",
+        "trait_decl"
+      ]
+    },
+    {
+      "doc": "decisions/2026-12-31-open-surface-forms.md",
+      "productions": [
+        "actor_modifier",
+        "arg",
+        "arg_list",
+        "await_expr",
+        "builtin_name",
+        "call_expr",
+        "capability_decl",
+        "direct_import",
+        "direct_path",
+        "direct_tree",
+        "export_list",
+        "export_spec",
+        "external_source",
+        "group_leaf",
+        "import_decl",
+        "import_group",
+        "import_kind",
+        "import_root",
+        "import_source",
+        "literal",
+        "mixed_import",
+        "mixed_item",
+        "mixed_items",
+        "module_kind",
+        "namespace_import",
+        "namespace_kind",
+        "namespace_list",
+        "namespace_spec",
+        "package_import",
+        "postfix",
+        "postfix_op",
+        "resource_path",
+        "schedule_field",
+        "scheduling_clause",
+        "spawn_expr",
+        "state_container_decl",
+        "typed_import",
+        "wildcard_import"
+      ]
+    },
+    {
+      "doc": "decisions/2026-12-31-ownership-operators-call-site-only.md",
+      "productions": [
+        "array_type",
+        "function_type",
+        "option_type",
+        "ownership_arg",
+        "param",
+        "param_list",
+        "ref_type",
+        "result_type",
+        "tuple_type",
+        "union_type"
+      ]
+    },
+    {
+      "doc": "decisions/2026-12-31-plain-data-enums-in-actors.md",
+      "productions": [
+        "actor_contract",
+        "actor_field",
+        "actor_members",
+        "enum_case",
+        "enum_decl",
+        "enum_field",
+        "primary",
+        "variant_value"
+      ]
+    },
+    {
+      "doc": "decisions/2027-01-01-generic-enum-variants.md",
+      "productions": [
+        "enum_case",
+        "enum_decl",
+        "enum_field",
+        "generic_variant",
+        "variant_with"
+      ]
+    },
+    {
+      "doc": "decisions/2027-01-01-type-argument-clause.md",
+      "productions": [
+        "bundle_clause",
+        "bundle_entry",
+        "bundle_key",
+        "bundle_literal",
+        "bundle_value",
+        "type_alias"
+      ]
+    },
+    {
       "doc": "language/actor-event-sourcing-v1.md",
       "productions": [
-        "actor_modifier"
+        "actor_contract",
+        "actor_field",
+        "actor_members"
       ]
     },
     {
       "doc": "language/actor-execution-classes-v1.md",
       "productions": [
-        "actor_modifier"
+        "actor_contract",
+        "actor_field",
+        "actor_members"
       ]
     },
     {
@@ -63,21 +259,48 @@
         "protocol_decl",
         "protocol_state",
         "protocol_transition",
-        "state_container_decl",
         "virtual_actor_decl"
+      ]
+    },
+    {
+      "doc": "language/actor-scheduling-policy-v1.md",
+      "productions": [
+        "await_expr",
+        "schedule_field",
+        "scheduling_clause",
+        "spawn_expr"
       ]
     },
     {
       "doc": "language/actor-spawn-options-v1.md",
       "productions": [
-        "actor_contract",
-        "actor_members",
         "await_expr",
         "init_block",
+        "schedule_field",
+        "scheduling_clause",
         "spawn_expr",
         "spawn_section",
         "spawn_setting",
         "state_decl"
+      ]
+    },
+    {
+      "doc": "language/actor-spawns-effect-v1.md",
+      "productions": [
+        "effect",
+        "suspend_effect",
+        "visibility"
+      ]
+    },
+    {
+      "doc": "language/adt-actor-supervision-v1.md",
+      "productions": [
+        "do_match_stmt",
+        "enum_case",
+        "enum_decl",
+        "enum_field",
+        "pattern",
+        "variant_pattern"
       ]
     },
     {
@@ -145,6 +368,10 @@
       "doc": "language/capability-declarations-v1.md",
       "productions": [
         "actor_decl",
+        "arg",
+        "arg_list",
+        "call_expr",
+        "literal",
         "param",
         "param_list"
       ]
@@ -163,11 +390,9 @@
       "productions": [
         "callable_clause",
         "callable_result",
-        "effect",
         "failure_clause",
         "function_decl",
-        "return_first_mark",
-        "visibility"
+        "return_first_mark"
       ]
     },
     {
@@ -177,9 +402,21 @@
       ]
     },
     {
+      "doc": "language/collection-factory-spelling-target-v1.md",
+      "productions": [
+        "record_shape",
+        "shape_field",
+        "structural_type"
+      ]
+    },
+    {
       "doc": "language/counted-select-v1.md",
       "productions": [
+        "arm_end",
+        "arm_introducer",
+        "arm_option",
         "arm_policy",
+        "arm_receiver",
         "channel_op",
         "select_arm",
         "select_expr",
@@ -200,44 +437,16 @@
         "annotation_decl",
         "block_item",
         "block_kind",
-        "capability_decl",
         "marker_decl",
-        "module_decl",
         "named_block_decl"
       ]
     },
     {
       "doc": "language/default-namespace-and-reexports-v1.md",
       "productions": [
-        "builtin_name",
-        "direct_import",
-        "direct_path",
-        "direct_tree",
-        "export_list",
-        "export_spec",
-        "external_source",
-        "group_leaf",
-        "import_decl",
-        "import_group",
-        "import_kind",
-        "import_root",
-        "import_source",
-        "mixed_import",
-        "mixed_item",
-        "mixed_items",
-        "module_kind",
-        "namespace_import",
-        "namespace_kind",
-        "namespace_list",
-        "namespace_spec",
-        "package_import",
-        "project_path",
-        "qualified_name",
         "reexport_decl",
         "reexport_kind",
-        "reexport_spec",
-        "typed_import",
-        "wildcard_import"
+        "reexport_spec"
       ]
     },
     {
@@ -258,12 +467,11 @@
       "doc": "language/explicit-invocation-v1.md",
       "productions": [
         "bare_call_stmt",
+        "const_decl",
         "explicit_bang",
         "explicit_call",
         "explicit_mark",
         "member_name",
-        "postfix",
-        "postfix_op",
         "virtual_head",
         "virtual_name"
       ]
@@ -281,9 +489,7 @@
         "annotation_decl",
         "block_item",
         "block_kind",
-        "capability_decl",
         "marker_decl",
-        "module_decl",
         "named_block_decl"
       ]
     },
@@ -292,55 +498,25 @@
       "productions": [
         "arm_binding",
         "arm_body",
-        "match_arm",
-        "match_stmt",
+        "pattern_value",
         "switch_arm"
       ]
     },
     {
       "doc": "language/implicit-argument-borrow-v1.md",
       "productions": [
-        "array_type",
-        "function_type",
-        "option_type",
         "ownership_arg",
         "param",
-        "param_list",
-        "ref_type",
-        "result_type",
-        "tuple_type",
-        "union_type"
+        "param_list"
       ]
     },
     {
       "doc": "language/import-selectors-v1.md",
       "productions": [
-        "builtin_name",
-        "direct_import",
-        "direct_path",
-        "direct_tree",
-        "export_list",
-        "export_spec",
-        "external_source",
-        "group_leaf",
-        "import_decl",
-        "import_group",
-        "import_kind",
-        "import_root",
-        "import_source",
-        "mixed_import",
-        "mixed_item",
-        "mixed_items",
-        "module_kind",
-        "namespace_import",
-        "namespace_kind",
-        "namespace_list",
-        "namespace_spec",
-        "package_import",
-        "project_path",
-        "qualified_name",
-        "typed_import",
-        "wildcard_import"
+        "module_decl",
+        "reexport_decl",
+        "reexport_kind",
+        "reexport_spec"
       ]
     },
     {
@@ -404,8 +580,6 @@
       "productions": [
         "arm_binding",
         "arm_body",
-        "match_arm",
-        "match_stmt",
         "switch_arm"
       ]
     },
@@ -414,13 +588,6 @@
       "productions": [
         "await_stmt",
         "block_stmt",
-        "break_stmt",
-        "continue_stmt",
-        "defer_stmt",
-        "drop_stmt",
-        "for_binding",
-        "for_update",
-        "loop_stmt",
         "receive_stmt",
         "send_stmt",
         "set_expr",
@@ -445,27 +612,21 @@
     {
       "doc": "language/named-argument-punning-v1.md",
       "productions": [
-        "arg",
-        "arg_list",
-        "call_expr",
-        "literal"
+        "argument"
       ]
     },
     {
       "doc": "language/opaque-newtypes-bounds-const-generics-v1.md",
       "productions": [
         "bracket_tuple_type",
-        "const_decl",
         "generic_param",
         "generic_params",
-        "generic_type",
         "mut_type",
-        "named_type",
         "newtype_decl",
-        "primitive_type",
+        "record_shape",
         "refined_type",
-        "type",
-        "type_arg",
+        "shape_field",
+        "structural_type",
         "type_list"
       ]
     },
@@ -501,38 +662,32 @@
     {
       "doc": "language/package-sources-and-authority-v1.md",
       "productions": [
-        "builtin_name",
-        "direct_import",
-        "direct_path",
-        "direct_tree",
-        "export_list",
-        "export_spec",
-        "external_source",
-        "group_leaf",
-        "import_decl",
-        "import_group",
-        "import_kind",
-        "import_root",
-        "import_source",
-        "mixed_import",
-        "mixed_item",
-        "mixed_items",
-        "module_kind",
-        "namespace_import",
-        "namespace_kind",
-        "namespace_list",
-        "namespace_spec",
-        "package_import",
-        "project_path",
-        "qualified_name",
-        "typed_import",
-        "wildcard_import"
+        "reexport_decl",
+        "reexport_kind",
+        "reexport_spec"
+      ]
+    },
+    {
+      "doc": "language/parametric-bundles-inference-v1.md",
+      "productions": [
+        "bundle_clause",
+        "bundle_entry",
+        "bundle_key",
+        "bundle_literal",
+        "bundle_value",
+        "construct_expr",
+        "contextual_literal",
+        "generic_type",
+        "named_type",
+        "primitive_type",
+        "type",
+        "type_alias",
+        "type_arg"
       ]
     },
     {
       "doc": "language/pattern-enums-v1.md",
       "productions": [
-        "enum_decl",
         "enum_variant"
       ]
     },
@@ -541,8 +696,6 @@
       "productions": [
         "arm_binding",
         "arm_body",
-        "match_arm",
-        "match_stmt",
         "pipe_expr",
         "subject_control",
         "switch_arm"
@@ -564,6 +717,19 @@
       "doc": "language/postfix-channel-read-expression-v1.md",
       "productions": [
         "channel_read_expr"
+      ]
+    },
+    {
+      "doc": "language/ready-or-future-v1.md",
+      "productions": [
+        "match_arm",
+        "match_stmt"
+      ]
+    },
+    {
+      "doc": "language/regex-bang-patterns-v1.md",
+      "productions": [
+        "pattern_value"
       ]
     },
     {
@@ -612,9 +778,7 @@
         "annotation_decl",
         "block_item",
         "block_kind",
-        "capability_decl",
         "marker_decl",
-        "module_decl",
         "named_block_decl"
       ]
     },
@@ -641,7 +805,11 @@
     {
       "doc": "language/select-arm-policies-v1.md",
       "productions": [
+        "arm_end",
+        "arm_introducer",
+        "arm_option",
         "arm_policy",
+        "arm_receiver",
         "channel_op",
         "select_arm",
         "select_expr",
@@ -649,35 +817,45 @@
       ]
     },
     {
+      "doc": "language/select-arms-portable-v1.md",
+      "productions": [
+        "arm_end",
+        "arm_introducer",
+        "arm_option",
+        "arm_policy",
+        "arm_receiver",
+        "channel_op",
+        "select_arm",
+        "select_expr",
+        "select_when"
+      ]
+    },
+    {
+      "doc": "language/standard-assert-module-v1.md",
+      "productions": [
+        "member_name",
+        "virtual_head",
+        "virtual_name"
+      ]
+    },
+    {
       "doc": "language/static-imports-v2.md",
       "productions": [
-        "builtin_name",
-        "direct_import",
-        "direct_path",
-        "direct_tree",
-        "export_list",
-        "export_spec",
-        "external_source",
-        "group_leaf",
-        "import_decl",
-        "import_group",
-        "import_kind",
-        "import_root",
-        "import_source",
-        "mixed_import",
-        "mixed_item",
-        "mixed_items",
-        "module_kind",
         "namespace_alias",
-        "namespace_import",
-        "namespace_kind",
-        "namespace_list",
-        "namespace_spec",
-        "package_import",
+        "path_segment",
         "project_path",
         "qualified_name",
-        "typed_import",
-        "wildcard_import"
+        "reexport_decl",
+        "reexport_kind",
+        "reexport_spec"
+      ]
+    },
+    {
+      "doc": "language/structural-tilde-collection-factories-v1.md",
+      "productions": [
+        "record_shape",
+        "shape_field",
+        "structural_type"
       ]
     },
     {
@@ -692,6 +870,16 @@
       "productions": [
         "pipe_expr",
         "subject_control"
+      ]
+    },
+    {
+      "doc": "language/task-actor-with-placement-v1.md",
+      "productions": [
+        "await_expr",
+        "schedule_field",
+        "scheduling_clause",
+        "spawn_expr",
+        "task_expr"
       ]
     },
     {
@@ -735,11 +923,7 @@
       "productions": [
         "arm_binding",
         "arm_body",
-        "do_match_stmt",
-        "match_arm",
-        "match_stmt",
         "option_pattern",
-        "pattern",
         "switch_arm"
       ]
     },
@@ -756,8 +940,8 @@
         "annotation_arg",
         "annotation_args",
         "attribute",
-        "decoration",
-        "decorations",
+        "attribute_arg",
+        "attribute_args",
         "inner_attribute",
         "inner_attribute_list",
         "outer_attribute"
@@ -769,9 +953,7 @@
         "annotation_decl",
         "block_item",
         "block_kind",
-        "capability_decl",
         "marker_decl",
-        "module_decl",
         "named_block_decl"
       ]
     },
@@ -780,6 +962,7 @@
       "productions": [
         "brace_record_literal",
         "callable_type",
+        "const_decl",
         "entry_expr",
         "entry_type",
         "explicit_tuple_type",
@@ -791,8 +974,7 @@
         "map_literal",
         "record_entry",
         "record_literal",
-        "tuple_literal",
-        "type_alias"
+        "tuple_literal"
       ]
     },
     {
@@ -823,8 +1005,8 @@
         "arm_body",
         "expression_stmt",
         "if_test",
-        "match_arm",
-        "match_stmt",
+        "param",
+        "param_list",
         "switch_arm"
       ]
     },
@@ -841,6 +1023,14 @@
       ]
     },
     {
+      "doc": "spec/05-actors-and-state.md",
+      "productions": [
+        "actor_contract",
+        "actor_field",
+        "actor_members"
+      ]
+    },
+    {
       "doc": "spec/13-supervisor-hierarchies.md",
       "productions": [
         "supervisor_decl"
@@ -850,10 +1040,21 @@
       "doc": "spec/16-lexical-and-grammar-reference.md",
       "productions": [
         "contextual_keyword",
+        "escape_sequence",
+        "exponent",
+        "float_literal",
         "function_decl",
         "integer_literal",
         "keyword",
-        "return_first_mark"
+        "return_first_mark",
+        "string_char",
+        "string_literal"
+      ]
+    },
+    {
+      "doc": "spec/22-persistent-actors-and-storage.md",
+      "productions": [
+        "state_conversion"
       ]
     },
     {
@@ -867,6 +1068,12 @@
       "doc": "spec/23-range-iteration-and-value-blocks.md",
       "productions": [
         "range_expr"
+      ]
+    },
+    {
+      "doc": "spec/27-actor-heaps-stacks-and-hot-upgrade.md",
+      "productions": [
+        "state_conversion"
       ]
     },
     {
@@ -890,7 +1097,11 @@
     {
       "doc": "spec/27-channel-immediate-probes.md",
       "productions": [
+        "arm_end",
+        "arm_introducer",
+        "arm_option",
         "arm_policy",
+        "arm_receiver",
         "channel_op",
         "channel_probe",
         "select_arm",
@@ -917,17 +1128,10 @@
         "binding_note",
         "binding_pattern",
         "block_stmt",
-        "break_stmt",
         "caret_return",
         "const_local",
-        "continue_stmt",
-        "defer_stmt",
-        "drop_stmt",
-        "for_binding",
-        "for_update",
         "initializer",
         "let_decl",
-        "loop_stmt",
         "receive_stmt",
         "return_stmt",
         "return_value",
@@ -950,15 +1154,13 @@
         "equality",
         "generic_param",
         "generic_params",
-        "generic_type",
         "multiplicative",
         "mut_type",
-        "named_type",
-        "primitive_type",
+        "record_shape",
         "refined_type",
+        "shape_field",
         "shift",
-        "type",
-        "type_arg",
+        "structural_type",
         "type_list",
         "unary"
       ]
@@ -987,23 +1189,28 @@
         "argument",
         "await_stmt",
         "block_stmt",
-        "break_stmt",
-        "continue_stmt",
-        "defer_stmt",
-        "drop_stmt",
-        "for_binding",
-        "for_update",
-        "loop_stmt",
         "option_expr",
         "param",
         "param_list",
-        "primary",
         "receive_stmt",
         "send_stmt",
         "set_expr",
         "set_stmt",
         "spawn_stmt",
         "try_stmt"
+      ]
+    },
+    {
+      "doc": "spec/27-typed-enum-pattern-aliases.md",
+      "productions": [
+        "do_match_stmt",
+        "enum_case",
+        "enum_decl",
+        "enum_field",
+        "pattern",
+        "primary",
+        "variant_pattern",
+        "variant_value"
       ]
     },
     {
@@ -1018,6 +1225,12 @@
       "productions": [
         "if_head",
         "if_stmt"
+      ]
+    },
+    {
+      "doc": "spec/language.md",
+      "productions": [
+        "state_container_decl"
       ]
     }
   ]

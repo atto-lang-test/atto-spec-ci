@@ -6,3 +6,7 @@ import namespace ints from "./support/ints.atto";
 fnc check(int n): bool {
     return n.is_even();
 }
+
+pub fnc main(): int {
+    return 0;
+}
