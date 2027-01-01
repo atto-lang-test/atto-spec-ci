@@ -2,8 +2,8 @@
 
 **Status:** Normative from 2026-12-31. The rule is the language owner's direction.
 The details were chosen to complete it, and the owner can change them.
-Cranelift's nominal compiler implements it (atto-source.cranelift #1242, #1268,
-#1283, #1287).
+The nominal compilers of Cranelift (atto-source.cranelift #1242, #1268, #1283, #1287,
+#1311) and LLVM (atto-source.llvm #2834) implement it.
 
 ## Rule
 
