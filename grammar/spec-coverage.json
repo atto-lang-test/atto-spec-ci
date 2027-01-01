@@ -360,7 +360,11 @@
     {
       "doc": "language/counted-select-v1.md",
       "productions": [
+        "arm_end",
+        "arm_introducer",
+        "arm_option",
         "arm_policy",
+        "arm_receiver",
         "channel_op",
         "select_arm",
         "select_expr",
@@ -754,7 +758,25 @@
     {
       "doc": "language/select-arm-policies-v1.md",
       "productions": [
+        "arm_end",
+        "arm_introducer",
+        "arm_option",
         "arm_policy",
+        "arm_receiver",
+        "channel_op",
+        "select_arm",
+        "select_expr",
+        "select_when"
+      ]
+    },
+    {
+      "doc": "language/select-arms-portable-v1.md",
+      "productions": [
+        "arm_end",
+        "arm_introducer",
+        "arm_option",
+        "arm_policy",
+        "arm_receiver",
         "channel_op",
         "select_arm",
         "select_expr",
@@ -992,7 +1014,11 @@
     {
       "doc": "spec/27-channel-immediate-probes.md",
       "productions": [
+        "arm_end",
+        "arm_introducer",
+        "arm_option",
         "arm_policy",
+        "arm_receiver",
         "channel_op",
         "channel_probe",
         "select_arm",
