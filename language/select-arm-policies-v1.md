@@ -132,7 +132,9 @@ The shared corpus lives under fixtures/select-plans/typed-v1 in
 atto-platform-conformance. Its eleven positive programs and sixteen negative
 programs exercise this bounded profile. The experimental JS spelling
 `upon` currently accepts ordinary readiness. Distinct event-trigger
-semantics remain open and are excluded from portable conformance.
+semantics remain open and are excluded from this corpus. The bounded
+[portable select arms v1](select-arms-portable-v1.md) profile also reads
+`upon` as readiness, and runs on every scalar compiler.
 
 ### Dynamic receive groups (experimental copy-only profile)
 
