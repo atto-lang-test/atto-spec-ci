@@ -82,6 +82,18 @@
       "obligation": "Integer.div_trunc on two values of one sized integer type truncates toward zero and returns that type, also for u64 values above the int maximum (decisions/2026-12-31-sized-integer-division.md)",
       "kind": "positive",
       "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "LIT-14",
+      "obligation": "a double prints as the shortest text that reads back, always with a decimal point (decisions/2026-12-31-double-text-and-mixing.md)",
+      "kind": "positive",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "LIT-15",
+      "obligation": "an int next to a double converts in arithmetic, and a comparison of the two is exact or rejected (decisions/2026-12-31-double-text-and-mixing.md)",
+      "kind": "positive",
+      "status": "NOT_EXECUTED"
     }
   ]
 }

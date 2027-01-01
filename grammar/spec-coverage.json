@@ -107,6 +107,7 @@
         "for_binding",
         "for_update",
         "generic_type",
+        "literal_item",
         "loop_stmt",
         "match_arm",
         "match_stmt",
@@ -222,6 +223,18 @@
       ]
     },
     {
+      "doc": "decisions/2027-01-01-type-definitions-and-bare-shapes.md",
+      "productions": [
+        "closed_shape",
+        "literal_type",
+        "named_member",
+        "record_shape",
+        "shape_field",
+        "structural_type",
+        "type_statement"
+      ]
+    },
+    {
       "doc": "language/actor-event-sourcing-v1.md",
       "productions": [
         "actor_contract",
@@ -260,6 +273,12 @@
         "protocol_state",
         "protocol_transition",
         "virtual_actor_decl"
+      ]
+    },
+    {
+      "doc": "language/actor-pubsub-v1.md",
+      "productions": [
+        "actor_group"
       ]
     },
     {
@@ -304,6 +323,19 @@
       ]
     },
     {
+      "doc": "language/adt-is-variant-patterns-v1.md",
+      "productions": [
+        "factory_pattern",
+        "item_capture",
+        "pattern_fragment",
+        "repeat_segment",
+        "sequence_item",
+        "tested_type",
+        "tuple_test",
+        "tuple_test_item"
+      ]
+    },
+    {
       "doc": "language/adt-payload-discard-patterns-v1.md",
       "productions": [
         "binary_pattern",
@@ -343,6 +375,15 @@
         "bit_xor",
         "logical_and",
         "logical_or"
+      ]
+    },
+    {
+      "doc": "language/callable-aggregate-patterns-v1.md",
+      "productions": [
+        "aggregate_field",
+        "aggregate_item",
+        "aggregate_param",
+        "aggregate_pattern"
       ]
     },
     {
@@ -404,9 +445,39 @@
     {
       "doc": "language/collection-factory-spelling-target-v1.md",
       "productions": [
+        "closed_shape",
         "record_shape",
         "shape_field",
         "structural_type"
+      ]
+    },
+    {
+      "doc": "language/colon-capture-record-v1.md",
+      "productions": [
+        "explicit_entry",
+        "marked_entry"
+      ]
+    },
+    {
+      "doc": "language/computed-map-keys-and-record-construction-v1.md",
+      "productions": [
+        "entry_expr",
+        "expression"
+      ]
+    },
+    {
+      "doc": "language/contextual-collection-and-entry-literals-v1.md",
+      "productions": [
+        "brace_record_literal",
+        "field_init",
+        "list_item",
+        "list_literal",
+        "map_entry",
+        "map_literal",
+        "plain_entry",
+        "record_entry",
+        "record_literal",
+        "tuple_literal"
       ]
     },
     {
@@ -464,6 +535,29 @@
       ]
     },
     {
+      "doc": "language/direct-pattern-match-arms-v2.md",
+      "productions": [
+        "arm_binding",
+        "arm_body",
+        "switch_arm"
+      ]
+    },
+    {
+      "doc": "language/entry-expression-and-record-literals-v1.md",
+      "productions": [
+        "entry_expr",
+        "expression"
+      ]
+    },
+    {
+      "doc": "language/explicit-callable-return-types-v1.md",
+      "productions": [
+        "callable_clause",
+        "callable_result",
+        "failure_clause"
+      ]
+    },
+    {
       "doc": "language/explicit-invocation-v1.md",
       "productions": [
         "bare_call_stmt",
@@ -503,6 +597,17 @@
       ]
     },
     {
+      "doc": "language/generic-callables-v1.md",
+      "productions": [
+        "bracket_tuple_type",
+        "generic_param",
+        "generic_params",
+        "mut_type",
+        "refined_type",
+        "type_list"
+      ]
+    },
+    {
       "doc": "language/implicit-argument-borrow-v1.md",
       "productions": [
         "ownership_arg",
@@ -530,6 +635,7 @@
         "list_literal",
         "map_entry",
         "map_literal",
+        "plain_entry",
         "record_entry",
         "record_literal",
         "tuple_literal"
@@ -551,6 +657,18 @@
         "guard_test",
         "return_first_mark",
         "while_stmt"
+      ]
+    },
+    {
+      "doc": "language/lambda-return-types-v1.md",
+      "productions": [
+        "annotated_body",
+        "arm_result",
+        "grouped_result",
+        "lambda_body",
+        "lambda_result",
+        "pipe_head",
+        "result_ascription"
       ]
     },
     {
@@ -576,11 +694,24 @@
       ]
     },
     {
+      "doc": "language/map-of-entries-and-nominal-structs-v1.md",
+      "productions": [
+        "infer_struct"
+      ]
+    },
+    {
       "doc": "language/match-arm-delimiters-v1.md",
       "productions": [
         "arm_binding",
         "arm_body",
-        "switch_arm"
+        "arm_separator",
+        "bracket_collection_type",
+        "call_type_arg",
+        "call_type_args",
+        "match_arms",
+        "membership",
+        "switch_arm",
+        "symbol_decl"
       ]
     },
     {
@@ -616,9 +747,19 @@
       ]
     },
     {
+      "doc": "language/named-tuple-record-conversion-v1.md",
+      "productions": [
+        "arg",
+        "arg_list",
+        "call_expr",
+        "literal"
+      ]
+    },
+    {
       "doc": "language/opaque-newtypes-bounds-const-generics-v1.md",
       "productions": [
         "bracket_tuple_type",
+        "closed_shape",
         "generic_param",
         "generic_params",
         "mut_type",
@@ -668,6 +809,23 @@
       ]
     },
     {
+      "doc": "language/pair-key-named-pun-v1.md",
+      "productions": [
+        "arg",
+        "arg_list",
+        "call_expr",
+        "literal"
+      ]
+    },
+    {
+      "doc": "language/pair-literals-and-bindings-v3.md",
+      "productions": [
+        "pair_binding",
+        "pair_expr",
+        "record_capture"
+      ]
+    },
+    {
       "doc": "language/parametric-bundles-inference-v1.md",
       "productions": [
         "bundle_clause",
@@ -678,6 +836,7 @@
         "construct_expr",
         "contextual_literal",
         "generic_type",
+        "literal_item",
         "named_type",
         "primitive_type",
         "type",
@@ -720,6 +879,13 @@
       ]
     },
     {
+      "doc": "language/quoted-map-vs-record-literals-v1.md",
+      "productions": [
+        "explicit_entry",
+        "marked_entry"
+      ]
+    },
+    {
       "doc": "language/ready-or-future-v1.md",
       "productions": [
         "match_arm",
@@ -733,10 +899,25 @@
       ]
     },
     {
+      "doc": "language/return-binding-type-query-target-v1.md",
+      "productions": [
+        "callable_formals",
+        "dotted_callable_type",
+        "type_query"
+      ]
+    },
+    {
       "doc": "language/return-first-and-begin-callables-v1.md",
       "productions": [
         "function_decl",
         "return_first_mark"
+      ]
+    },
+    {
+      "doc": "language/return-match-caret-v1.md",
+      "productions": [
+        "expression_stmt",
+        "if_test"
       ]
     },
     {
@@ -780,6 +961,14 @@
         "block_kind",
         "marker_decl",
         "named_block_decl"
+      ]
+    },
+    {
+      "doc": "language/scalar-colon-switch-v1-candidate.md",
+      "productions": [
+        "case_label",
+        "colon_case",
+        "do_switch_stmt"
       ]
     },
     {
@@ -831,6 +1020,19 @@
       ]
     },
     {
+      "doc": "language/sequence-pattern-matching-v2.md",
+      "productions": [
+        "factory_pattern",
+        "item_capture",
+        "pattern_fragment",
+        "repeat_segment",
+        "sequence_item",
+        "tested_type",
+        "tuple_test",
+        "tuple_test_item"
+      ]
+    },
+    {
       "doc": "language/standard-assert-module-v1.md",
       "productions": [
         "member_name",
@@ -851,8 +1053,27 @@
       ]
     },
     {
+      "doc": "language/struct-field-equals-v1.md",
+      "productions": [
+        "arg",
+        "arg_list",
+        "call_expr",
+        "literal"
+      ]
+    },
+    {
+      "doc": "language/structural-member-witness-v1.md",
+      "productions": [
+        "closed_shape",
+        "record_shape",
+        "shape_field",
+        "structural_type"
+      ]
+    },
+    {
       "doc": "language/structural-tilde-collection-factories-v1.md",
       "productions": [
+        "closed_shape",
         "record_shape",
         "shape_field",
         "structural_type"
@@ -873,6 +1094,13 @@
       ]
     },
     {
+      "doc": "language/symbol-keyed-entries-v1.md",
+      "productions": [
+        "entry_expr",
+        "expression"
+      ]
+    },
+    {
       "doc": "language/task-actor-with-placement-v1.md",
       "productions": [
         "await_expr",
@@ -887,6 +1115,16 @@
       "productions": [
         "duration_literal",
         "duration_unit"
+      ]
+    },
+    {
+      "doc": "language/try-value-form-v1.md",
+      "productions": [
+        "do_channel_stmt",
+        "try_expr",
+        "try_handlers",
+        "try_stmt",
+        "value_body"
       ]
     },
     {
@@ -907,6 +1145,14 @@
       ]
     },
     {
+      "doc": "language/type-declarations-v1.md",
+      "productions": [
+        "literal_type",
+        "named_member",
+        "type_statement"
+      ]
+    },
+    {
       "doc": "language/type-tests-casts-and-using-v1.md",
       "productions": [
         "arm_binding",
@@ -919,12 +1165,31 @@
       ]
     },
     {
+      "doc": "language/typed-map-of-entries-and-nominal-structs-v1.md",
+      "productions": [
+        "infer_struct"
+      ]
+    },
+    {
       "doc": "language/typed-match-switch-arms-v1.md",
       "productions": [
         "arm_binding",
         "arm_body",
         "option_pattern",
         "switch_arm"
+      ]
+    },
+    {
+      "doc": "language/typed-pattern-fragments-v1.md",
+      "productions": [
+        "factory_pattern",
+        "item_capture",
+        "pattern_fragment",
+        "repeat_segment",
+        "sequence_item",
+        "tested_type",
+        "tuple_test",
+        "tuple_test_item"
       ]
     },
     {
@@ -965,6 +1230,7 @@
         "const_decl",
         "entry_expr",
         "entry_type",
+        "explicit_entry",
         "explicit_tuple_type",
         "expression",
         "field_init",
@@ -972,6 +1238,8 @@
         "list_literal",
         "map_entry",
         "map_literal",
+        "marked_entry",
+        "plain_entry",
         "record_entry",
         "record_literal",
         "tuple_literal"
@@ -992,10 +1260,44 @@
       ]
     },
     {
+      "doc": "language/virtual-construction-v1.md",
+      "productions": [
+        "attached_member",
+        "virtual_construction"
+      ]
+    },
+    {
       "doc": "language/with-copy-update-v1.md",
       "productions": [
         "with_field",
         "with_fields"
+      ]
+    },
+    {
+      "doc": "proposals/actor-upgrade-from-syntax-v1.md",
+      "productions": [
+        "state_conversion"
+      ]
+    },
+    {
+      "doc": "proposals/anonymous-actor-expressions-v1.md",
+      "productions": [
+        "anonymous_actor"
+      ]
+    },
+    {
+      "doc": "proposals/byval-byref-terminology-v1.md",
+      "productions": [
+        "param",
+        "param_list"
+      ]
+    },
+    {
+      "doc": "proposals/checked-cast-and-unit-ascription-v1.md",
+      "productions": [
+        "cast_suffix",
+        "conversion_mark",
+        "quantity_literal"
       ]
     },
     {
@@ -1008,6 +1310,31 @@
         "param",
         "param_list",
         "switch_arm"
+      ]
+    },
+    {
+      "doc": "spec/02-types-and-patterns.md",
+      "productions": [
+        "arm_separator",
+        "bracket_collection_type",
+        "bracket_tuple_type",
+        "call_type_arg",
+        "call_type_args",
+        "cast_suffix",
+        "closed_shape",
+        "conversion_mark",
+        "generic_param",
+        "generic_params",
+        "match_arms",
+        "membership",
+        "mut_type",
+        "quantity_literal",
+        "record_shape",
+        "refined_type",
+        "shape_field",
+        "structural_type",
+        "symbol_decl",
+        "type_list"
       ]
     },
     {
@@ -1110,10 +1437,21 @@
       ]
     },
     {
+      "doc": "spec/27-collection-layout-named-generics.md",
+      "productions": [
+        "generic_type",
+        "named_type",
+        "primitive_type",
+        "type",
+        "type_arg"
+      ]
+    },
+    {
       "doc": "spec/27-conditional-expression-modes.md",
       "productions": [
         "assignment",
         "conditional",
+        "do_if_stmt",
         "if_head",
         "if_stmt",
         "ternary_arm"
@@ -1150,6 +1488,7 @@
         "additive",
         "bang_intrinsic",
         "bracket_tuple_type",
+        "closed_shape",
         "comparison",
         "equality",
         "generic_param",
@@ -1216,13 +1555,33 @@
     {
       "doc": "spec/27-value-conditionals-and-do-if.md",
       "productions": [
+        "do_if_stmt",
         "if_head",
         "if_stmt"
       ]
     },
     {
+      "doc": "spec/29-guard.md",
+      "productions": [
+        "binary_pattern",
+        "binary_scalar",
+        "binary_segment",
+        "binary_segment_type",
+        "guard_stmt",
+        "list_pattern",
+        "qualified_pattern",
+        "range_bound",
+        "range_pattern",
+        "record_pattern",
+        "regex_pattern",
+        "relational_pattern",
+        "sequence_pattern"
+      ]
+    },
+    {
       "doc": "spec/ifnot-unless.md",
       "productions": [
+        "do_if_stmt",
         "if_head",
         "if_stmt"
       ]

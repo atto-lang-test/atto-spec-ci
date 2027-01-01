@@ -36,10 +36,13 @@ a later decision supersedes an earlier one by reference.
 | 2026-12-31 | [A worker function may capture copyable values only](2026-12-31-sendable-functions.md) | — |
 | 2026-12-31 | [Old mail finishes on the old code in a hot upgrade](2026-12-31-upgrade-old-mail-finishes.md) | chapter 27, rule 19 (rejection to the sender) |
 | 2026-12-31 | [Returning a field through a borrowed receiver](2026-12-31-returning-fields-from-a-borrow.md) | — |
+| 2026-12-31 | [How a `double` prints, and `int` next to `double`](2026-12-31-double-text-and-mixing.md) | S-56 in part |
 | 2027-01-01 | [What a lambda does with an object from outside](2027-01-01-objects-in-lambdas.md) | rule in [canonical lambdas](../language/canonical-lambdas-and-closures-v1.md#closures-ownership-actors) against implicit moves |
+| 2027-01-01 | [An upgrade keeps the old state until the new code has proven itself](2027-01-01-upgrade-keeps-old-state.md) | CBC21, "Commit point" (the old state was not kept); chapter 18 (state only in a table outside the actor) |
 | 2027-01-01 | [A failing child also stops the scope body](2027-01-01-scope-failure-stops-the-body.md) | — |
 | 2027-01-01 | [std.async is written once, in atto-common-source](2027-01-01-std-async-is-shared-library-code.md) | — |
 | 2027-01-01 | [Type arguments of a generic enum's variant](2027-01-01-generic-enum-variants.md) | — |
+| 2027-01-01 | [`define type X = T`, and a bare `{x: int}` type is closed](2027-01-01-type-definitions-and-bare-shapes.md) | — |
 | 2027-01-01 | [Batch receive and urgent mail](2027-01-01-batch-receive-and-urgent-mail.md) | S-77, S-78 |
 | 2027-01-01 | [How the native actor image may grow](2027-01-01-actor-image-growth-rules.md) | — |
 | 2027-01-01 | [`with <...>` is the clause for compile-time arguments](2027-01-01-type-argument-clause.md) | rules 11 and 12 of the grammar corpus decision (spelling) |

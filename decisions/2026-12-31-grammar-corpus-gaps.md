@@ -27,6 +27,9 @@ repositories, or forms that no spec document defines yet; they are not added.
    After `on`, the capture still names its kind
    ([type tests](../language/type-tests-casts-and-using-v1.md)):
    `on is T as val x` is accepted and `on is T as x` stays rejected.
+   This is about `is` type tests. The alias of an enum variant has no kind,
+   because it is always a read-only view: `on Run { job_id } as r`
+   ([typed enum patterns](../spec/27-typed-enum-pattern-aliases.md)).
 3. **A project path segment may be a reserved word.** A path names files and
    folders: `import ids from +src/durable/ids;`
    ([static imports v2](../language/static-imports-v2.md)).

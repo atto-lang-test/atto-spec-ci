@@ -469,7 +469,7 @@ test("parametric bundles, inference binders and contextual literals", () => {
   // GCG-13: contextual nominal construction and projection.
   accept("expression", "make {x: 10, y: 20}", "new {name: \"a\"}", "make Particle {x: 1}",
     "new Widget {name: \"a\"}", "X.type", "X.size", "new Pair<int>(1, 2)");
-  reject("expression", "make {x = 10}", "make Particle (x: 1)");
+  reject("expression", "make {x = 10}");
 });
 
 test("a receiver named this is usable in the method body", () => {
@@ -539,4 +539,172 @@ test("actor state updates with set", () => {
   // Plain fields are the other way to declare state (spec/05-actors-and-state.md).
   accept("source_file", "define serial actor C as\n  let int n = 0;\n  val String name;\nend");
   reject("source_file", "define actor C as\n  let n = 0;\nend");
+});
+
+test("try as a value, do try as a statement (language/try-value-form-v1.md)", () => {
+  accept("try_expr",
+    "try parse_port(text); catch (Error e) 8080; finally log_done(); end",
+    "try let int r = risky(n); r + 1 catch (e) 7 end",
+    "try return risky(n); catch () throw! e; end",
+    "try (readch ch); catch (Error e) 0; end");
+  reject("try_expr",
+    "try { risky(n); } catch (Error e) { 7; }",
+    "try risky(n); end",
+    "try risky(n); catch 7; end"); // no parentheses
+  accept("try_stmt",
+    "do try save(order); catch (Error e) report(e); end",
+    "do try do readch ch; finally close(ch); end",
+    "try { save(order); } catch (Error e) { report(e); }");
+  reject("try_stmt", "do try { save(order); } catch (Error e) { report(e); }", "do try save(order); end");
+  accept("do_channel_stmt", "do readch ch;", "do writech ch, 1;");
+  reject("do_channel_stmt", "do readch ch", "do nb readch ch;");
+});
+
+test("generic defaults and named type arguments", () => {
+  // spec/02-types-and-patterns.md, language/generic-callables-v1.md. `postfix` is
+  // the narrow check: as an expression, `f<T=int>(x)` also reads as `f < T = ...`.
+  accept("generic_params", "<A=int>", "<A=int, B=bool, C=B>", "<T, Alloc=DefaultAllocator>", "<T: Sendable = int>");
+  accept("postfix", "identity<T=int>(42)", "pair<int, U=string>(42, \"a\")", "build<A=int, C=bool>()");
+  reject("postfix", "identity[T=int](42)", "identity<T=>(42)");
+  accept("type", "Array[int]", "List[string]", "Map[string, int]");
+  reject("type", "Option[int]", "Array[int");
+  accept("callable_signature", "transform<U>(U value): U;");
+});
+
+test("casts and unit marks", () => {
+  // spec/02-types-and-patterns.md, proposals/checked-cast-and-unit-ascription-v1.md
+  accept("comparison", "x as i64", "x as? Dog", "a + b as i64", "x as i64 < y");
+  reject("additive", "a + b as i64"); // the cast takes the sum
+  accept("postfix", "21::<i64>", "21::<i64>.<Second>", "(<i64>21).<Meter>", "21.<Kilogram>", "21<Second>");
+  accept("unary", "<i64>21");
+  reject("comparison", "x as", "x as?", "21::<>");
+  reject("if_test", "x is T as n"); // the binding names its kind
+});
+
+test("membership tests, arms and Pattern values", () => {
+  // spec/02-types-and-patterns.md, "Value and type membership arms"
+  accept("equality", "x in xs", "x is in [int, long]");
+  accept("match_arm", "in xs -> 1", "in [0, 1, 2] when ok -> 1", "is in [int, long] -> 1", "is in types -> 1");
+  accept("switch_arm", "in xs -> 1", "is int -> 2", "is in [int, long] -> 1");
+  accept("pattern_value", "in z", "in [5, 6, 7]", "is in [int, bool]");
+  reject("membership", "is in []", "in");
+  accept("match_expr", "match value over { on 42 -> 100; is int -> -20; on _ -> 0; }",
+    "match value over { on 1 -> 2 }", "match value over on 1 -> 2, is int -> 3, on _ -> 4 end");
+  reject("match_expr", "match value over { on 1 -> 2 end", "match value over on 1 -> 2 }");
+});
+
+test("guard with else and end", () => {
+  // spec/29-guard.md
+  accept("guard_stmt", "guard present else return None; end", "guard false else ^ void end", "guard a, x is Some { return; }");
+  reject("guard_stmt", "guard a else { return; }", "guard a else return; fi", "guard a { return; } else return; end");
+});
+
+test("sequence patterns, fragments and variant tests", () => {
+  // language/sequence-pattern-matching-v2.md, language/typed-pattern-fragments-v1.md,
+  // language/adt-is-variant-patterns-v1.md
+  accept("pattern", "List.of(...)", "List.of()", "List.of(..., 2, ...)", "List.of(5 as val x, ...)", "List.of(is int as val x)",
+    "Array.of(...(3 of int, 3 of bool))", "List.of(...(3 of 7))", "Tuple.of(1, is !int, 3)",
+    "List.of(pattern.of(\"...\") as val before, is int as val a)", "List.of(pattern.of<int>(\"...\"))");
+  reject("pattern", "List.of(...(int))", "List.of(...(3 of int)...)", "List.of(...(2..4 of int))", "...");
+  accept("match_arm", "on is None -> 1", "on is Some<item> -> item", "on is Ok<value> -> value", "on is Err<_> -> 0",
+    "on is Tuple[!int, _] -> 1");
+  reject("match_arm", "on is Some<> -> 1", "on is Some<a, b> -> 1", "on is T as x -> 1");
+});
+
+test("the imperative switch", () => {
+  // language/scalar-colon-switch-v1-candidate.md, "Owner-confirmed imperative syntax"
+  accept("statement", "do switch v over case 7, 8: return 42; case -1: return 17; default: return 23; end;",
+    "switch v over { case 7, 8: return 42; default: return 23; }",
+    "do switch v over case 1 -> { go(); } default -> { } end");
+  reject("statement", "switch v over case 7, 8: return 42; default: return 23; end;",
+    "do switch v over case 7: return 42; }", "switch v over { case 7: return 42; end");
+  reject("do_switch_stmt", "do switch v over case v < 5: return 1; end"); // only proposed
+});
+
+test("lambda results and parameters", () => {
+  // language/lambda-return-types-v1.md
+  accept("lambda_expr", "|x: int| -> x", "|int a, b: int| -> a", "|n| => int -> n * 2", "|n| : int -> n", "|| => int -> 5",
+    "|int x| (: int) -> x", "|int x| (=> int) -> x", "|int x| -> <int> x + 1", "|int x| -> (int) x + 1",
+    "|int x| -> int { return x + 1; }", "|int x| -> x + 1 as <int>", "<int> |int x| -> x * 2", "int • |int x| -> x * 2",
+    "-> foo()", "-> { foo(); }", "|| { foo(); }", "{ -> foo(); }", "-> <int> 42", "-> int { return 42; }",
+    "|n| -> return n * 2;", "|x| -> do match x over on 1 -> { a(); } on _ -> { b(); } end",
+    "susp |x: int| -> { ^ x; }");
+  reject("lambda_expr", "|| 5", "x -> x + 5", "|n| => -> n", "|n| (int) -> n", "|n| -> <> n");
+  accept("statement", "const fnc named = |x: int| => int -> x + 5;", "const fnc zero = || => int -> 5;");
+  reject("statement", "const fnc f = x -> x + 5;", "const fnc f = _ -> 5;", "const fnc f = || 5;");
+  accept("match_arm", "on \"foo\" (: int) -> 3", "on \"quux\" (=> int) -> 6", "on \"bar\" -> <int> 4", "on \"baz\" -> 5 as <int>");
+});
+
+test("parameters that take an aggregate apart", () => {
+  // language/callable-aggregate-patterns-v1.md
+  accept("function_decl", "fnc total((x: int, y: int, z: int)) -> int { return sum(x, y, z); }",
+    "fnc distance(Point {x, y}) -> int { return x + y; }",
+    "fnc read_xy({x, y}: {x: int, y: int}) -> int { return x + y; }",
+    "fnc with_scale((x: int, y: int), int scale) -> int { return (x + y) * scale; }");
+  accept("lambda_expr", "|{x, y}| -> x + y", "|{x as h, y as v}| -> h + v", "|((a, b), {x, y})| -> sum(a, b, x, y)",
+    "|(x, y, z) as t| -> sum(...t)", "|(x,)| -> x");
+  reject("param", "(x)", "{}", "(x: int y: int)");
+});
+
+test("a bare shape is closed and a marked one is open", () => {
+  // decisions/2027-01-01-type-definitions-and-bare-shapes.md,
+  // language/structural-member-witness-v1.md. Which fields a value may have is
+  // a type rule; the grammar only keeps `...` out of a closed shape.
+  accept("type", "{foo: int}", "{foo: int, bar: string | int}", "~{foo: int}", "structural {foo: int}", "struct{foo: int}");
+  reject("type", "{}", "{foo: int, ...}", "{foo?: int}", "~{}", "structural {foo}");
+  accept("function_decl", "fnc exact({x: int} p): int { return p.x; }", "fnc at_least(p: ~{x: int}): int { return p.x; }");
+  accept("match_arm", "on is ~{foo: int} as val p -> p.foo");
+});
+
+test("declare, define and denote a type", () => {
+  // language/type-declarations-v1.md; the `=` form of `define type` is
+  // decisions/2027-01-01-type-definitions-and-bare-shapes.md
+  accept("type_alias", "define type Scores = Map<string, int>;", "declare type Foo = bool | int;", "define type Foo as bool | int;", "define type Bar as interface Z { }",
+    "define type Bar2 as trait T { }", "denote type Dice = 1 | 2 | 3;", "denote type Pair<T> = (T, T);",
+    "denote pub[pkg] type Status = #ready | #busy;");
+  reject("type_alias", "declare type Foo as bool;", "define type Foo as bool | ;", "define type Foo as | bool;",
+    "define type Foo as bool || int;", "denote type A as int;", "denote type A = int");
+});
+
+test("construction through the type, and members declared on it", () => {
+  // language/virtual-construction-v1.md
+  accept("postfix", "Abcd::make(9)", "Abcd::make{9, false}", "A::make{}", "C::new()", "Box<int>::new(1)");
+  accept("expression", "make Point(1, 2)", "make Particle (x: 1)");
+  reject("expression", "new C::new()", "C::new", "C: :new()", "C::new{1}");
+  accept("declaration", "define constructor on Abcd() { set self.foo <- 0; }",
+    "define pub constructor on Abcd with (int x) { set self.foo <- x; }", "define mtd on Abcd get_foo(): int { return self.foo; }");
+  reject("declaration", "define constructor on Abcd { }", "define constructor Abcd() { }");
+});
+
+test("Pair values, captures and marked Records", () => {
+  // language/pair-literals-and-bindings-v3.md, language/colon-capture-record-v1.md,
+  // language/unit-tuple-record-v3.md
+  accept("pair_expr", "y := 5", "\"first name\" := 5");
+  reject("expression", "a := b := c", "a := b => c", ":v", "1 := 2");
+  accept("statement", "const y := 5;", "val y := 5;", "let y := 5;", "const Pair<int> p = \"y\" := 5;");
+  accept("expression", "[age := 42]", "{\"foo\" => 5, \"bar\" := 5}", "foo(x = \"x\" := 5)");
+  accept("brace_record_literal", "{:v}", "(:v)", ".{:v}", "{:name, :age}", "(foo = 5, :name)", "{:'name'}",
+    "(:)", "{:}", "(:, v)", "{:, name, age}", "{:, name: name, age = age}", ".{[foo] = \"bar\"}");
+  reject("expression", "(:,)", "{:,}", "{:, 42}", "{v: :v}", "{:v, r}", "(:v, v)", ".{:v, r}", "{:, \"a\" => 1}");
+  accept("expression", "Person{:name, :age}", "infer struct{x: 1}", "infer struct{}");
+  // language/quoted-map-vs-record-literals-v1.md
+  accept("expression", "{foo: 5}", "{\"foo\": 5}", "{'foo': 5, \"bar\" => 6}", "{`foo`: 5}", ".{`foo bar` = 1}");
+  reject("expression", "{foo: 5, \"bar\": 6}", "{foo: 5, \"bar\" => 6}");
+  reject("brace_record_literal", "{\"foo\": 5}");
+  reject("map_literal", "{foo: 5}");
+  // One name written bare and quoted parses; the duplicate is a later error.
+  accept("expression", "Record.of(.{name = 1, \"name\" = 2})");
+  // Record.of labels are identifiers; any other label goes in an explicit Record.
+  reject("expression", "Record.of(\"content-type\": \"text/plain\")");
+  accept("expression", "Record.of(.{\"content-type\" = \"text/plain\"})", "Record.of(\"foo\" = 5, \"bar\" := 5,)");
+});
+
+test("anonymous actors, actor groups, symbols and namespaces", () => {
+  // proposals/anonymous-actor-expressions-v1.md, language/actor-pubsub-v1.md,
+  // spec/02-types-and-patterns.md, language/static-imports-v2.md
+  accept("spawn_expr", "spawn actor receives string as susp receive(ActorMail<string> mail): void { stdio.println(mail.value); } end");
+  reject("spawn_expr", "spawn pub actor as end", "spawn actor Worker as end");
+  accept("expression", "actor.group(\"payments\")", "actor.group(\"payments\").topic<String>(\"payment.completed\")");
+  accept("declaration", "define pub symbol #ready;");
+  accept("top_level", "use namespace network.http;");
 });

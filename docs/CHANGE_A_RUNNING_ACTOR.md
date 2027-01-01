@@ -135,10 +135,6 @@ On 2027-01-01, for actors with `receive(ActorMail<T>)`:
 |---|---|---|---|
 | New code, new fields with literals | Yes | Yes | Yes |
 | Blocks for `int`, `bool`, `String` and enums | Yes | Yes | Yes, except in programs compiled ahead of time |
-| `cancel` when the time is over | Yes | No, always rolls back | Yes, from a host program |
-
-**Known gap:** on LLVM and Cranelift an actor whose state fields stay the same still takes
-the new code while an older receive is suspended.
-[atto-source.llvm #2894](https://github.com/atto-lang/atto-source.llvm/pull/2894) changes that.
+| `cancel` when the time is over | Yes | Yes | Yes, from a host program |
 
 The Rust and WebAssembly compiler checks upgrades but cannot change a live actor.
