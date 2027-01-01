@@ -39,6 +39,8 @@ RP3. Senders are found by type: every kind that can hold an `ActorRef<M>` counts
 
 RP4. Code outside actors cannot be upgraded ([section 3.0](../spec/27-actor-heaps-stacks-and-hot-upgrade.md)), so `main`, hosts and kinds that are not part of the release never switch. If the plan would need one of them to switch, the release is refused before anything is staged. The message names the two kinds and the message type.
 
+RP4a. A message can outlive the version that sent it: a saved actor stores its outputs and sends them later, and a timer holds its message. Such a message counts as sent by the old version until it is delivered. Mail in a mailbox is covered by rule 19. For a stored message, a new receiver must still be able to read the old type, or the step waits until the last one is delivered.
+
 ### A group switches together
 
 RP5. All actors of a group switch under one publication. Until then they run the old code and finish old mail as rule 19 says, including the old mail that they send each other meanwhile. The states of all of them are rewritten on copies before the first one switches (rules 17 and 18). If one cannot be rewritten, none switches.
@@ -101,7 +103,7 @@ What it takes from OTP: one plan for the whole release, a joint switch of proces
 - no safe order splits a group of the plan into smaller ones;
 - a canary inside a step is safe exactly when all messages among the kinds of that step have a yes to both questions.
 
-Three wrong planners are run as controls, and each one is caught: always senders first, one kind at a time on a cycle, and ignoring kinds that cannot switch. The model checks the rule, not a runtime. It does not cover the drain of a group, deadlines or crashes.
+Three wrong planners are run as controls, and each one is caught: always senders first, one kind at a time on a cycle, and ignoring kinds that cannot switch. The model checks the rule, not a runtime. It does not cover the drain of a group, stored messages (RP4a), deadlines or crashes.
 
 ## Open questions for the owner
 
