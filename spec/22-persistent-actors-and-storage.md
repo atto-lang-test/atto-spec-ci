@@ -78,7 +78,35 @@ Schema or code changes are not automatically accepted. Runtime requires a review
 
 A SQLite provider uses a file selected by the trusted host, WAL, `synchronous=FULL` where power-loss durability is required, parameterized SQL, transactional compare-and-swap of `state_version` and `activation_epoch`, unique per-actor inbox delivery IDs and outbox idempotency keys. A single SQLite writer can be a throughput bottleneck: multiple actors can batch safe transactions through an owner/router, but the per-actor linearization and commit-before-reply invariants remain intact.
 
-The Java `SqliteDurableActorStore` in atto-source.java#1515 provides the host-side v0 transaction port, but does not yet supply guest snapshot codecs, event-log append, timer support, scheduler integration, compiled lowering, or native AOT integration.
+## Status (2027-01-01)
+
+Nothing in this section is a rule.
+
+- **Event-sourced actors** (`define durable actor Name implements EventSourced<...>`) compile on Java and LLVM. See [event-sourced actors](../architecture/event-sourced-actors-v1.md).
+- **A durable actor with a `state` block and a `receive`**, the form this chapter describes, is not compiled by any backend yet. Java, .NET and LLVM only have a fixed counter and a state codec for it.
+- **On Java and .NET, the host can run an ordinary compiled actor as a durable one**, one actor per key (`AttoDurableKeyedActorsV1`). Both use the same SQLite tables and bytes, so either can continue an actor that the other saved. The rest of this section is about these.
+
+| | Java | .NET |
+|---|---|---|
+| Inbox, state and outbox in one transaction, fenced by the epoch | yes | yes |
+| State fields | `int`, `bool`, `String` | `int`, `bool` |
+| Messages and outputs | `int`, `double`, `bool`, `String` | `int` |
+| Killed with SIGKILL at random moments in tests | yes | yes, also as NativeAOT |
+| Timers, records in state | no | no |
+
+Saved state of another version is converted by the rules of [chapter 27](27-actor-heaps-stacks-and-hot-upgrade.md) (atto-source.java#4175, atto-source.net#1392):
+
+- A key is converted when its first message on the new version runs, and the result is committed with that message. Until then the stored state is the old version's, and the old version can still continue it.
+- To go back, the host starts the earlier version and gives it the later one, whose `downgrade to` block converts the keys it saved.
+- A key whose state cannot be converted stops with the reason. Its state and messages stay as they are.
+- Before a deploy, the host can list every stored state schema and message type and see which of them a version would stop on.
+
+Both hosts can also change the code while the table runs:
+
+- Two versions can run at once. Each shard of keys runs on one of them, so a key never mixes versions. A rollout can start with some shards and continue or go back automatically, based on failed messages.
+- An operator does this with `atto-deploy`, using the same commands as for actors whose state is only in memory. `stage` refuses a version that would stop an actor or from which the actors could not come back.
+- A promoted version is not stored. A restarted process runs the version it was built with, so the host must build the promoted version in before the next restart.
+- One process owns the table. Nothing yet decides which of several processes owns a shard, or notices that an owner has died.
 
 ## Conformance gates for every supported backend
 
