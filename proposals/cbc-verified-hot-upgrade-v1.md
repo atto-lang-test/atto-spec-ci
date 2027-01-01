@@ -95,7 +95,7 @@ end
 
 ### HU-P — protocol and session compatibility
 
-- **HU-P1** Every message type accepted by generation N for which the upgrade declares no conversion is either unchanged or rejected to its sender as a typed failure (§3.4). It is never dropped and never delivered against the wrong type.
+- **HU-P1** Every message type accepted by generation N for which the upgrade declares no conversion is either unchanged or handled by generation N before the switch (chapter 27, §3.4). It is never dropped and never delivered against the wrong type.
 - **HU-P2** Every live session endpoint held by a client against N must, after publication, still be dual to N+1. This requires a declared state map from N's protocol graph to N+1's that is a simulation: each message accepted at state *s* is accepted at *map(s)* with a compatible reply type and cardinality. Otherwise the upgrade either waits (within the drain deadline) for the session to reach a terminal state, or settles it with the generation-fenced failure of CBC16/#665 P3. The handle is never silently reinterpreted.
 - **HU-P3** Pending correlated replies stay generation-bound and single-use. A reply minted by N cannot settle a request committed under N+1.
 
@@ -133,7 +133,7 @@ Every negative fixture must parse, include a paired positive, exercise the named
 - **HU06** A `migrate` with I/O, `await` or unbounded allocation is rejected. (negative)
 - **HU07** A `migrate` with a failure path returns the old state; the runtime receipt shows the old heap digest unchanged. (positive)
 - **HU08** A post-publication downgrade without a reverse migrator yields `RollbackUnavailable`; with one, it runs as a fresh upgrade. (positive and negative)
-- **HU09** A queued message whose type changed without a conversion is rejected to its sender with a typed failure, not dropped. (negative)
+- **HU09** A queued message whose type changed without a conversion runs on generation N before the switch. It is not dropped and not delivered to N+1. (positive)
 - **HU10** A live session whose state graph has no simulation map into N+1 is settled with a generation-fenced failure or waited out; a valid map is accepted. (positive and negative)
 - **HU11** A stale N reply cannot settle an N+1 request. (negative)
 - **HU12** A silently widened effect row (for example a new I/O effect) is rejected without deployer admission. (negative)
@@ -142,9 +142,9 @@ Every negative fixture must parse, include a paired positive, exercise the named
 - **HU15** A schema-changing canary without a reverse migrator cannot plan "return canaries to N"; the plan is rejected as promote-all or abort-before-first-turn. (negative)
 - **HU16** Cross-backend: for the same pinned source, each of Java, Rust and LLVM produces either the same upgrade outcome and receipts, or a static exclusion with a recorded reason (for example, a case that is a compile error on Rust). Silent divergence fails (CBC19). (positive)
 - **HU17** The state holds `Money price`, and the new version changes a field inside `Money`. The upgrade is refused before the old state is touched, although the field's name and type name are unchanged. See [same-type rule](canonical-type-digests-v1.md). (negative)
-- **HU18** A queued message whose type name is unchanged but whose nested type changed is rejected to its sender with a typed failure. (negative)
+- **HU18** A queued message whose type name is unchanged but whose nested type changed runs on generation N before the switch. Once the upgrade is under way, a new send of the old message returns a typed error. (positive and negative)
 - **HU19** An upgrade that changes only comments, method bodies or the order of state fields carries every field. (positive)
-- **HU20** The message type is an enum and the new version adds a variant. Queued messages of unchanged variants are delivered as the same variant, even if discriminants moved. A queued message whose own variant was removed or changed is rejected to its sender. (positive and negative)
+- **HU20** The message type is an enum and the new version adds a variant. Queued messages of unchanged variants are delivered as the same variant, even if discriminants moved. A queued message whose own variant was removed or changed runs on generation N before the switch. If the deadline expires first under the roll-back policy, generation N stays. (positive and negative)
 
 ## Executable reference (abstract, SMT)
 
