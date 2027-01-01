@@ -22,7 +22,8 @@ for (const id of Object.keys(cases)) {
   const r = spawnSync(command, [...args, file], { encoding: 'utf8', timeout: 60_000 });
   // A panic or an uncaught exception is a crash, never a refusal.
   const broken = /panicked at|Exception in thread|Unhandled exception|AddressSanitizer/.test(r.stderr ?? '');
-  const diagnostic = !broken && r.stderr?.split('\n').find(line => line.trim())?.replaceAll(file, `${id}.atto`);
+  const diagnostic = !broken && r.stderr?.split('\n').find(line => line.trim())?.replaceAll(file, `${id}.atto`)
+    .replace(/^ores[\w-]*: /, ''); // the tool's own name is not part of the diagnostic
   if (r.error || r.signal) runs[id] = { crashed: r.signal ?? r.error.code };
   else if (r.status === 0) runs[id] = { value: Number(r.stdout.trim().split('\n').at(-1)) };
   else runs[id] = diagnostic ? { refused: diagnostic.trim().slice(0, 300) } : { crashed: `exit ${r.status} without a diagnostic` };

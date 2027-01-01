@@ -14,7 +14,7 @@
         },
         "generic-identity": {
           "status": "UNSUPPORTED",
-          "diagnostic": "oreslang-llvmc: native scalar do match supports literal patterns or '_' at byte 177 [file: generic-identity.atto]"
+          "diagnostic": "native scalar do match supports literal patterns or '_' at byte 177 [file: generic-identity.atto]"
         },
         "full-width": {
           "status": "PASS"
@@ -24,29 +24,29 @@
         },
         "div-i64-double": {
           "status": "UNSUPPORTED",
-          "diagnostic": "oreslang-llvmc: native floating-point/decimal literal unsupported until typed LLVM f32/f64 and exact decimal lowering (at byte 115) [file: div-i64-double.atto]"
+          "diagnostic": "native floating-point/decimal literal unsupported until typed LLVM f32/f64 and exact decimal lowering (at byte 115) [file: div-i64-double.atto]"
         },
         "overload-distinct": {
           "status": "UNSUPPORTED",
-          "diagnostic": "oreslang-llvmc: function 'pick' already has arity 1; parameter and return types do not select overloads at byte 104 [file: overload-distinct.atto]"
+          "diagnostic": "function 'pick' already has arity 1; parameter and return types do not select overloads at byte 104 [file: overload-distinct.atto]"
         },
         "overload-duplicate": {
           "status": "UNSUPPORTED",
-          "diagnostic": "oreslang-llvmc: function 'pick' already has arity 1; parameter and return types do not select overloads at byte 111 [file: overload-duplicate.atto]"
+          "diagnostic": "function 'pick' already has arity 1; parameter and return types do not select overloads at byte 111 [file: overload-duplicate.atto]"
         },
         "div-i64-trunc": {
           "status": "PASS"
         },
         "div-i64-to-int": {
           "status": "PASS",
-          "diagnostic": "oreslang-llvmc: E_INT_DIVISION: '/' on two integers gives a double, which this compiler does not support yet; whole-number division is Integer.div_trunc(a, b) at byte 102 [file: div-i64-to-int.atto]"
+          "diagnostic": "E_INT_DIVISION: '/' on two integers gives a double, which this compiler does not support yet; whole-number division is Integer.div_trunc(a, b) at byte 102 [file: div-i64-to-int.atto]"
         },
         "unshadowed-name": {
           "status": "PASS"
         },
         "shadowed-name": {
           "status": "PASS",
-          "diagnostic": "oreslang-llvmc: E_TYPE_ALIAS_SHADOWED: int64 is a primitive type name and cannot be declared (at byte 67) [file: shadowed-name.atto]"
+          "diagnostic": "E_TYPE_ALIAS_SHADOWED: int64 is a primitive type name and cannot be declared (at byte 67) [file: shadowed-name.atto]"
         }
       }
     },
@@ -62,41 +62,41 @@
         },
         "generic-identity": {
           "status": "UNSUPPORTED",
-          "diagnostic": "orescranelift: typed Option/Result/trap is unsupported by the Cranelift scalar backend; requires verified tagged sum and guest control lowering"
+          "diagnostic": "typed Option/Result/trap is unsupported by the Cranelift scalar backend; requires verified tagged sum and guest control lowering"
         },
         "full-width": {
           "status": "PASS"
         },
         "boolean-alias": {
           "status": "UNSUPPORTED",
-          "diagnostic": "orescranelift: E_UNIT_NAME: unknown annotation"
+          "diagnostic": "E_UNIT_NAME: unknown annotation"
         },
         "div-i64-double": {
           "status": "UNSUPPORTED",
-          "diagnostic": "orescranelift: E_UNIT_NAME: unknown annotation"
+          "diagnostic": "E_UNIT_NAME: unknown annotation"
         },
         "overload-distinct": {
           "status": "UNSUPPORTED",
-          "diagnostic": "orescranelift: E_LINK_DUP_FUNCTION"
+          "diagnostic": "E_LINK_DUP_FUNCTION"
         },
         "overload-duplicate": {
           "status": "UNSUPPORTED",
-          "diagnostic": "orescranelift: E_LINK_DUP_FUNCTION"
+          "diagnostic": "E_LINK_DUP_FUNCTION"
         },
         "div-i64-trunc": {
           "status": "PASS"
         },
         "div-i64-to-int": {
           "status": "PASS",
-          "diagnostic": "orescranelift: E_INT_DIVISION: '/' on two integers gives a double, which this compiler does not support yet; use Integer.div_trunc(a, b) for whole-number division (stage-0: E_INT_DIVISION: '/' on two integers gives a double, which this compiler does not support yet; use Integer.div_trunc(a, b) for w"
+          "diagnostic": "E_INT_DIVISION: '/' on two integers gives a double, which this compiler does not support yet; use Integer.div_trunc(a, b) for whole-number division (stage-0: E_INT_DIVISION: '/' on two integers gives a double, which this compiler does not support yet; use Integer.div_trunc(a, b) for w"
         },
         "unshadowed-name": {
           "status": "UNSUPPORTED",
-          "diagnostic": "orescranelift: unexpected token at byte 51"
+          "diagnostic": "unexpected token at byte 51"
         },
         "shadowed-name": {
           "status": "UNSUPPORTED",
-          "diagnostic": "orescranelift: E_REFINEMENT_DUPLICATE: reserved carrier"
+          "diagnostic": "E_REFINEMENT_DUPLICATE: reserved carrier"
         }
       }
     },
@@ -228,25 +228,25 @@
         },
         "overload-distinct": {
           "status": "UNSUPPORTED",
-          "diagnostic": "oreslang: Atto ownership error: E_DUPLICATE: duplicate function/routine overload __root__.pick with arity 1"
+          "diagnostic": "Atto ownership error: E_DUPLICATE: duplicate function/routine overload __root__.pick with arity 1"
         },
         "overload-duplicate": {
           "status": "UNSUPPORTED",
-          "diagnostic": "oreslang: Atto ownership error: E_DUPLICATE: duplicate function/routine overload __root__.pick with arity 1"
+          "diagnostic": "Atto ownership error: E_DUPLICATE: duplicate function/routine overload __root__.pick with arity 1"
         },
         "div-i64-trunc": {
           "status": "PASS"
         },
         "div-i64-to-int": {
           "status": "PASS",
-          "diagnostic": "oreslang: Oreslang source unit 'div-i64-to-int.atto': [module: __root__] return value has type FLOAT but expected INT"
+          "diagnostic": "Oreslang source unit 'div-i64-to-int.atto': [module: __root__] return value has type FLOAT but expected INT"
         },
         "unshadowed-name": {
           "status": "PASS"
         },
         "shadowed-name": {
           "status": "PASS",
-          "diagnostic": "oreslang: Oreslang source unit 'shadowed-name.atto': [module: __root__] E_PRELUDE_SPOOF: compiler-owned prelude identity 'int' cannot be declared as type alias"
+          "diagnostic": "Oreslang source unit 'shadowed-name.atto': [module: __root__] E_PRELUDE_SPOOF: compiler-owned prelude identity 'int' cannot be declared as type alias"
         }
       }
     },
@@ -274,25 +274,25 @@
         },
         "overload-distinct": {
           "status": "UNSUPPORTED",
-          "diagnostic": "oreslang: Atto ownership error: E_DUPLICATE: duplicate function/routine overload __root__.pick with arity 1"
+          "diagnostic": "Atto ownership error: E_DUPLICATE: duplicate function/routine overload __root__.pick with arity 1"
         },
         "overload-duplicate": {
           "status": "UNSUPPORTED",
-          "diagnostic": "oreslang: Atto ownership error: E_DUPLICATE: duplicate function/routine overload __root__.pick with arity 1"
+          "diagnostic": "Atto ownership error: E_DUPLICATE: duplicate function/routine overload __root__.pick with arity 1"
         },
         "div-i64-trunc": {
           "status": "PASS"
         },
         "div-i64-to-int": {
           "status": "PASS",
-          "diagnostic": "oreslang: Oreslang source unit 'div-i64-to-int.atto': [module: __root__] return value has type FLOAT but expected INT"
+          "diagnostic": "Oreslang source unit 'div-i64-to-int.atto': [module: __root__] return value has type FLOAT but expected INT"
         },
         "unshadowed-name": {
           "status": "PASS"
         },
         "shadowed-name": {
           "status": "PASS",
-          "diagnostic": "oreslang: Oreslang source unit 'shadowed-name.atto': [module: __root__] E_PRELUDE_SPOOF: compiler-owned prelude identity 'int' cannot be declared as type alias"
+          "diagnostic": "Oreslang source unit 'shadowed-name.atto': [module: __root__] E_PRELUDE_SPOOF: compiler-owned prelude identity 'int' cannot be declared as type alias"
         }
       }
     },
