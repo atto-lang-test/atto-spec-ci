@@ -90,6 +90,7 @@ writing recursion, with no `Box` or `indirect`, costs nothing and is kept.
 | `Shape.One { box: b }` where `b` is a local object | write `take! b` or `copy! b` |
 | `take! box` in an arm of `match s over on One { box }` | the match only lends |
 | `set s <- ...` or `take! s` in an arm that uses a lent field | `s` is lent |
+| `h.clear()` in an arm of `match h.shape`, when `clear` changes `h` | the arm still reads a field of `h` |
 | `box.grow()` on a lent field, when `grow` changes the object | the loan is read-only |
 | Returning a lent field of an enum parameter | the callee does not own it |
 | Reading `s` after `match take! s` | `s` was moved |
@@ -127,7 +128,14 @@ writing recursion, with no `Box` or `indirect`, costs nothing and is kept.
 
 | Backend | State |
 | --- | --- |
-| Cranelift | In progress, branch `feat/owning-enums-20270101` |
-| LLVM, rs (WebAssembly) | Share Cranelift's checker; follow by sync |
-| .NET | Refuses fields that are not values |
-| Java, Graal, others | Not checked |
+| Cranelift | Done ([#1340](https://github.com/atto-lang/atto-source.cranelift/pull/1340), [#1358](https://github.com/atto-lang/atto-source.cranelift/pull/1358)) |
+| LLVM | Done ([#2906](https://github.com/atto-lang/atto-source.llvm/pull/2906)); a class field that starts as a variant follows by sync |
+| rs (WebAssembly, `nominal/`) | Done ([#2578](https://github.com/atto-lang/atto-source.rs/pull/2578)); same gap as LLVM |
+| .NET | Done ([#1472](https://github.com/atto-lang/atto-source.net/pull/1472)) |
+| Java | Done ([#4307](https://github.com/atto-lang/atto-source.java/pull/4307)). An arm of a match on a local `Option` may still take the value, which uses up the option |
+| Graal | Done ([#107](https://github.com/atto-lang/atto-source.graal/pull/107)), with the same `Option` gap as Java |
+| rs (browser compiler) | Enums without type parameters, and only fields that are values |
+| C | Enums without fields |
+| Others | No enums with fields |
+
+Every backend refuses `eq` on an enum that owns something. None can change a field in place through a match.
