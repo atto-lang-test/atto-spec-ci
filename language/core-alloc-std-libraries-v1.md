@@ -19,7 +19,7 @@ general import grammar in that document still applies.
 * `core` must compile for bare-metal and freestanding targets
   (`thumbv7m-none-eabi`, `wasm32-unknown-unknown`).
 * A `core` function may borrow an `Array` from its caller, and may change its
-  elements through `mut borrow!`. It cannot create, keep or return one
+  elements through a `mut` parameter. It cannot create, keep or return one
   ([decision](../decisions/2026-12-31-core-borrowed-arrays.md)).
 * `alloc` units declare the allocator provider they need. A freestanding
   build admits them only when it names a provider (for example LLVM

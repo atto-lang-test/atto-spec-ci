@@ -24,8 +24,9 @@ comparing and sorting, run on targets without a heap and in actor-free compilers
 
 ## Details
 
-- The parameter borrows the array. A `mut borrow!` parameter may also change the
-  elements.
+- The parameter borrows the array. A `mut Array<int> values` parameter may also
+  change the elements, and the caller lends with `f(borrow! values)`
+  ([decision](2026-12-31-ownership-operators-call-site-only.md)).
 - In `core`, an array cannot be created, resized, returned, stored in a field or
   taken over from the caller. Those need `alloc`.
 - The rule is for `Array`. `List`, `Map`, `Set`, `String`, `Box` and `Arc` stay out
@@ -36,7 +37,7 @@ comparing and sorting, run on targets without a heap and in actor-free compilers
 ## Conformance obligations
 
 - Accept a `core` unit that reads a borrowed array, and one that writes elements
-  through `mut borrow!`. Run both on a target without an allocator.
+  through a `mut` parameter. Run both on a target without an allocator.
 - Reject a `core` unit that creates, returns, stores or takes ownership of an array.
 
 Host-only models are not guest evidence.
