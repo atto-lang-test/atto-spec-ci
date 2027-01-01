@@ -141,6 +141,10 @@
     "LIT-12": {
       "status": "NOT_EXECUTED",
       "reason": "no backend run yet for decisions/2026-12-31-sized-integer-division.md"
+    },
+    "LIT-13": {
+      "status": "NOT_EXECUTED",
+      "reason": "no backend run yet for rule 4 of decisions/2026-12-31-sized-integer-division.md"
     }
   }
 }

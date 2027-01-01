@@ -57,7 +57,7 @@ Backends must emit the checked guest-error path or reject operations whose safet
 
 Outside an actor, unhandled overflow ends the root invocation as described in [chapter 07](07-errors-and-failure.md).
 
-**DECIDED (2026-12-31):** `int / int` gives a `double` and never raises an arithmetic error. `Integer.div_trunc(a, b)` is whole-number division: it truncates toward zero and returns an `int`, and zero division and signed minimum divided by minus one are distinct ordinary guest errors. `/` on two sized integers of one type [also gives a `double`](../decisions/2026-12-31-sized-integer-division.md). See the [decision](../decisions/2026-12-31-int-division.md) and the [numeric reconciliation](../language/cross-backend-semantics-reconciliation-v1.md#numeric-semantics).
+**DECIDED (2026-12-31):** `int / int` gives a `double` and never raises an arithmetic error. `Integer.div_trunc(a, b)` is whole-number division: it truncates toward zero and returns an `int`, and zero division and signed minimum divided by minus one are distinct ordinary guest errors. `/` on two sized integers of one type [also gives a `double`](../decisions/2026-12-31-sized-integer-division.md), and `Integer.div_trunc` takes two values of any one integer type and returns that type. See the [decision](../decisions/2026-12-31-int-division.md) and the [numeric reconciliation](../language/cross-backend-semantics-reconciliation-v1.md#numeric-semantics).
 
 ## Equality and identity
 
