@@ -1,0 +1,64 @@
+# Decision 2027-01-01: reading from or writing to a socket needs `mut`
+
+**Status:** The language owner agreed on 2027-01-01 that a read needs `mut`.
+Writes follow the same rule (rule 1). This page is a proposal until it is merged.
+
+## Rule
+
+```atto
+pub async fnc pump(mut NioReader input): void {      // mut: the body reads
+  val chunk = await input.read_owned_bytes_async(1024);
+  await input.close_async();
+  return;
+}
+
+pub async fnc drop_input(rebind NioReader input): void {
+  await input.close_async();                         // no read, so no mut
+  return;
+}
+```
+
+1. The read and write methods of `NioConnection`, `NioReader` and `NioWriter`
+   change their object. They count as methods declared with `(mut self)`.
+2. Through a parameter they can be called only if the parameter is `mut`. In a
+   plain or `rebind` parameter the call is a compile error, as it is for any other
+   method that changes its object.
+3. A local variable that owns the socket needs nothing new:
+   `val socket = await listener.accept_async();` can be read and written.
+4. `split()` and `close_async()` consume their object. They need a parameter that
+   received ownership, `mut` or `rebind`.
+5. As for any other object, the caller writes `take!` to hand the socket over to a
+   `mut` or `rebind` parameter.
+
+## Why
+
+A read takes bytes out of the stream, so the next read gives something else. A
+function that reads from its parameter therefore changes the caller's object, and
+its signature should say so. The shared library already does this:
+`Reader.read` and `Writer.write` in `stdlib/core/io.atto` have `(mut self)`.
+
+It also protects programs. A socket admits one pending read and one pending write.
+With `mut`, a loan for reading is exclusive, so two functions cannot hold one at the
+same time.
+
+## Consequences
+
+- A function that reads from or writes to a plain socket parameter must add `mut`,
+  and its callers must write `take!` if the function keeps or closes the socket.
+- The accept loop in [chapter 26](../spec/26-bytes-and-async-tcp.md) passes
+  `take! socket`.
+
+## Not decided here
+
+- Whether `listener.accept_async()` needs `mut`.
+- Whether the methods of `BinaryFile` need `mut`.
+
+## Support
+
+Read from the compiler sources on 2027-01-01.
+
+| Backend | State |
+| --- | --- |
+| .NET | Follows the rule |
+| Cranelift, LLVM, rs (shared nominal frontend) | Refuse a plain socket parameter, but accept a read or write through `rebind` |
+| Java, Graal | Java accepts a read or write through a plain parameter. Graal was not checked |

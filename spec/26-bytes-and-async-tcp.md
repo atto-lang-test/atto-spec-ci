@@ -78,6 +78,7 @@ Ownership and concurrency:
 
 * `NioConnection` is **affine Send, never Sync/Share**. It may MOVE into exactly one `task { ... }` or async callable whose formal is an owned `NioConnection`; capturing it twice, or using it in the parent after the move, is a compile error. A backend MUST also reject at runtime an attempt to pass it into a formal of any other type.
 * `NioListener` is not Send; it stays with its owning task.
+* Reading and writing change a socket, so a parameter that is read from or written to MUST be `mut` ([decision](../decisions/2027-01-01-socket-reads-need-mut.md)).
 * A connection admits at most one pending read and one pending write at a time.
 * Network access requires the `NETWORK` capability.
 
@@ -89,7 +90,7 @@ pub async routine main(): void {
   task scope {
     loop {
       val socket = await listener.accept_async();
-      let Future<void> session = task { await serve(socket); return; };
+      let Future<void> session = task { await serve(take! socket); return; };
     }
   }
 }
