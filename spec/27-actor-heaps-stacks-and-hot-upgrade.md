@@ -167,9 +167,9 @@ A supported actor hot upgrade MUST satisfy the remaining drain, generation, migr
 | Owned thing | Hot upgrade (same incarnation) | Restart (new incarnation) |
 | --- | --- | --- |
 | Identity, `ActorRef`s, supervisor, group memberships | kept | new incarnation id; `spawn` references resolve to the new incarnation (chapter 18); handles bound to the old incarnation fail |
-| Heap | kept, or migrated into a new heap (3.3) | new heap, from durable state if declared; the old heap is scrubbed and retired |
+| Heap | kept, or migrated into a new heap (3.3); the state from before is kept for the trial (3.5) | new heap with the last committed state; the old heap is scrubbed and retired |
 | Running and suspended stacks | **drained on generation N**, never migrated (3.2) | cancelled; defers run (chapter 7) |
-| Queued mail | kept; migrated or rejected (3.4) | carried over per restart policy (chapter 18) |
+| Queued mail | kept; old mail finishes on generation N (3.4) | carried over per restart policy (chapter 18) |
 | Code generation leases | released as generation-N invocations end | all released |
 
 ### 3.2 Stacks drain, they do not migrate
@@ -221,7 +221,8 @@ A supported actor hot upgrade MUST satisfy the remaining drain, generation, migr
     - the new epoch.
 
     Ingress then resumes. The old heap is retired under the section 1 rules, after
-    every generation-N lease has gone.
+    every generation-N lease has gone. The state that it held is kept for the trial
+    (section 3.5).
 18. If migration fails or overruns its budget, the upgrade rolls back:
     - the old heap and generation N stay installed;
     - the new heap is scrubbed and retired;
@@ -278,7 +279,56 @@ A supported actor hot upgrade MUST satisfy the remaining drain, generation, migr
     queue too. Its `send` already returned `Ok`, so the switch waits until the sender's step
     commits it or fails.
 
-### 3.5 Several kinds of actors
+### 3.5 Trial of an upgrade
+
+Rule 18 covers a migration that fails. It does not cover one that succeeds with a wrong
+result, or new code that cannot run on a correct one. So an upgrade is on **trial** until
+the new code has proven itself ([decision](../decisions/2027-01-01-upgrade-keeps-old-state.md)).
+These rules are numbered after rule 20, so that existing references stay valid.
+
+21. **Kept state.** At the switch, the runtime keeps the last committed state of
+    generation N, together with generation N's code. The form is free: the sealed old
+    heap, or its values outside any heap.
+    - No guest code can read or write it. The state of the actor is always the one in its
+      installed heap.
+    - It is charged like any other memory of the actor.
+    - It is kept as well when the schemas are identical and the heap stays (rule 15).
+    - It belongs to the last code that had proven itself. Another upgrade during the
+      trial does not replace it.
+    - An actor whose state has not been used yet needs none.
+22. **Going back.** When the actor returns to the code of the kept state, by a rollback,
+    a canary or a new publication of that code, the switch waits as in 3.2. Then:
+    - if no turn has changed the state since the trial began, the kept state is installed
+      with its code, exactly and without a migration. No way back has to be declared;
+    - otherwise the present state migrates under rule 16. The kept state stays until the
+      earlier code has proven itself in turn.
+23. **When that migration fails or does not exist.**
+    - An operator's request leaves the actor on its newer code (rule 18). The operator may
+      ask for the kept state instead and name how many changes may be lost. If there are
+      more, the request is refused.
+    - A canary that ends because the candidate failed installs the kept state.
+24. **Failing for good.** An actor on trial does not end when its restart budget is used
+    up, its start hook fails, or there is no memory for the next incarnation. It goes back
+    under rules 22 and 23, like a canary that failed, and starts again with an empty
+    restart count. If it already runs the code of the kept state, that state is
+    installed and the trial is over. If the code then fails for good again, the actor ends.
+25. **Losses.** Whenever the kept state is installed, the number of committed turns that
+    had changed the state since is reported. If an actor goes back by itself, mail that
+    its earlier code cannot read is a counted, reported loss. Mail that it has sent and
+    other effects are not undone.
+26. **End of the trial.** The kept state is released when:
+    - the present code has completed a configured number of receives, and a configured
+      time has passed, since it was installed or last failed. The defaults are 100
+      receives and 60 seconds (working choice);
+    - an operator accepts the upgrade or promotes the version;
+    - memory is short. Kept states are released before an allocation has to fail for
+      them where the runtime can foresee it. This is reported;
+    - the actor ends.
+
+    If there is no memory for the kept state at the switch, the upgrade goes on without
+    a trial, and that is reported.
+
+### 3.6 Several kinds of actors
 
 A change can touch several kinds of actors that send each other messages. The order in
 which they switch, and which of them switch together, is worked out from their message
@@ -287,7 +337,8 @@ types: [one release plan](../proposals/actor-release-plan-v1.md).
 ## 4. Restart
 
 20. A restart creates a new incarnation. It gets:
-    - a new heap, initialized from declared durable state or from `on_start`;
+    - a new heap with the last committed state ([chapter 18](18-runtime-guarantees.md)),
+      on which `on_start` runs again. `init` does not;
     - new stacks;
     - a new incarnation id, which fences every handle, ticket and continuation bound to
       the old incarnation. A reference from `spawn` addresses the actor instance, so it
@@ -342,8 +393,21 @@ types: [one release plan](../proposals/actor-release-plan-v1.md).
 13. Cached access proofs/leases cannot be replayed after owner-generation
     changes, cancellation or retirement; suspension/resumption and callback/FFI
     paths preserve or revalidate the proof exactly as its declared lifetime allows.
+14. An upgrade whose migration computes a wrong state is taken back before any turn has
+    changed that state. The actor has exactly its old state, also if it has restarted in
+    the meantime, and also without a declared way back.
+15. An upgrade is taken back after turns have changed the state. The present state is
+    migrated. If that fails, an operator's rollback leaves the newer code and its state
+    installed; a request that names enough changes, and a failed canary, install the kept
+    state and report the number of lost changes.
+16. New code that fails until the restart budget is used up, or whose start hook fails,
+    does not end an actor on trial: the actor runs on its earlier code. If the state that
+    was carried back fails that code too, the kept state is installed once. After that,
+    the actor can end.
+17. The kept state is charged, and its memory is refunded exactly once when the trial
+    ends, whatever ends it.
 
-## 7. Status (2026-12-31)
+## 7. Status (2027-01-01)
 
 "Native" is the runtime that LLVM and Cranelift share, for general actors. Older
 scalar actor profiles of those compilers are not covered by its column.
@@ -358,6 +422,7 @@ scalar actor profiles of those compilers are not covered by its column.
 | Restart = new incarnation + new heap | **yes** (`SupervisorStrategy`, #3174) | **yes** for general actors, with the last committed state | **yes** for general actors, with the last committed state | no |
 | Drain deadline policy (rule 12) | **yes**: ROLL_BACK, and CANCEL (cancels owned Futures; cleanup runs on N; rolls back after a second deadline) | **yes** for general actors: ROLL_BACK, and CANCEL, chosen for one deploy with `atto-deploy stage --drain-policy` or for the whole program with `--actor-drain-policy` (cancels receives and their tasks; cleanup runs on N; old mail that is left is counted as lost; rolls back after a second deadline) (atto-source.llvm #2875, #2887) | ROLL_BACK only | no |
 | Old mail finishes first (rule 19) | **yes** for host Behaviors and for compiled actors whose message types can be compared (atto-source.java #4223); a directly compiled actor and a saved actor must keep their message type | **yes** for general actors (atto-source.llvm #2749) | **yes** for general actors, atto-source.net #1409 | no |
+| Trial of an upgrade (section 3.5) | no | in review for general actors (atto-source.llvm #2907); until it is merged, the old state is released at the switch | no | no |
 
 ### Actors inside a tenant VM
 
