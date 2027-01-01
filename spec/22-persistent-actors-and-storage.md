@@ -83,34 +83,44 @@ A SQLite provider uses a file selected by the trusted host, WAL, `synchronous=FU
 Nothing in this section is a rule.
 
 - **Event-sourced actors** (`define durable actor Name implements EventSourced<...>`) compile on Java and LLVM. See [event-sourced actors](../architecture/event-sourced-actors-v1.md).
-- **A durable actor with a `state` block and a `receive`**, the form this chapter describes, compiles on Java and .NET (atto-source.java#4304, atto-source.net#1479). The host runs it, one actor per key, with `AttoDurableKeyedActorsV1`. It never runs in memory only: `spawn` does not compile, and the other host APIs refuse it with `E_PERSISTENCE_IO`. LLVM has a fixed counter and a state codec for it.
-- **The same table also runs an ordinary compiled actor as a durable one**. Both backends use the same SQLite tables and bytes, so either can continue an actor that the other saved. The rest of this section is about this table.
+- **A durable actor with a `state` block and a `receive`**, the form this chapter describes, compiles on Java, .NET and LLVM (atto-source.java#4304, atto-source.net#1479, atto-source.llvm#2936). The host runs it, one actor per key: with `AttoDurableKeyedActorsV1` on Java and .NET, and with `AttoSavedActorsV1.h` on LLVM. It never runs in memory only: `spawn` does not compile, and the other host APIs refuse it with `E_PERSISTENCE_IO`.
+- **The same table also runs an ordinary compiled actor as a durable one**. All three backends use the same SQLite tables and bytes, so each can continue an actor that another one saved. The rest of this section is about this table.
 
-| | Java | .NET |
-|---|---|---|
-| Inbox, state and outbox in one transaction, fenced by the epoch | yes | yes |
-| State fields | `int`, `bool`, `String`; enums of these only in an actor without the word `durable` | `int`, `bool`, `String`, enums of these, arrays of `int`, `bool` and plain enums |
-| Messages and outputs | `int`, `double`, `bool`, `String` | `int`, `bool`, `String` |
-| `await` in a receive | yes, it holds no thread | yes, it holds no thread |
-| Code changed by `atto-deploy` | yes | only for actors whose `receive` takes an `int` |
-| Killed with SIGKILL at random moments in tests | yes | yes, also as NativeAOT |
-| Timers, records in state | no | no |
+| | Java | .NET | LLVM |
+|---|---|---|---|
+| Inbox, state and outbox in one transaction, fenced by the epoch | yes | yes | yes |
+| State fields | `int`, `bool`, `String`; enums of these only in an actor without the word `durable` | `int`, `bool`, `String`, enums of these, arrays of `int`, `bool` and plain enums | `int`, `bool`, `String`, enums of these, `Array` and `InvertedArray` |
+| Messages and outputs | `int`, `double`, `bool`, `String` | `int`, `bool`, `String` | `int`, `bool`, `String` |
+| `await` in a receive | yes, it holds no thread | yes, it holds no thread | yes, it holds no thread |
+| Code changed by `atto-deploy` | yes | only for actors whose `receive` takes an `int` | yes |
+| Killed with SIGKILL at random moments in tests | yes | yes, also as NativeAOT | yes, also with the power cut under the file system |
+| Several processes share the keys of one file | yes | yes | yes |
+| Old message IDs are removed | yes, after 7 days | yes, after 7 days | yes, after 7 days |
+| Timers, records in state | no | no | no |
 
-Both run the same `ledger.atto` and `gauge.atto` (enums) unchanged and check the same stored schema, state and message bytes (atto-source.java#4241 and #4292, atto-source.net#1442 and #1470).
+Java and .NET run the same `ledger.atto` and `gauge.atto` (enums) unchanged and check the same stored schema, state and message bytes (atto-source.java#4241 and #4292, atto-source.net#1442 and #1470). LLVM has its own copies of such programs, and was killed in turn with .NET on one file.
 
-Saved state of another version is converted by the rules of [chapter 27](27-actor-heaps-stacks-and-hot-upgrade.md) (atto-source.java#4175, atto-source.net#1392):
+Saved state of another version is converted by the rules of [chapter 27](27-actor-heaps-stacks-and-hot-upgrade.md) (atto-source.java#4175, atto-source.net#1392, atto-source.llvm#2921):
 
 - A key is converted when its first message on the new version runs, and the result is committed with that message. Until then the stored state is the old version's, and the old version can still continue it.
 - To go back, the host starts the earlier version and gives it the later one, whose `downgrade to` block converts the keys it saved.
 - A key whose state cannot be converted stops with the reason. Its state and messages stay as they are.
 - Before a deploy, the host can list every stored state schema and message type and see which of them a version would stop on.
 
-Both hosts can also change the code while the table runs:
+All hosts can also change the code while the table runs:
 
 - Two versions can run at once. Each shard of keys runs on one of them, so a key never mixes versions. A rollout can start with some shards and continue or go back automatically, based on failed messages.
 - An operator does this with `atto-deploy`, where the table allows it, using the same commands as for actors whose state is only in memory. `stage` refuses a version that would stop an actor or from which the actors could not come back.
-- A promoted version can be stored, and a restarted process then starts on it (atto-source.java#4265, atto-source.net#1460). If the process dies between the promotion and storing it, it starts on the version it was built with, and the keys stop until the version is promoted again.
-- One process owns the table. Nothing yet decides which of several processes owns a shard, or notices that an owner has died.
+- A promoted version can be stored, and a restarted process then starts on it (atto-source.java#4265, atto-source.net#1460, atto-source.llvm#2936). If the process dies between the promotion and storing it, it starts on the version it was built with, and the keys stop until the version is promoted again.
+
+Several processes on one machine can share the keys of one file, also a mix of the three backends (atto-source.net#1497, atto-source.java#4342, atto-source.llvm#2965):
+
+- Each process owns an equal part of the shards. Any process may accept a message, and the owner of the key's shard runs it. When a process joins, the others give it shards, each after its running message.
+- A process renews a lease. When it stops doing so, the others take its shards after that time and run the messages that wait there. The lease only decides who tries. A slow process that still believes it owns a shard is refused by the shard's epoch when it activates a key, and by the key's epoch when it commits.
+- In tests, processes of all three backends are killed, or frozen for three leases and then woken, on one file. Every accepted message ran once and in order.
+- Several machines cannot share the keys yet. That needs the same on a database server.
+
+The receipt of a message, which keeps a repeat from running, is removed 7 days after the message was accepted, unless the host says otherwise (atto-source.net#1495, atto-source.java#4336, atto-source.llvm#2964). It stays longer while the message has not run or one of its outputs was not delivered. A repeat that comes later than that runs again.
 
 ## Conformance gates for every supported backend
 
