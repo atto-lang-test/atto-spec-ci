@@ -59,6 +59,8 @@ Outside an actor, unhandled overflow ends the root invocation as described in [c
 
 **DECIDED (2026-12-31):** `int / int` gives a `double` and never raises an arithmetic error. `Integer.div_trunc(a, b)` is whole-number division: it truncates toward zero and returns an `int`, and zero division and signed minimum divided by minus one are distinct ordinary guest errors. `/` on two sized integers of one type [also gives a `double`](../decisions/2026-12-31-sized-integer-division.md). See the [decision](../decisions/2026-12-31-int-division.md) and the [numeric reconciliation](../language/cross-backend-semantics-reconciliation-v1.md#numeric-semantics).
 
+**PROPOSED (2026-12-31):** how a `double` prints, and what an `int` next to a `double` does. See the [proposal](../decisions/2026-12-31-double-text-and-mixing.md).
+
 ## Equality and identity
 
 - **Decided 2026-12-31:** `eq` and `neq` always compare values. `==` and `!=` compare identity on types that have it, and values on primitives and other types that do not. See the [decision](../decisions/2026-12-31-equality.md).

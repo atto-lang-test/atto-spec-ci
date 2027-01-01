@@ -8,6 +8,7 @@
     "decisions/2026-12-26-grammar-tip-sync.md",
     "decisions/2026-12-31-backend-execution-modes.md",
     "decisions/2026-12-31-core-borrowed-arrays.md",
+    "decisions/2026-12-31-double-text-and-mixing.md",
     "decisions/2026-12-31-equality.md",
     "decisions/2026-12-31-folder-namespaces.md",
     "decisions/2026-12-31-future-settle.md",

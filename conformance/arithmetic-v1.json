@@ -76,6 +76,18 @@
       "obligation": "/ on two sized integers of one type gives a double by IEEE division and never raises an arithmetic error (decisions/2026-12-31-sized-integer-division.md)",
       "kind": "positive",
       "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "LIT-13",
+      "obligation": "a double prints as the shortest text that reads back, always with a decimal point (decisions/2026-12-31-double-text-and-mixing.md)",
+      "kind": "positive",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "LIT-14",
+      "obligation": "an int next to a double converts in arithmetic, and a comparison of the two is exact or rejected (decisions/2026-12-31-double-text-and-mixing.md)",
+      "kind": "positive",
+      "status": "NOT_EXECUTED"
     }
   ]
 }
