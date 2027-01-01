@@ -1,8 +1,19 @@
 # Decision 2027-01-01 — How the native actor image may grow
 
-**Status:** Normative from 2027-01-01. The language owner was asked whether to accept the
-rules proposed for S-81, with a recommendation to accept them, and told the agent to go
-ahead. The owner can change them. Resolves the first part of S-81.
+**Status:** Normative from 2027-01-01. Resolves the first part of S-81.
+
+The language owner was asked twice on 2027-01-01, in two agent sessions, and gave short
+answers to questions that covered more than this one point:
+
+- "Do you accept the proposed growth rules for the actor image?", with a recommendation to
+  accept and a description of the work that would follow. The whole answer was "ok figure it
+  out, coordinate with other agents".
+- "Should the CI session draft the change that moves the narrow Java checks to nightly runs,
+  and do you accept the growth rules in spec 1322?" The whole answer, as the other session
+  reported it, was "ok".
+
+The agents read both answers as acceptance. The owner can correct that reading or change the
+rules.
 
 ## Rules
 
