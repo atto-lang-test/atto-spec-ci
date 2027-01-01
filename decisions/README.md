@@ -30,7 +30,7 @@ a later decision supersedes an earlier one by reference.
 | 2026-12-31 | [`core` may borrow arrays](2026-12-31-core-borrowed-arrays.md) | — |
 | 2026-12-31 | [Open surface forms](2026-12-31-open-surface-forms.md) | — |
 | 2026-12-31 | [Grammar gaps found by the atto-poc corpus](2026-12-31-grammar-corpus-gaps.md) | — |
-| 2026-12-31 | [`a <- b` borrows, `a <- take! b` moves](2026-12-31-arrow-borrows.md) | — |
+| 2026-12-31 | [`set a <- b` borrows, `set a <- take! b` moves](2026-12-31-arrow-borrows.md) | — |
 | 2026-12-31 | [`T: Sendable` lets generic code start tasks](2026-12-31-sendable-bound.md) | — |
 | 2026-12-31 | [`Future.settle` reports how one Future ended](2026-12-31-future-settle.md) | — |
 | 2026-12-31 | [A worker function may capture copyable values only](2026-12-31-sendable-functions.md) | — |
@@ -40,10 +40,14 @@ a later decision supersedes an earlier one by reference.
 | 2027-01-01 | [A failing child also stops the scope body](2027-01-01-scope-failure-stops-the-body.md) | — |
 | 2027-01-01 | [std.async is written once, in atto-common-source](2027-01-01-std-async-is-shared-library-code.md) | — |
 | 2027-01-01 | [Type arguments of a generic enum's variant](2027-01-01-generic-enum-variants.md) | — |
+| 2027-01-01 | [Batch receive and urgent mail](2027-01-01-batch-receive-and-urgent-mail.md) | S-77, S-78 |
+| 2027-01-01 | [How the native actor image may grow](2027-01-01-actor-image-growth-rules.md) | — |
 | 2027-01-01 | [`with <...>` is the clause for compile-time arguments](2027-01-01-type-argument-clause.md) | rules 11 and 12 of the grammar corpus decision (spelling) |
 | 2027-01-01 | [A message may hold an `ActorRef` of the same TenantVM](2027-01-01-actor-refs-in-tenant-messages.md) | S-76 |
+| 2027-01-01 | [Socket reads and writes, and file changes, need `mut`](2027-01-01-socket-reads-need-mut.md) | — |
 | 2027-01-01 | [`std.fs` and `std.http` work inside a TenantVM](2027-01-01-std-fs-and-http-in-tenants.md) | S-79 |
 | 2027-01-01 | [An enum owns its fields, and may contain itself](2027-01-01-enums-own-their-fields.md) | — |
+| 2027-01-01 | [Where a function value may be kept](2027-01-01-stored-function-values.md) | — |
 
 Every decision states: the rule, what backends must do, what must be
 rejected, and the conformance obligations that prove it. Host-only
