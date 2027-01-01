@@ -89,10 +89,14 @@ Nothing in this section is a rule.
 | | Java | .NET |
 |---|---|---|
 | Inbox, state and outbox in one transaction, fenced by the epoch | yes | yes |
-| State fields | `int`, `bool`, `String` | `int`, `bool` |
-| Messages and outputs | `int`, `double`, `bool`, `String` | `int` |
+| State fields | `int`, `bool`, `String` | `int`, `bool`, `String` |
+| Messages and outputs | `int`, `double`, `bool`, `String` | `int`, `bool`, `String` |
+| `await` in a receive | yes, it holds no thread | yes, it holds no thread |
+| Code changed by `atto-deploy` | yes | only for actors whose `receive` takes an `int` |
 | Killed with SIGKILL at random moments in tests | yes | yes, also as NativeAOT |
 | Timers, records in state | no | no |
+
+Both run the same `ledger.atto` unchanged and check the same stored schema, state and message bytes (atto-source.java#4241, atto-source.net#1442).
 
 Saved state of another version is converted by the rules of [chapter 27](27-actor-heaps-stacks-and-hot-upgrade.md) (atto-source.java#4175, atto-source.net#1392):
 
@@ -104,7 +108,7 @@ Saved state of another version is converted by the rules of [chapter 27](27-acto
 Both hosts can also change the code while the table runs:
 
 - Two versions can run at once. Each shard of keys runs on one of them, so a key never mixes versions. A rollout can start with some shards and continue or go back automatically, based on failed messages.
-- An operator does this with `atto-deploy`, using the same commands as for actors whose state is only in memory. `stage` refuses a version that would stop an actor or from which the actors could not come back.
+- An operator does this with `atto-deploy`, where the table allows it, using the same commands as for actors whose state is only in memory. `stage` refuses a version that would stop an actor or from which the actors could not come back.
 - A promoted version is not stored. A restarted process runs the version it was built with, so the host must build the promoted version in before the next restart.
 - One process owns the table. Nothing yet decides which of several processes owns a shard, or notices that an owner has died.
 
