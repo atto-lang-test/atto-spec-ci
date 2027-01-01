@@ -560,16 +560,17 @@ type_alias       = "define" [ "pub" ] "type" identifier [ generic_params ]
                  | [ "pub" ] "type" identifier [ generic_params ] "=" ( type | bundle_value ) semicolon ;
 bundle_value     = bundle_literal | named_type "with" bundle_clause ;
 bundle_literal   = "<" bundle_entry { "," bundle_entry } ">" ;
-bundle_clause    = "{" bundle_entry { "," bundle_entry } "}" ;
+bundle_clause    = bundle_literal ;
 bundle_entry     = bundle_key "=" ( "infer" | type | additive ) ;
 bundle_key       = identifier | keyword ;
 (* TARGET 2026-12-31 (decisions/2026-12-31-grammar-corpus-gaps.md, rule 11):
    a parametric bundle is a compile-time map of named formals,
-   `type T = <type=int, size=5>;`, derived with `type X = T with {size=6};`,
+   `type T = <type=int, size=5>;`, derived with `type X = T with <size=6>;`,
    and parameterized as `type Fixed<E, const N> = <type=E, size=N>;`
    (language/parametric-bundles-inference-v1.md). Keys are declared formal
    names, so `type` and `layout` are keys here. A whole `infer` value is
-   admitted only in a seeded literal refinement, `with {size=infer}`. *)
+   admitted only in a seeded literal refinement, `with <size=infer>`. The clause
+   has angle brackets since decisions/2027-01-01-type-argument-clause.md. *)
 (* The short form is language/unit-tuple-record-v3.md. *)
 const_decl       = "define" [ "pub" ] "const" identifier [ ":" type ]
                    "=" initializer semicolon ;
@@ -992,9 +993,9 @@ contextual_literal = list_literal ( "with" ( bundle_clause | named_type )
 construct_expr   = ( "make" | "new" ) [ named_type ] "{" [ field_init { "," field_init } [ "," ] ] "}" ;
 (* TARGET 2026-12-31 (decisions/2026-12-31-grammar-corpus-gaps.md, rules 12
    and 13; language/parametric-bundles-inference-v1.md): a literal specialized
-   by its bundle, `[1, 2, 3] with {type=int, size=3}`, `[...] with T`,
+   by its bundle, `[1, 2, 3] with <type=int, size=3>`, `[...] with T`,
    `[...] as T`, `[...] as <type=int, size=3>`, `T[1, 2, 3]`,
-   `Array<T>[1, 2, 3]`; this `with {k=v}` is a compile-time clause, not the
+   `Array<T>[1, 2, 3]`; this `with <k=v>` is a compile-time clause, not the
    runtime copy-update `with {f: v}`. `make {x: 1}` constructs a value and
    `new {x: 1}` a reference, of the unique expected nominal owner, or of a
    named one (`make Particle {...}`). `X.type` projects a bundle formal. *)

@@ -36,8 +36,10 @@ a later decision supersedes an earlier one by reference.
 | 2026-12-31 | [A worker function may capture copyable values only](2026-12-31-sendable-functions.md) | — |
 | 2026-12-31 | [Old mail finishes on the old code in a hot upgrade](2026-12-31-upgrade-old-mail-finishes.md) | chapter 27, rule 19 (rejection to the sender) |
 | 2026-12-31 | [Returning a field through a borrowed receiver](2026-12-31-returning-fields-from-a-borrow.md) | — |
+| 2027-01-01 | [What a lambda does with an object from outside](2027-01-01-objects-in-lambdas.md) | rule in [canonical lambdas](../language/canonical-lambdas-and-closures-v1.md#closures-ownership-actors) against implicit moves |
 | 2027-01-01 | [A failing child also stops the scope body](2027-01-01-scope-failure-stops-the-body.md) | — |
 | 2027-01-01 | [Type arguments of a generic enum's variant](2027-01-01-generic-enum-variants.md) | — |
+| 2027-01-01 | [`with <...>` is the clause for compile-time arguments](2027-01-01-type-argument-clause.md) | rules 11 and 12 of the grammar corpus decision (spelling) |
 
 Every decision states: the rule, what backends must do, what must be
 rejected, and the conformance obligations that prove it. Host-only

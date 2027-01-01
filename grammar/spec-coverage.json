@@ -211,6 +211,17 @@
       ]
     },
     {
+      "doc": "decisions/2027-01-01-type-argument-clause.md",
+      "productions": [
+        "bundle_clause",
+        "bundle_entry",
+        "bundle_key",
+        "bundle_literal",
+        "bundle_value",
+        "type_alias"
+      ]
+    },
+    {
       "doc": "language/actor-event-sourcing-v1.md",
       "productions": [
         "actor_contract",
