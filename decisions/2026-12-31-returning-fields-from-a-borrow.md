@@ -72,5 +72,5 @@ atto-platform-conformance already returns a string, an int and a bool this way.
 | Backend | State |
 | --- | --- |
 | LLVM | Compiles the plain string return, and rejects a class instance. Does not parse `Borrow<T>` as a return type yet |
-| Java, Graal | The plain string return compiles; [atto-source.java#3982](https://github.com/atto-lang/atto-source.java/pull/3982) had proposed rejecting it |
-| Cranelift, Rust, .NET, Wasm, JavaScript | Not checked |
+| Java | Follows the rule, with tests, in [atto-source.java#3982](https://github.com/atto-lang/atto-source.java/pull/3982): plain string and scalar returns compile and run, class instances and arrays are refused, and `take!` cannot empty the field |
+| Graal, Cranelift, Rust, .NET, Wasm, JavaScript | Not checked |
