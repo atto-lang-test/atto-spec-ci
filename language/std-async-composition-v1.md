@@ -1,10 +1,10 @@
 # std.async Future composition v1
 
 **Status: normative TARGET**, except the last section, which is a proposal.
-Java is the only backend that executes it
-([#3912](https://github.com/atto-lang/atto-source.java/pull/3912),
-[#4105](https://github.com/atto-lang/atto-source.java/pull/4105)). The evidence is
-local and focused Linux guest runs. The rs, llvm, cranelift and .NET backends fail
+Java and Graal execute it. The evidence is local and focused Linux guest runs.
+`all_settled`, `any`, `map_limit` and `parallel_limit` are also written in Atto,
+in the `std/future` module of
+[atto-common-source](https://github.com/atto-lang/atto-common-source). The rs, llvm, cranelift and .NET backends fail
 closed: they reject every fixture with no artifact. A backend that
 cannot lower an operation MUST reject it before emitting an artifact. It MUST
 NOT emulate the operation with blocking, unbounded buffering or host threads.
@@ -175,6 +175,14 @@ actor turns.
   ready. The callee that this call starts is owned by the awaiting task: it is
   cancelled with that task and must retire before the `await` completes or the
   task finishes unwinding ([#935](https://github.com/atto-lang/atto-spec/issues/935)).
+  If `f` starts a `task { }` and returns it, that task is owned too. A Future
+  that `f` only passes on was not started by the call, so it is observed.
+  Neither depends on how `f` gets there: loops, waits and further calls
+  before the `return` change nothing.
+- A task that is cancelled while one of its `task scope` blocks is open cancels
+  the children of that scope, and retires only after they have.
+- A child that fails stops the other children of its `task scope` and the
+  scope's own body ([decision](../decisions/2027-01-01-scope-failure-stops-the-body.md)).
 - A Future reached any other way is observed, never cancelled.
 - Open question: whether a Future that a task created and then stored before
   awaiting is also owned. Futures are affine, so its holder is unique. Until
@@ -194,7 +202,8 @@ val second = Future.map_limit(parsed, 2, store, stored);   // closing parsed end
 ```
 
 **Channels.** `input` and `output` MUST be distinct channels. Other values are
-rejected statically where the types are known. The stage is the only owner of
+rejected statically where the types are known. Passing one channel as both fails
+the stage before it reads, and leaves that channel open. The stage is the only owner of
 closing `output`: other writers MUST NOT rely on it staying open.
 
 **Bounds.** An item occupies one of the `limit` slots from the moment it is read
@@ -229,8 +238,9 @@ Because `output` carries no error, `await` the stage as well to observe failure.
 
 ## Effects
 
-Worker slots in `map_limit` and `parallel_limit` accept suspending and
-non-suspending callables. The ordinary-callable rules of the
+Worker slots in `map_limit` and `parallel_limit` have the type
+[`Sendable<fnc(...) -> U>`](generic-callables-v1.md#sendable-functions-owner-decision-2026-12-31).
+They accept suspending and non-suspending callables. The ordinary-callable rules of the
 [std.async proposal](../proposals/std-async-composability-v1.md) (EFFECT-001..012)
 apply unchanged to every other slot. A suspending lambda in a slot that
 excludes suspension MUST be rejected with `E_EFFECT` before any guest code
@@ -250,17 +260,18 @@ contract in full.
 | A function | `fetch` |
 | A module function | `ops.fetch` |
 | A function with extra context | <code>susp \|string url\| : Page -> fetch(url, token)</code> |
-| A method | <code>\|string url\| -> client.fetch(url)</code> |
+| A method | <code>\|string url\| : Page -> { val c = new Client(); ^ c.fetch(url); }</code> |
 
 - The first three forms work in a worker slot whether or not the callee suspends.
-- A method follows the ordinary loan rules: its receiver loan may not live across
-  a suspension. Its lambda needs no marker when the method does not suspend.
+- A worker may capture copyable, task-safe values only. `client.fetch(url)` with a
+  captured `client` is therefore refused with `E_TASK_CAPTURE`: the worker
+  creates its own receiver, or calls a function that does.
 - A suspending worker lambda runs as a `task { }` that its child owns. The
   rules under [owned callees](#map_limit-and-parallel_limit) apply to it.
 - Workers may run concurrently, so a worker lambda MUST NOT share a mutable
   local with its siblings or with the caller. Ordinary task capture rules decide.
-- A method is passed through a lambda. This version does not create an implicit
-  bound reference, because that would capture the receiver silently.
+- This version does not create an implicit bound method reference, because that
+  would capture the receiver silently.
 
 ## Static types
 

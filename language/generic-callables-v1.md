@@ -139,6 +139,46 @@ support another bound MUST reject it by name rather than ignore it.
 headers and separately compiled interfaces MUST record it, because adding one
 can reject an existing caller.
 
+## Sendable functions (owner decision 2026-12-31)
+
+`Sendable<fnc(T) -> U>` is the type of a function that several tasks may hold
+and call at the same time. Library code uses it to accept a worker.
+
+```atto
+fnc run<T: Sendable, U: Sendable>(T item, Sendable<fnc(T) -> U> worker): Future<U> {
+    ^ task { ^ worker(item); };
+}
+
+await run(4, fetch);                             // a declared function; it may suspend
+await run(4, |int x| -> x + k);                  // copies k
+await run(4, susp |int x| -> fetch(x + k));
+// await run(4, |int x| -> client.get(x));       // E_TASK_CAPTURE: client is a class object
+```
+
+**What it accepts.** An argument MUST be one of the following. Anything else is
+rejected before any guest code runs.
+
+- A declared file or module function, whether or not it suspends.
+- A lambda written in the call, if everything it captures is copyable and
+  task-safe. It MUST NOT write to a captured variable. A class object is
+  refused even when the lambda only reads it. Create the object inside the
+  lambda, or pass a declared function.
+- A value whose type is already `Sendable<...>`.
+
+An ordinary function value is refused with `E_TASK_CAPTURE`, because what it
+captured is no longer known. A `Sendable` function is not an ordinary function
+value either: it may suspend, and an ordinary slot excludes that.
+
+**Calling one.** The call may suspend, so it needs a `susp fnc` or a `task { }`
+(`E_SUSP_REQUIRED`). If the function returns a `Future<U>` and the type says `U`,
+the call waits for that Future, one layer deep. The calling task owns what the
+call starts, under the
+[owned callee rules](std-async-composition-v1.md#map_limit-and-parallel_limit).
+
+**Copies.** A `Sendable` function is copyable and task-safe. It may be captured by
+many tasks, be a list element and travel through a `Channel`. It may not be sent
+to an actor.
+
 ## Return checking is not syntax checking
 
 ```atto
