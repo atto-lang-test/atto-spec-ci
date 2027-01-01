@@ -111,7 +111,6 @@
         "match_stmt",
         "named_type",
         "ownership_arg",
-        "primary",
         "primitive_type",
         "type",
         "type_alias",
@@ -188,7 +187,6 @@
     {
       "doc": "decisions/2027-01-01-generic-enum-variants.md",
       "productions": [
-        "enum_decl",
         "generic_variant",
         "primary",
         "variant_with"
@@ -198,8 +196,11 @@
       "doc": "decisions/2027-01-01-type-argument-clause.md",
       "productions": [
         "bundle_clause",
+        "bundle_entry",
+        "bundle_key",
+        "bundle_literal",
         "bundle_value",
-        "contextual_literal"
+        "type_alias"
       ]
     },
     {
@@ -626,7 +627,6 @@
         "contextual_literal",
         "generic_type",
         "named_type",
-        "primary",
         "primitive_type",
         "type",
         "type_alias",
