@@ -181,6 +181,8 @@ actor turns.
   before the `return` change nothing.
 - A task that is cancelled while one of its `task scope` blocks is open cancels
   the children of that scope, and retires only after they have.
+- A child that fails stops the other children of its `task scope` and the
+  scope's own body ([decision](../decisions/2027-01-01-scope-failure-stops-the-body.md)).
 - A Future reached any other way is observed, never cancelled.
 - Open question: whether a Future that a task created and then stored before
   awaiting is also owned. Futures are affine, so its holder is unique. Until
