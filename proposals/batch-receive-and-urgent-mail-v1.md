@@ -62,7 +62,7 @@ end
 - Acks start before waiting publishes, and 64 places are kept for them.
 - `take_following` returns up to 63 more messages of the same kind of mail, so one receive
   handles up to 64. Here every message in `rest` has the same variant as `mail`, because each
-  lane holds one variant.
+  queue holds one variant.
 - Senders do not change. They still call `queue.send(QueueMsg.Ack { id: 7 })`.
 
 ## 3. Batch receive
@@ -73,7 +73,7 @@ mail.take_following(limit, |next| -> condition) -> Array<ActorMail<T>>
 
 `mail` is the message the receive started with. The result does not include it.
 
-1. **From the front only.** The runtime looks at the next waiting message in the same lane as
+1. **From the front only.** The runtime looks at the next waiting message in the same queue as
    `mail`. If the condition is true, it takes the message and looks at the next one. It stops at
    the first message that does not match, at `limit`, or when none is waiting.
 2. **Never skips.** A message behind one that does not match stays where it is. This keeps
@@ -114,41 +114,47 @@ small limit, or check messages before it changes state. Section 7 (Q2) has the a
 
 The attribute goes on the actor. It names one or more variants of the enum the actor receives.
 
-1. **Two lanes.** Named variants go to the urgent lane and all others to the normal lane. The
-   lane follows from the variant, and the sender cannot choose it.
+1. **Two queues.** Named variants go to the urgent queue and all others to the normal queue. The
+   queue follows from the variant, and the sender cannot choose it.
 2. **Urgent starts first.** When the actor can start a message, it takes the oldest urgent one.
    If there is none, it takes the oldest normal one.
 3. **Normal mail is never starved.** While normal mail is waiting, at most 8 urgent messages in a
    row may start before one normal message does. Messages taken by `take_following` count, so it
-   also stops there. The number 8 is a starting point and has not been measured.
+   also stops there. The count continues after a restart or a hot upgrade. Otherwise an urgent
+   message that keeps failing could hold back normal mail without limit. Normal mail that is held
+   for an upgrade does not count as waiting (section 5). The number 8 is a starting point and has
+   not been measured.
 4. **A running receive is not interrupted.** An urgent message waits for the current step, or in
    a `serial` actor for the whole receive. A smaller batch limit means a shorter wait.
 5. **Reserved room.** `capacity` is required, and is part of `mailbox_capacity`, not added to it.
-   Above, normal mail can use 960 places and urgent mail 64. When a lane is full, a send to it
-   returns `Full`. Neither lane borrows room from the other.
+   Above, normal mail can use 960 places and urgent mail 64. When a queue is full, a send to it
+   returns `Full`. Neither queue borrows room from the other.
 6. **Still DATA.** Urgent mail carries no authority and never passes CONTROL.
 
 ### What happens to order
 
 Chapter 18 proposes that mail from one sender arrives in the order its turns commit. With this
-attribute, that holds **within each lane**. Between lanes, an urgent message may start before an
+attribute, that holds **within each queue**. Between queues, an urgent message may start before an
 older normal one from the same sender.
 
 That is safe for an ack, because the message it answers has already been handled. It is unsafe
 for a message that depends on earlier normal mail. If a sender sends `Publish` and then `Cancel`,
 an urgent `Cancel` can arrive before the `Publish` it refers to. Such an actor must handle that
-case, or leave `Cancel` in the normal lane.
+case, or leave `Cancel` in the normal queue.
 
-An actor without the attribute has one lane and behaves as it does today.
+An actor without the attribute has one queue and behaves as it does today.
 
 ## 5. Restart, upgrade and other features
 
 | Feature | Rule |
 | --- | --- |
-| Restart | Mail that had not started keeps its lane and its order |
-| Hot upgrade, old mail (chapter 27, rule 19) | "The last old message" is found in each lane separately. Generation N handles each lane up to that message, using the rules above. Mail behind it waits for generation N+1. `take_following` never takes past it |
-| Hot upgrade that changes the attribute | At the switch, waiting mail is sorted into the new lanes in the order it was delivered, so two messages of one variant never change places. If a lane is then over its capacity, nothing is dropped, and new sends get `Full` until there is room |
-| `durable` actors | `take_following` is a compile error in v1. [Chapter 22](../spec/22-persistent-actors-and-storage.md) gives each message its own transaction, and [one transaction per step](durable-actor-step-transactions-v1.md) is not decided. The runtime may still write several commits to disk together, as chapter 22 allows. Urgent mail is allowed, and a stored message keeps its variant and so its lane |
+| Restart | Mail that had not started keeps its queue and its order |
+| Hot upgrade, old mail (chapter 27, rule 19) | "The last old message" is found in each queue separately. Generation N handles each queue up to that message, using the rules above. Mail behind it waits for generation N+1. `take_following` never takes past it. So a queue without old mail is held until the switch, and held normal mail does not count toward the limit of 8. If it did, more than 8 old urgent messages could never finish |
+| Hot upgrade, mail not committed yet | It counts as queued. If only generation N can read it, the switch waits until the sender's step commits it or fails |
+| Hot upgrade with policy **cancel** | Old mail that is left is a reported loss in both queues. A runtime that recognises it by position needs one position for each queue |
+| Finding out whether all mail is handled | Count the unfinished messages. The highest `sequence` handled is not enough, because urgent mail may finish before older normal mail |
+| Hot upgrade that changes the attribute | At the switch, waiting mail is sorted into the new queues in the order it was delivered, so two messages of one variant never change places. If a queue is then over its capacity, nothing is dropped, and new sends get `Full` until there is room |
+| `durable` actors | `take_following` is a compile error in v1. [Chapter 22](../spec/22-persistent-actors-and-storage.md) gives each message its own transaction, and [one transaction per step](durable-actor-step-transactions-v1.md) is not decided. The runtime may still write several commits to disk together, as chapter 22 allows. Urgent mail is allowed, and a stored message keeps its variant and so its queue |
 | Ordinary actors with overlapping receives | The rules decide which message starts next. They do not decide which receive finishes first |
 | Turn budget | A batch is one turn and has one turn's time budget |
 | Deterministic replay | A trace must record how many messages each `take_following` returned, because that depends on when mail arrived |
@@ -189,21 +195,28 @@ Every backend that claims support runs the same compiled programs. None of these
 | BR05 | Failure after an `await`: the earlier step stays |
 | BR06 | Each request in a batch gets its own reply. One left without a reply fails and the others succeed |
 | BR07 | A sender's uncommitted message is not taken |
-| UM01 | Urgent and normal mail waiting: urgent starts first, and each lane keeps its order |
+| UM01 | Urgent and normal mail waiting: urgent starts first, and each queue keeps its order |
 | UM02 | A constant flow of urgent mail: a normal message starts after at most 8 urgent ones, with and without batches |
-| UM03 | Normal lane full: a normal send gets `Full` and an urgent send is accepted. The reverse also holds |
+| UM03 | Normal queue full: a normal send gets `Full` and an urgent send is accepted. The reverse also holds |
 | UM04 | Mailbox full: a supervisor's stop still arrives |
-| UM05 | Restart: mail that had not started keeps its lane and order |
-| UM06 | Upgrade with old mail in both lanes: generation N handles each lane up to its last old message, and nothing is lost |
+| UM05 | Restart: mail that had not started keeps its queue and order |
+| UM06 | Upgrade with old mail in both queues: generation N handles each queue up to its last old message, and nothing is lost |
 | UM07 | Upgrade that makes `Ack` urgent while acks are waiting: older acks still start before newer ones |
+| UM08 | An urgent message that fails and restarts the actor, again and again, while normal mail waits: the limit of 8 still holds |
+| UM09 | Upgrade with more than 8 old urgent messages and normal mail that is not old: the urgent ones all run on generation N, and then the upgrade completes |
+| UM10 | Upgrade while a sender has not committed a message only generation N can read: the switch waits, and the message runs on generation N |
+| UM11 | Upgrade with policy cancel, old normal mail left, and a new urgent message: the old mail is reported lost and never reaches generation N+1 |
 
 Chapters 05 and 18 and rule 19 of chapter 27 carry the matching rules.
 
+**Model.** A [Rust model](https://github.com/atto-lang/atto-model-checker.rs/pull/8) tries every
+order of sends, receives, batches, failures and one upgrade for a few messages. The rules on this page
+hold there. It is a bounded search, not a proof, and says nothing about any backend.
+
 **Grammar.** Nothing new is needed. `take_following` is an ordinary call and `urgent_mail` an
-ordinary attribute, and `grammar/grammar.ebnf` accepts both. It does not accept the whole example,
-for a reason that predates this page: it lacks the brace form of enum payloads and patterns, which
-[chapter 16](../spec/16-lexical-and-grammar-reference.md) calls canonical. The formatter needs no
-new rule.
+ordinary attribute, and `grammar/grammar.ebnf` accepts both. The example also uses the brace form of
+enum payloads, which [#1299](https://github.com/atto-lang/atto-spec/pull/1299) adds to the grammar. The
+formatter needs no new rule.
 
 ## 7. Decisions
 
@@ -213,10 +226,18 @@ The owner accepted every answer below on 2027-01-01.
 | --- | --- | --- | --- |
 | Q1 | How does an actor get a batch? | Call `take_following` inside the normal receive. Chapter 05 stays as it is: `receive` takes exactly one `ActorMail<T>` | A second form, `receive(ActorBatch<T> batch)`. The batch is visible in the signature, but unrelated messages arrive together and chapter 05 must change |
 | Q2 | What happens to the other messages when a batch fails? | All are lost and reported, as for any running message | Put them back and run them one at a time, so only the bad message is lost. This loses less, but it reruns messages that had started, which chapter 18 rules out, and it costs a second restart |
-| Q3 | How many levels of priority? | Two lanes | Numbered levels. RabbitMQ's queues use several, from 0 to 9, but each extra level weakens order further |
+| Q3 | How many levels of priority? | Two queues | Numbered levels. RabbitMQ's queues use several, from 0 to 9, but each extra level weakens order further |
 | Q4 | Who decides what is urgent? | The receiving actor, by variant | The sender, for each message. This needs a permission, or every sender will mark its mail urgent |
 | Q5 | How many urgent messages in a row? | 8 on every backend. Not measured yet | Let each actor set it |
 | Q6 | Names | `take_following` and `urgent_mail` | `take_more`, `priority_mail` |
+
+**Still open.** During an upgrade, should generation N keep handling urgent mail that both versions
+can read while old normal mail is left? The rule above says no: that mail is held until the switch.
+
+| Answer | Effect |
+| --- | --- |
+| No (the rule above) | The upgrade does the least work on old code. Urgent mail may wait for every old normal message: in the model, with ten waiting, it starts after all ten |
+| Yes (recommended) | In the same case it starts first. The upgrade takes longer, by at most 8 urgent messages for each old normal one |
 
 ## 8. Left out of v1
 

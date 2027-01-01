@@ -10,7 +10,7 @@ details were chosen to complete them, and the owner can change them.
    `receive` still takes exactly one `ActorMail<T>`; there is no batch form of it.
 2. **A failed batch is not redelivered.** Every message in it counts as the message that was
    running. All are lost and reported, including the ones that did nothing wrong.
-3. **An actor has at most two lanes of mail,** urgent and normal. There are no numbered levels.
+3. **An actor has at most two mail queues,** urgent and normal. There are no numbered levels.
 4. **The receiving actor decides what is urgent,** by naming variants of the enum it receives. A
    sender cannot choose.
 5. **At most 8 urgent messages in a row** may start while normal mail is waiting, on every
@@ -32,11 +32,13 @@ end
 Sections 3 to 6 of the [proposal](../proposals/batch-receive-and-urgent-mail-v1.md) give the full
 rules, the compile errors and the tests. The ones that matter most:
 
-- `take_following` takes messages from the front of the same lane, stops at the first that does
+- `take_following` takes messages from the front of the same queue, stops at the first that does
   not match, and never waits.
-- Urgent mail has its own places inside `mailbox_capacity`. Neither lane uses the other's.
-- Mail from one sender keeps its order within a lane, and not between lanes.
-- In a hot upgrade, each lane finishes its old mail separately.
+- Urgent mail has its own places inside `mailbox_capacity`. Neither queue uses the other's.
+- Mail from one sender keeps its order within a queue, and not between queues.
+- The count of urgent messages in a row continues after a restart and after a hot upgrade. It counts
+  only while normal mail is able to start.
+- In a hot upgrade, each queue finishes its old mail separately.
 - A `durable` actor cannot call `take_following` yet, because its messages are stored one
   transaction at a time.
 

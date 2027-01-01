@@ -118,7 +118,7 @@ A send during a turn reserves mailbox capacity and returns its admission result 
 
 The [reasons and details](../proposals/await-commit-boundary-v1.md) cover failure, cancellation, restart, cost and durable actors.
 
-**PROPOSED:** mail from one sender to one mailbox arrives in the order the sender's turns commit, and within a turn in the order it was sent. When one turn starts after another has committed, its mail always arrives later. Turns that overlap may commit in either order. There is no order between senders or across mailboxes. If the receiving actor declares [urgent mail](../decisions/2027-01-01-batch-receive-and-urgent-mail.md), this order holds within each lane, and an urgent message may start before older normal mail.
+**PROPOSED:** mail from one sender to one mailbox arrives in the order the sender's turns commit, and within a turn in the order it was sent. When one turn starts after another has committed, its mail always arrives later. Turns that overlap may commit in either order. There is no order between senders or across mailboxes. If the receiving actor declares [urgent mail](../decisions/2027-01-01-batch-receive-and-urgent-mail.md), this order holds within each of its two queues, and an urgent message may start before older normal mail.
 
 **PROPOSED:** `mail.sequence` identifies an accepted send to a mailbox. Numbers are never reused. They may have gaps and may arrive out of number order, so a gap does not mean lost mail.
 

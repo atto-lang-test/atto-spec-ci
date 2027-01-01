@@ -6,11 +6,12 @@
 
 | Form | Meaning | Evaluation |
 | --- | --- | --- |
+| `!a`, `not a` | Boolean negation | the operand once |
 | `a && b`, `a and b` | Boolean conjunction | left first; skip right if false |
 | `a || b`, `a or b` | Boolean disjunction | left first; skip right if true |
 | `a ^^ b`, `a xor b`, `Xor(a,b)` | Boolean exclusive disjunction | eager, left first, exactly once each |
 
-Operands must be bool; no implicit conversion or truthiness. From loosest to tightest: `||` and `or`; `&&` and `and`; `^^` and `xor`; then equality and comparison. Integer `|` and `&` keep their places either side of `^^`, as in the [operator grammar](../language/bitwise-and-stream-operators-v1.md). Each word has exactly the precedence and evaluation of its punctuation, and every infix form associates left to right; parentheses override precedence. So `a or b and c` is `a or (b and c)`, and `a && b ^^ c` is `a && (b ^^ c)`. `Xor` is a call, not a precedence level. Both operands must typecheck even when one is skipped at runtime.
+Operands must be bool; no implicit conversion or truthiness. From loosest to tightest: `||` and `or`; `&&` and `and`; `^^` and `xor`; then equality and comparison. Integer `|` and `&` keep their places either side of `^^`, as in the [operator grammar](../language/bitwise-and-stream-operators-v1.md). Each word has exactly the precedence and evaluation of its punctuation, and every infix form associates left to right; parentheses override precedence. `!` and `not` bind tighter than every infix operator, so `not a eq b` is `(not a) eq b`. So `a or b and c` is `a or (b and c)`, and `a && b ^^ c` is `a && (b ^^ c)`. `Xor` is a call, not a precedence level. Both operands must typecheck even when one is skipped at runtime.
 
 `^^` is resolved statically from its operand types: `bool ^^ bool` is Boolean exclusive disjunction and `int ^^ int` is integer bitwise XOR. Mixed operands and every other type are compile-time errors; there is no coercion and no user overload. `and`, `or` and `xor` take only `bool` operands, so `12 xor 10` is an error. Compound `^^=` remains integer-only.
 
