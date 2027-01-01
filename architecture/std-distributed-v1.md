@@ -37,7 +37,7 @@ Proposed modules of `std.distributed`:
 | `lease` | Acquire, renew, release, expire | [atto-leases.rs](https://github.com/atto-open-infra/atto-leases.rs) |
 | `lock` | Mutual exclusion that returns a fenced guard | [atto-locks.rs](https://github.com/atto-open-infra/atto-locks.rs) |
 | `transaction` | Prepare, decide, recover | [atto-transactions.rs](https://github.com/atto-open-infra/atto-transactions.rs), [Theatre transactions v1](theatre-transactions-v1.md) |
-| `journal` | Fenced append-only event log, receipts, outbox | [atto-eventlog.rs](https://github.com/atto-open-infra/atto-eventlog.rs) (README only), [atto-inbox-outbox.rs](https://github.com/atto-open-infra/atto-inbox-outbox.rs) |
+| `journal` | Fenced append-only event log, receipts, outbox | [atto-eventlog.rs](https://github.com/atto-open-infra/atto-eventlog.rs), [atto-inbox-outbox.rs](https://github.com/atto-open-infra/atto-inbox-outbox.rs) |
 
 These modules expose one contract over existing providers. They do not add a
 second consensus engine.
@@ -207,15 +207,47 @@ the replicated journal:
 4. Wake the old owner. Its append is refused.
 5. Compact the Raft log, restart every voter and replay the full history.
 
-Code for all five steps is in
-[atto-eventlog.rs](https://github.com/atto-open-infra/atto-eventlog.rs): the
-journal ([#3](https://github.com/atto-open-infra/atto-eventlog.rs/pull/3)), the
-account ([#4](https://github.com/atto-open-infra/atto-eventlog.rs/pull/4)), with
-`decide` and `apply_event` in Atto compiled by the Cranelift backend, and five
-replicas through Raft
-([#5](https://github.com/atto-open-infra/atto-eventlog.rs/pull/5)). A Rust host
-plays the part of the actor, and the replicas run in one process without a
-network, so no obligation is claimed as passed.
+Code for these steps is in
+[atto-eventlog.rs](https://github.com/atto-open-infra/atto-eventlog.rs):
+
+- **Steps 1 to 4, with actors.** Two accounts are Atto actors, compiled by the
+  Cranelift backend and run on the native actor runtime
+  ([#7](https://github.com/atto-open-infra/atto-eventlog.rs/pull/7)). A host
+  process carries lines between them and the journal, because these actors
+  cannot open connections yet.
+- **Step 5, without actors.** A Rust host plays the part of the actor and calls
+  `decide` and `apply_event` in compiled Atto
+  ([#4](https://github.com/atto-open-infra/atto-eventlog.rs/pull/4),
+  [#5](https://github.com/atto-open-infra/atto-eventlog.rs/pull/5)).
+- **The journal.** It runs on one host
+  ([#3](https://github.com/atto-open-infra/atto-eventlog.rs/pull/3)), or as five
+  processes that use Raft over TLS
+  ([#6](https://github.com/atto-open-infra/atto-eventlog.rs/pull/6)).
+- **Who owns a stream.** An owner renews a lease, and a standby can take the stream
+  only when the lease ends or is released
+  ([#8](https://github.com/atto-open-infra/atto-eventlog.rs/pull/8)). The Raft leader
+  keeps leases in memory. As rule 2 says, a lease never permits an append.
+- **Snapshots.** An owner starts from the last snapshot and reads the later events
+  ([#9](https://github.com/atto-open-infra/atto-eventlog.rs/pull/9)).
+- **Replacing nodes.** An administrator adds and removes nodes while owners keep
+  writing, for groups of 3 to 7
+  ([#10](https://github.com/atto-open-infra/atto-eventlog.rs/pull/10),
+  [atto-consensus #31](https://github.com/atto-cluster/atto-consensus/pull/31)).
+  The change is a journal command, so a new leader continues it. A new node copies
+  the history before it votes. Node IDs are never used again.
+- **Updating nodes.** The leader refuses a kind of command that some node is too old
+  to read, and names that node
+  ([#11](https://github.com/atto-open-infra/atto-eventlog.rs/pull/11)). A leader
+  from before this check does not ask.
+- **Backup and restore.** One node's history can be saved to a file, and five new
+  nodes can go on from it
+  ([#12](https://github.com/atto-open-infra/atto-eventlog.rs/pull/12)). The new group
+  continues at a much higher log index and takes every stream from its owner, so no
+  epoch is issued twice. What came after the backup is lost.
+
+The tests run all processes on one machine and only simulate power loss. Not
+tested: separate machines, real networks and real power cuts. The actor is not a
+`define durable actor`. No obligation is claimed as passed.
 
 On Java, [atto-source.java #4128](https://github.com/atto-lang/atto-source.java/pull/4128)
 covers steps 1 to 4 for one node with the real actor runtime on SQLite. It kills
@@ -239,4 +271,8 @@ Obligations: [`../conformance/std-distributed-v1.json`](../conformance/std-distr
   atto-cluster/atto-storage and atto-eventlog.rs.
 - **Source form (proposed):** a `define durable actor` that implements the
   existing target interface `EventSourced<State, Command, Event>`. No new
-  keyword.
+  keyword. atto-source.java compiles this form
+  ([#4144](https://github.com/atto-lang/atto-source.java/pull/4144)).
+- **Stored format (proposed):** [event-sourced actor storage v1](event-sourced-storage-v1.md),
+  so that every compiler can read the same stream. [Version 2](event-sourced-storage-v2.md)
+  puts the same actors in the journal, on one disk or five nodes.

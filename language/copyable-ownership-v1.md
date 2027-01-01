@@ -259,8 +259,9 @@ implicit argument borrowing or a new implicit cloning rule.
 - Ordinary binding, assignment, aggregate construction, field stores, return,
   closure/task capture, argument passing and actor message admission MUST NOT
   manufacture a second owning alias to a mutable allocation. Intrinsic Copy
-  values duplicate by value; nonprimitive call arguments may use the scoped
-  read-loan profile. Any other alias, owning transfer or copy must be justified
+  values, strings included, duplicate by value
+  ([decision](../decisions/2026-12-31-returning-fields-from-a-borrow.md));
+  nonprimitive call arguments may use the scoped read-loan profile. Any other alias, owning transfer or copy must be justified
   by its explicitly declared ownership mode and existing lifetime rules.
   Unproven cases reject; do not silently select an expensive deep copy.
 - copy! creates a fresh shallow root, including independent outer collection
@@ -630,12 +631,20 @@ This remains a design and reference-test proposal. No cross-backend runtime supp
 
 This is a target language contract, not a backend implementation receipt.
 
+**Changed 2026-12-31:** a plain name after the arrow no longer transfers. It
+borrows, or duplicates a string or scalar, and `take!` transfers. A field write
+of anything else must say `take!` or `copy!`. The
+[decision](../decisions/2026-12-31-arrow-borrows.md) governs. Where the text below
+describes the arrow as a transfer, read it as covering `take!` only.
+
 | Form | Binding operation | Ownership operation |
 | --- | --- | --- |
 | `let a = b;` | Fresh binding or lexical shadow | Ordinary initialization |
-| `let a <- b;` | Fresh binding or lexical shadow | Explicit transfer |
+| `let a <- b;` | Fresh binding or lexical shadow | A `string` or scalar is duplicated; otherwise a read-only loan of `b` |
+| `let a <- take! b;` | Fresh binding or lexical shadow | Explicit transfer |
 | `set a = b;` | Existing writable binding only | Ordinary assignment |
-| `set a <- b;` | Existing writable binding only | Explicit transfer |
+| `set a <- b;` | Existing writable binding only | A `string` or scalar is duplicated; otherwise a read-only loan of `b` |
+| `set a <- take! b;` | Existing writable binding only | Explicit transfer |
 
 Typed `let T a <- b;` is admitted under the same checks. No `const a <- b;`, typed const, implicit-const arrow, `val` or `set!` extension in this phase. Moving a non-Copy source out of a const binding is deferred; reject until its policy is specified. Bare `a <- b;` is not reassignment. The arrow is contextual to the admitted binding grammar; it does not alter comparisons, method separators, channels or actor sends.
 

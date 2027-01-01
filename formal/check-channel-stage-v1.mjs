@@ -1,5 +1,5 @@
 // Bounded, source-free reference for the channel stage in
-// language/std-async-composition-v1.md: Future.map_limit(input, limit, worker, output).
+// language/std-async-composition-v1.md: future.map_limit(input, limit, worker, output).
 // Explores every interleaving of read, retire, write, consume and cancel for
 // small streams. Each mutant breaks one MUST rule and must be caught.
 // This is NOT compiled AttoLang conformance.

@@ -55,6 +55,8 @@ The proposed typed contract is `EventSourced<State, Command, Event>` with two do
 
 The trusted runtime alone owns the storage operation (`persist_async`), commit receipt, replay cursor, actor epoch, and publication of sealed authoritative state. The user-supplied `decide` and `apply_event` implementations never obtain a provider credential or write a sealed field directly.
 
+The stored bytes and the rules for changing an actor that has data are in [event-sourced actor storage v1](../architecture/event-sourced-storage-v1.md).
+
 ## Command transaction and recovery
 
 A single in-flight mutating command per actor state slot is the v1 baseline:

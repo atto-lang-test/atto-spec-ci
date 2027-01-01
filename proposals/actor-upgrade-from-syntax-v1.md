@@ -1,6 +1,6 @@
 # Actor state migration syntax v1: `upgrade from`
 
-Status: **accepted syntax design** (language owner, 2026-12-31). It is not in the grammar yet: that waits for the same source to run on the main backends. LLVM has a draft prototype for int fields; every conformance case is still `NOT_EXECUTED`.
+Status: **accepted syntax design** (language owner, 2026-12-31), merged for int-only actors on LLVM, Cranelift, Java and .NET, and for general actors on LLVM, Cranelift and .NET. Java has blocks for int, bool and String fields. It is not in the grammar yet; see [Next steps](#next-steps).
 Revised 2026-12-31 to match the rules merged since the first version (see [Changes](#changes-in-this-revision)).
 Refines the placeholder syntax in [cbc-verified-hot-upgrade-v1](cbc-verified-hot-upgrade-v1.md) (CBC21) and gives a source form to the migration function that [chapter 27, section 3.3](../spec/27-actor-heaps-stacks-and-hot-upgrade.md) requires.
 
@@ -59,6 +59,32 @@ end
 - **Several blocks.** One block covers one other schema. An actor may have several with different headers, so an actor can skip versions. Two blocks in the same direction with the same header are refused.
 - **Access.** The block runs as one CONTROL turn after the drain, with no other turn live. It therefore needs no `self.handle_state` and no `using` clause, and `self` is not in scope.
 
+### An enum whose cases changed
+
+Such an enum is another type, so a field that holds it is neither carried nor readable under the old name. The header needs no extra syntax for this. Keep the old enum as it was, give the new one another name, and convert the value with `match`:
+
+```atto
+define enum Level { Low, High }
+define enum Mood { Calm, Loud { by: int } }
+
+define actor Store as
+  let Mood mood = Mood.Calm;
+
+  upgrade from (Level level) as |old, s| -> {
+    s.mood = match old.level over
+      on Level.Low -> Mood.Calm,
+      on Level.High -> Mood.Loud { by: 1 }
+    end;
+  }
+  downgrade to (Level level) as |cur, s| -> {
+    s.level = match cur.mood over on Mood.Calm -> Level.Low, on Mood.Loud { by } -> Level.High end;
+  }
+  ...
+end
+```
+
+The old enum can be deleted once no live actor and no block uses it. `match` covers every case, so a case that the new version forgot is a compile error.
+
 ### Rolling back
 
 A `downgrade to` block follows the same rules and runs as a fresh upgrade (HU08). It is compiled into the **new** version, because the old image was built before the new schema existed.
@@ -102,10 +128,26 @@ Confirmed by the language owner on 2026-12-31.
 2. An actor may have several `upgrade from` blocks in v1, since fleets can skip versions.
 3. `renamed from` as shorthand is deferred until the block works on the main backends.
 
+## Implementation state
+
+| Backend | Actors with int fields only | General actors (`receive(ActorMail<T>)` with String, bool, enum or `ActorRef` fields) |
+| --- | --- | --- |
+| LLVM | merged, atto-source.llvm #2689 | merged, atto-source.llvm #2735 |
+| Cranelift | merged, atto-source.cranelift #1237 | merged, #1245; it runs on the runtime from atto-source.llvm #2735 |
+| Java | merged, atto-source.java #4117 | merged for int, bool and String fields, #4117, and enum fields, #4170. `ActorRef` fields: open as #4192 |
+| .NET | merged, atto-source.net #1365 | merged, atto-source.net #1383 |
+
+The conformance registry stays `NOT_EXECUTED`. The [evidence file](https://github.com/atto-lang/atto-platform-conformance/blob/main/contracts/cbc21-verified-hot-upgrade-v1-evidence.json) records runs of HU05 to HU08 and HU15 with these blocks on LLVM and .NET.
+
+Not covered yet:
+
+- **Linear fields (HU04).** No backend has a linear or owned resource field that a block could move.
+- **`await` in a block.** It is outside what a block may contain, but no test names it.
+
 ## Next steps
 
-1. Merge the LLVM prototype, atto-source.llvm #2689. Its gate runs HU02, HU03, HU07, HU08 and HU15 on int-only fields. HU06 is covered only by refusing impure blocks at compile time, and the linear-field rule cannot be exercised there yet.
-2. Repeat on Cranelift, Java and .NET from the same source.
-3. Record the results in the conformance evidence, then admit the grammar.
+1. Finish general actors on Java: `ActorRef` fields (#4192).
+2. Record Java and Cranelift evidence from runs whose logs name the cases.
+3. Admit the grammar.
 
 One trap for every backend: a rename keeps the number of fields, so a shape check cannot tell the old layout from the new one. After a failed block the runtime must refuse code for the new layout until the actor is routed back to its old schema.

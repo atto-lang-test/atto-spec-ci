@@ -1,8 +1,9 @@
 # Decision 2026-12-31 — Files share the namespace of their folder by default
 
 **Status:** Normative from 2026-12-31. The rule is the language owner's direction.
-The details were chosen to complete it, and the owner can change them. No compiler
-implements it.
+The details were chosen to complete it, and the owner can change them.
+The nominal compilers of Cranelift (atto-source.cranelift #1242, #1268, #1283, #1287,
+#1311) and LLVM (atto-source.llvm #2834) implement it.
 
 ## Rule
 
@@ -67,11 +68,10 @@ that a file without a header has a scope of its own.
 Two programs with a `main` in one folder of a package now clash. Give each a folder,
 or start each with `use file namespace;`.
 
-## What this leaves open
+## What files of one namespace share
 
-Whether a top-level declaration without a keyword is visible to the other files of
-its namespace. The spec only says that other namespaces cannot see it. See S-72 in
-[chapter 12](../spec/12-open-questions.md).
+They see each other's top-level declarations without an import, except those marked
+`internal` ([decision](2026-12-31-same-namespace-access.md)).
 
 ## Cost
 

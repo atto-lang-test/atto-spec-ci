@@ -53,6 +53,7 @@ A namespace is a tagged compile-time scope inside **exactly one** package. Names
 * **Package root.** Every file in P that writes `use default namespace;` joins one shared scope named after the package, wherever the file sits. That scope is the same as an explicit `use namespace <package-name>;`. Outside every package, a source is its own singleton package, so its root scope is file-local.
 * **The folder is the default.** Omitting the header means `use folder namespace;` ([decision](../decisions/2026-12-31-folder-namespaces.md), 2026-12-31). A library's [default entry](default-namespace-and-reexports-v1.md#3-declaring-the-default-namespace) without a header is in the package-root namespace instead. `use file namespace;` gives a file a scope of its own.
 * **Folder** uses the full package-relative path, not the leaf name, and writes it with dots: files in `net/http` are in `net.http`, the same namespace as `use namespace net.http;`. A subfolder is a child namespace with its own scope.
+* **Inside one scope** files use each other's top-level declarations without an import, except `internal` ones ([decision](../decisions/2026-12-31-same-namespace-access.md)).
 * **Derived (N)** is unchanged from v2.
 * **Migration.** v2 sources that wrote bare `use default namespace;` to mean file-local now join the package-root scope. To keep file-local identity, write `use file namespace;`. The old legacy meaning (folder-derived) is spelled `use default namespace(1);`.
 
@@ -76,7 +77,7 @@ The unit of parsing and caching is the file. The units of invalidation are the n
 
 1. **Edit a file.** Re-parse it. Re-check it.
 2. **Implementation-only edit** (public interface digest unchanged): nothing else re-checks.
-3. **Shared-scope coupling.** Named, package-root and folder scopes are one closed compilation scope. If a member's declared interface changes, or the member set changes (a file joins, leaves or changes mode), every member re-checks. File scopes have one member, so a file-local edit never widens.
+3. **Shared-scope coupling.** Named, package-root and folder scopes are one closed compilation scope. A member's interface towards its scope includes its declarations without a keyword, but not `internal` ones. If it changes, or the member set changes (a file joins, leaves or changes mode), every member re-checks. File scopes have one member, so a file-local edit never widens.
 4. **Importers re-check when a provider's interface changes.** This is decided per provider unit, which is at least as precise as the namespace digest.
 5. **Early cutoff.** An importer that re-checked because its provider changed does not pass the change on, provided its own public surface is *portable*:
    * no re-exports and no module contracts;

@@ -23,10 +23,13 @@ same day, including the rule for overrides in rule 6, which follows from chapter
 3. **Actor state changes through `handle_state`.** The mutable part of an actor
    is `self.state`, reached with `self.handle_state(critical-read |s| -> ...)`
    and `self.handle_state(critical-write |s| -> ...)`.
-4. **Serial actors.** An actor declared `serial` handles one message at a time
-   and may read and write its plain fields directly. Fields in a `state { }`
-   block stay sealed in every actor. `atto-source.java` implements this in
-   [#4095](https://github.com/atto-lang/atto-source.java/pull/4095).
+4. **Serial actors use `handle_state` too.** (Amended by the owner, 2026-12-31;
+   this replaces an earlier version of this rule that let a serial actor use its
+   plain fields directly.) An actor declared `serial` reaches all of its state,
+   plain fields included, through `handle_state`. Because it handles one message
+   at a time on one carrier, its guard is a different and lighter kind than the
+   reader/writer lock of an ordinary actor. See
+   [chapter 05](../spec/05-actors-and-state.md#state-confinement).
 
 ## Consequences
 
@@ -71,8 +74,8 @@ same day, including the rule for overrides in rule 6, which follows from chapter
 
 - `set self <- other` in a method.
 - A write to a `val`, unmarked, `final` or `const` field in a method.
-- Direct access to actor fields in an actor that is not `serial`, and direct
-  access to `state { }` fields in any actor.
+- Direct access to the state of any actor, `serial` ones included, whether the
+  field is plain or in `state { }`.
 - A call through a read-only borrow to a method that changes the object.
 - A write in a method whose receiver is written `(self)`.
 - An override that changes the object, where the base method is written `(self)`.
@@ -86,7 +89,6 @@ same day, including the rule for overrides in rule 6, which follows from chapter
 - `language/callable-body-styles-v1.md` and
   `language/out-of-line-receivers-constructors-and-state-v1.md` required
   `mut self` on every method that writes. It becomes optional.
-- Chapter 05 kept the plain fields of serial actors sealed.
 - The grammar had no receiver on methods declared inside a class.
 
 Existing `mut self` declarations stay valid. The conformance fixture
@@ -96,19 +98,24 @@ error needs an update.
 
 ## Backend status
 
-As of 2026-12-31. Java has merged most of rules 5 to 7; the others are open pull
-requests:
+As of 2026-12-31, all four backends have merged the method rules:
 
-- Cranelift: atto-source.cranelift #1221 for `main` and #1225 for the branch that
-  LLVM's frontend is copied from.
-- LLVM: atto-source.llvm #2691 refreshes that copy.
-- .NET: atto-source.net #1357.
+- Cranelift: atto-source.cranelift #1221 on `main`, and #1225 on
+  `land/cranelift-demos-20261231`, the branch that LLVM's frontend is copied from.
+- LLVM: atto-source.llvm #2691, on `land/llvm-demos-20261231` and not yet on `main`.
+- .NET: atto-source.net #1357, on `land/net-demos-20261231` and not yet on `main`.
 - Java: merged in atto-source.java #4101 (renamed receivers), #4104 (writes
   through a nested object or another method), #4109 (overrides of a `(self)`
   method), #4110 (`mut self` in interface methods, which implementations must
   match) and #4116 (writes in overrides that the caller's file does not import).
   One gap remains: the interfaces of an imported base class are checked only when
   the file imports them too.
+
+Java first implemented the earlier version of rule 4 in #4095. #4111, merged,
+refuses direct access in every actor, and #4148 brings its static Native Image
+pilot and durable counter in line. LLVM #2717 and #2733, Rust #2471, and .NET
+#1360 (mailbox actors) and #1379 (durable counter and typed startup) make the
+same change. All are merged.
 
 Java, LLVM and Cranelift still allow only one constructor per class.
 

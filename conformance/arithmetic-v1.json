@@ -70,6 +70,18 @@
       "obligation": "int / int gives a double by IEEE division and never raises an arithmetic error (decisions/2026-12-31-int-division.md)",
       "kind": "positive",
       "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "LIT-12",
+      "obligation": "/ on two sized integers of one type gives a double by IEEE division and never raises an arithmetic error (decisions/2026-12-31-sized-integer-division.md)",
+      "kind": "positive",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "LIT-13",
+      "obligation": "Integer.div_trunc on two values of one sized integer type truncates toward zero and returns that type, also for u64 values above the int maximum (decisions/2026-12-31-sized-integer-division.md)",
+      "kind": "positive",
+      "status": "NOT_EXECUTED"
     }
   ]
 }
