@@ -1,10 +1,11 @@
 # Typed messages for actors in a TenantVM v1
 
 **Status: PROPOSED, except for `ActorRef`.** The language owner decided on
-2027-01-01 that [a message may hold an `ActorRef` of the same TenantVM](../decisions/2027-01-01-actor-refs-in-tenant-messages.md).
-The rest is not decided. It writes down what two compilers do today, so that others can do the same or the owner
-can change it. It adds no syntax. It gives no permission to run untrusted code:
-every backend still refuses that.
+2027-01-01 that [a message may hold an `ActorRef` of the same
+TenantVM](../decisions/2027-01-01-actor-refs-in-tenant-messages.md). The rest is
+not decided. It writes down what two compilers do today, so that others can do
+the same or the owner can change it. It adds no syntax. It gives no permission
+to run untrusted code: every backend still refuses that.
 
 ## Why
 
