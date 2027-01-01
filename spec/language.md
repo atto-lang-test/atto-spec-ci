@@ -159,7 +159,7 @@ rt borrow value
 rt borrow mut value
 rt take value
 rt copy value
-rt share value
+share! value
 rt ref value
 rt deref value
 rt unref value

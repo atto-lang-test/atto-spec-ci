@@ -6,7 +6,7 @@ Related requirements: [ownership](04-ownership-and-memory.md), [actors](05-actor
 
 ## Root type hierarchy and API boundaries
 
-`Object` is the **proposed compiler-known root of nominal *value* classes**. It provides type identity and storage/lifetime semantics, **not** automatic reference counting, an implicit tracer, a public finalizer, structural equality, reflection over arbitrary host internals, or a host pointer. All class values are governed by `rt take`, `rt borrow`, `rt share`, and compiler-generated drops. Ordinary class equality follows the specified identity rules, not implicit user-overridable Java-style `equals()`.
+`Object` is the **proposed compiler-known root of nominal *value* classes**. It provides type identity and storage/lifetime semantics, **not** automatic reference counting, an implicit tracer, a public finalizer, structural equality, reflection over arbitrary host internals, or a host pointer. All class values are governed by `rt take`, `rt borrow`, `share!`, and compiler-generated drops. Ordinary class equality follows the specified identity rules, not implicit user-overridable Java-style `equals()`.
 
 Candidate root surface — **names not frozen**:
 

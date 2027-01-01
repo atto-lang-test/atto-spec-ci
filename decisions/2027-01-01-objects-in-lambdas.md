@@ -1,7 +1,8 @@
 # Decision 2027-01-01 — What a lambda does with an object from outside
 
-**Status:** Proposed. Waits for the language owner. Nothing here is normative
-until then, and no backend has executed it.
+**Status:** Normative from 2027-01-01. Claude proposed the rule, and the language
+owner told Claude to settle the question; the owner can change it. No backend has
+been verified against it.
 
 ## The question
 
@@ -17,7 +18,7 @@ May a lambda that outlives the function that made it keep an object?
 - The Java ownership checker moves such an object into the lambda. Cranelift,
   LLVM and .NET refuse it.
 
-## Proposed rule
+## Rule
 
 1. **A lambda that is only lent borrows.** This is a lambda written directly as
    the argument for a parameter that the callee does not keep. It may read
@@ -67,7 +68,7 @@ A name used after the move is a compile error, so the move cannot go unnoticed.
 - These programs pass on Java and Graal as they are now. They have to change
   before those compilers can enforce rules 2 and 3.
 
-## Other answers
+## Alternatives not chosen
 
 - **A capture list**, such as `[take! source] || -> ...`. The move is visible
   where it happens, but it adds syntax to every compiler and to most lambdas in
@@ -80,13 +81,24 @@ A name used after the move is a compile error, so the move cannot go unnoticed.
 
 - Decide copy, move or loan before emitting an artifact, and name the lambda in
   the error when a moved name is used.
-- Drop what a lambda keeps exactly once on every exit, including a panic while
-  the lambda is being created.
+- Drop what a lambda keeps exactly once, last captured first, on every exit,
+  including a panic while the lambda is being created.
 - Keep the existing limits: actor state is never captured, and a task still
   accepts only a [`Sendable` function](2026-12-31-sendable-functions.md).
 
+## Model
+
+[lambda-object-capture-v1.smt2](../formal/lambda-object-capture-v1.smt2) follows
+one object from the function into the lambda. It proves, for any number of calls,
+that a call always finds the object, that the object is never dropped twice or
+during a call, that it is dropped before the lambda is gone, and that a lent
+object is never kept. It also shows a failure when the function may still drop an object that the lambda keeps, and when the
+body may give the object away. It adds the handover to the
+[closure lifecycle](../language/closure-lifecycle-induction-v1.md) model, which
+covers the environment. The model is not evidence for any compiler.
+
 ## Conformance
 
-If accepted, programs are needed for each row of the table, for a lambda called
-twice, for the three errors in rule 3, and for a count of drops after the lambda
-is returned, replaced and never called.
+Programs are needed for each row of the table, for a lambda called twice, for the
+three errors in rule 3, and for a count of drops after the lambda is returned,
+replaced and never called.
