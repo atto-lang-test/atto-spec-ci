@@ -69,7 +69,7 @@ use namespace atto.alloc;   // library/alloc/*.atto
 use namespace atto.std;     // library/std/*.atto
 ```
 
-This matches the selector rule: in `"atto.core/num"`, `atto.core` is the namespace and `num` is the file. Library units never rely on file, folder or derived identity. `atto.*`, `core.*`, `alloc.*` and `std.*` stay reserved roots for compiler-owned units. Application and SDK packages may use any mode, and may lean on folders (`use folder namespace;`) and the package root (`use default namespace;`).
+This matches the selector rule: in `core.num`, `core` selects the namespace `atto.core` and `num` is the file. Library units never rely on file, folder or derived identity. `atto.*`, `core.*`, `alloc.*` and `std.*` stay reserved roots for compiler-owned units. Application and SDK packages may use any mode, and may lean on folders (`use folder namespace;`) and the package root (`use default namespace;`).
 
 ## 3. Incremental compilation by namespace and package
 

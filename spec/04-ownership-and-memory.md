@@ -222,7 +222,7 @@ The [lifetime design](27-inferred-lifetimes.md) describes named `lt! a` binders 
 
 A `Task<T>` result has an owner and exactly-once completion/drop semantics. Move-only arguments move into the Task at launch; merely capturing a pointer to a caller stack slot is forbidden.
 
-`await task` **consumes** the Task handle, as `take!` does: a second `await`, or any later use of the same handle, is a compile-time use-after-move error. `Task<T>` is never Copy. A `Future<T>` whose `T` is not Copy also yields its value by move to exactly one awaiter. Observing a settled value from several places requires an explicit `rt share` to a shared/frozen `T` (or a Future type whose contract says it broadcasts), never an implicit duplicate of an owned value.
+`await task` **consumes** the Task handle, as `take!` does: a second `await`, or any later use of the same handle, is a compile-time use-after-move error. `Task<T>` is never Copy. A `Future<T>` whose `T` is not Copy also yields its value by move to exactly one awaiter. Observing a settled value from several places requires an explicit `share!` to a shared/frozen `T` (or a Future type whose contract says it broadcasts), never an implicit duplicate of an owned value.
 
 ## Memory regions
 

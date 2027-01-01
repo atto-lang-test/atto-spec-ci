@@ -35,7 +35,7 @@ The [typed task contract](../language/typed-task-payload-sync-v1.md) and [TaskFu
 
 ## Future composition (std.async)
 
-The [std.async composition contract](../language/std-async-composition-v1.md) defines the `Future` namespace operations. Observing operations (`all`, `race`, `all_settled`, `any`) never cancel their inputs. Owning operations (`map_limit`, `parallel_limit`) start lazy work as children, keep at most `limit` of them active, return results in input order, stop admission and cancel siblings on the first failure, and settle only after every admitted child has physically retired. `all_settled` never turns a panic into a value. Given an input and an output channel, `map_limit` is a pipeline stage that preserves order and applies backpressure in both directions. This is a target; only the Java reference executes it.
+The [std.async composition contract](../language/std-async-composition-v1.md) defines the operations on Futures. Some are primitives of the `Future` namespace; the rest are [shared library code](../decisions/2027-01-01-std-async-is-shared-library-code.md) in `atto.std/future`. Observing operations (`all`, `race`, `all_settled`, `any`) never cancel their inputs. Owning operations (`map_limit`, `parallel_limit`) start lazy work as children, keep at most `limit` of them active, return results in input order, stop admission and cancel siblings on the first failure, and settle only after every admitted child has physically retired. `all_settled` never turns a panic into a value. Given an input and an output channel, `map_limit` is a pipeline stage that preserves order and applies backpressure in both directions. This is a target; only the Java reference executes it.
 
 ## Channels, select and backpressure
 
@@ -57,6 +57,12 @@ channel operation; it may remain pending. It is not a one-shot `try` operation.
 | `do writech ch, value` | void | void, may suspend |
 | `try readch ch` | Option<T> | no pending registration |
 | `try writech ch, value` | TryWriteResult<T> | no pending registration |
+
+**Cancellation.** Cancelling a task that waits in a plain `readch`, `writech` or
+`select` withdraws that operation, unless it has already committed. A withdrawn
+read MUST NOT take a later item, and a withdrawn write MUST NOT deliver its
+value. The task retires only after the operation is withdrawn. A Future from
+`nb!` is a separate value: cancelling a task that awaits it does not withdraw it.
 
 `nb!` also applies to the directional channel transfer forms:
 `nb! (sink << source)` and `nb! (source >> sink)`. The proposed transfer
@@ -326,7 +332,7 @@ compiler and guest steps, native AOT where applicable, and independent
 review. Unsupported variants fail closed before code emission; a
 host-only model or zero-step CI does not certify guest behavior.
 
-The [select arm policies v1 amendment](../language/select-arm-policies-v1.md) adopts contextual `ready`, `once`, `case`, and `when` as the source target. It supersedes the legacy-only status of `case` for select arms; bare `ready`, `case`, and `when` are equivalent, while `once` carries a persistent commit limit. The amendment defines bounded rolling rate limits and atomic receive combinations without altering the enclosing wait mode, result type or counted selection contract. Compiler admission remains independently gated; unsupported policies must reject before code emission.
+The [select arm policies v1 amendment](../language/select-arm-policies-v1.md) adopts contextual `ready`, `once`, `case`, `when`, and `upon` as the source target. It supersedes the legacy-only status of `case` for select arms; bare `ready`, `case`, `when`, and `upon` are equivalent, while `once` carries a persistent commit limit. The amendment defines bounded rolling rate limits and atomic receive combinations without altering the enclosing wait mode, result type or counted selection contract. Compiler admission remains independently gated; unsupported policies must reject before code emission.
 
 ### Typed selection (TARGET) and counted selection (PROPOSED)
 

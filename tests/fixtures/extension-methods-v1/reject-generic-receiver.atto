@@ -3,3 +3,7 @@
 extension mtd (Option<int> self) or_zero(): int {
     return 0;
 }
+
+pub fnc main(): int {
+    return 0;
+}

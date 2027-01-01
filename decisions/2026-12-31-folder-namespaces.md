@@ -1,8 +1,9 @@
 # Decision 2026-12-31 — Files share the namespace of their folder by default
 
 **Status:** Normative from 2026-12-31. The rule is the language owner's direction.
-The details were chosen to complete it, and the owner can change them. No compiler
-implements it.
+The details were chosen to complete it, and the owner can change them.
+The nominal compilers of Cranelift (atto-source.cranelift #1242, #1268, #1283, #1287,
+#1311) and LLVM (atto-source.llvm #2834) implement it.
 
 ## Rule
 

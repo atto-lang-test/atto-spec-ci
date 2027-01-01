@@ -250,8 +250,33 @@ A supported actor hot upgrade MUST satisfy the remaining drain, generation, migr
     - `Closed` if generation N+1 cannot read the message. This keeps the wait finite;
     - `Full` if only generation N+1 can read it. The sender may try again.
 
+    The type of a request (`UnaryRequest<T>`) includes the answer `T` its caller was
+    promised. A request whose fields or answer type changed is old mail, and the code that
+    takes a request also answers it. A caller therefore gets one answer or an error, and
+    never an answer of another type.
+
     If the deadline expires with policy **cancel**, old mail that is left is a counted,
     reported loss. With policy **roll back**, generation N keeps all of it.
+
+    A restart does not weaken this rule. A message sent while the actor restarts gets the same
+    check, against the generation that will run. Old mail that was given up under **cancel** never
+    reaches generation N+1, even if the actor fails before it is counted.
+
+    An actor with
+    [urgent mail](../decisions/2027-01-01-batch-receive-and-urgent-mail.md) has two mail queues,
+    and this rule applies to each queue separately:
+    - while old mail is left in the normal queue, generation N also keeps handling urgent mail. The
+      limit on urgent messages in a row still holds, so the old mail finishes;
+    - normal mail behind the last old message in its queue waits for generation N+1. While it
+      waits, it does not count toward that limit, or old urgent mail could never finish;
+    - when no old mail is left in either queue, urgent mail waits for the switch too;
+    - a batch on generation N takes only messages that generation N may start;
+    - if generation N+1 declares other urgent variants, waiting mail is sorted into the new
+      queues at the switch, in the order it was delivered.
+
+    Mail whose sender has not committed yet counts as queued for this rule, in actors with one
+    queue too. Its `send` already returned `Ok`, so the switch waits until the sender's step
+    commits it or fails.
 
 ## 4. Restart
 
@@ -270,7 +295,7 @@ A supported actor hot upgrade MUST satisfy the remaining drain, generation, migr
 
 | Backend | Heap | Frames | Upgrade substrate |
 | --- | --- | --- | --- |
-| Java / GraalVM | `ActorNativeArena`: direct-buffer slabs, u32 actor-relative offsets; `ActorLinearMemory` pages over it. Facades and metadata are JVM-managed (minimum GC, not zero GC). | Truffle frames, bounded by `LogicalStackQuota`; arena `TaskFrame` for persistent task state | `ActorRef.upgrade(ActorUpgrade)`: freeze, drain, rebind or migrate copy-then-switch, rollback, queued-mail filter (host Behaviors). Compiled serial actors with `int`, `bool` and `String` state migrate with `upgrade from` blocks; other compiled actors fail closed |
+| Java / GraalVM | `ActorNativeArena`: direct-buffer slabs, u32 actor-relative offsets; `ActorLinearMemory` pages over it. Facades and metadata are JVM-managed (minimum GC, not zero GC). | Truffle frames, bounded by `LogicalStackQuota`; arena `TaskFrame` for persistent task state | `ActorRef.upgrade(ActorUpgrade)`: freeze, drain, rebind or migrate copy-then-switch, rollback, old mail finished on the old code. Compiled serial actors whose state is `int`, `bool`, `String`, enums of these and `ActorRef` migrate with `upgrade from` and `downgrade to` blocks; other compiled actors fail closed |
 | LLVM / native, also used by Cranelift | General actors (`receive(ActorMail<T>)`): `ActorMemory` on the 32-bit `ActorSlabHeap`, at most 64 MiB, holds state, saved frames, and the class values, strings and arrays that receives create (atto-source.llvm #2684, #2750). `Bytes` values are outside it. Older scalar profiles keep `ActorOwnedI64Heap` (scalar i64 slots, 64-bit slot handles) | Saved frames are blocks of the actor's heap | `AttoSourceActorUpgradeV1`: drain, copy into a second heap, switch, or keep the old code and heap |
 | .NET | `ActorArena`, one per actor of every kind and bound to the incarnation: `NativeMemory` persistent and scratch regions outside the CLR GC, int32 offsets (non-negative, so u32-compatible), at most 64 MiB, turn-scoped (`ActorArenaTurn`). Opened at spawn by `ActorRuntime`, and by `OresVmHost.RegisterActor` for compiled source actors, whose state words live in it (8 bytes per field) and are scrubbed and refunded at retirement (atto-source.net 5ed2444f). General actors also keep the values of a suspended receive in it (#1375); while a receive runs, its values are CLR objects. `ActorNativeAggregateStore` still builds its own unfenced `ActorNativeArena`; it is not wired to any actor and must move onto the actor's `ActorArena` before compiler lowering uses it | `ActorExecutionStack`, one per actor (`ActorStackBytes`); a suspended receive of a general actor is stored in the `ActorArena` | `UpgradeAsync` for general actors: drain, migrate into new state, switch, or refuse |
 | Wasm / rs | Per-actor linear memory, which is natively 32-bit | Call-depth quota (atto-source.rs #261) | Re-instantiation per incarnation (planned) |
@@ -323,7 +348,21 @@ scalar actor profiles of those compilers are not covered by its column.
 | u32 offsets | yes | yes, at most 64 MiB (1 MiB on 32-bit hosts) | yes (int32, at most 64 MiB) | yes (native) |
 | Turn-scoped access | yes | by scheduling: only the actor's own turns reach its heap, and an access is not checked | yes | host only |
 | Frames charged to the actor | quota only; suspended receives are JVM objects | **yes**: saved frames and what receives create (#2684, #2750) | suspended receives of general actors (#1375); running ones per serial actor | depth quota |
-| Hot upgrade drain + migrate | **yes** for host Behaviors (legacy Java runtime, `ActorHotUpgradeTest`) and for compiled serial actors with scalar state; other compiled actors fail closed | **yes** for general actors: derived, `upgrade from` and `downgrade to` | **yes** for general actors: derived, `upgrade from` and `downgrade to` | no |
+| Hot upgrade drain + migrate | **yes** for host Behaviors (legacy Java runtime, `ActorHotUpgradeTest`) and for compiled serial actors with scalar, enum and `ActorRef` state (atto-source.java #4170, #4192); other compiled actors fail closed | **yes** for general actors: derived, `upgrade from` and `downgrade to` | **yes** for general actors: derived, `upgrade from` and `downgrade to` | no |
 | Restart = new incarnation + new heap | **yes** (`SupervisorStrategy`, #3174) | **yes** for general actors, with the last committed state | **yes** for general actors, with the last committed state | no |
-| Drain deadline policy (rule 12) | **yes**: ROLL_BACK, and CANCEL (cancels owned Futures; cleanup runs on N; rolls back after a second deadline) | ROLL_BACK only | ROLL_BACK only | no |
-| Old mail finishes first (rule 19) | no: it is handed with its sender to the plan's `onRejected` sink and counted | no: a version with other message types is refused (atto-source.llvm #2749 is open) | **yes** for general actors, atto-source.net #1409 | no |
+| Drain deadline policy (rule 12) | **yes**: ROLL_BACK, and CANCEL (cancels owned Futures; cleanup runs on N; rolls back after a second deadline) | **yes** for general actors: ROLL_BACK, and CANCEL, chosen for one deploy with `atto-deploy stage --drain-policy` or for the whole program with `--actor-drain-policy` (cancels receives and their tasks; cleanup runs on N; old mail that is left is counted as lost; rolls back after a second deadline) (atto-source.llvm #2875, #2887) | ROLL_BACK only | no |
+| Old mail finishes first (rule 19) | **yes** for host Behaviors and for compiled actors whose message types can be compared (atto-source.java #4223); a directly compiled actor and a saved actor must keep their message type | **yes** for general actors (atto-source.llvm #2749) | **yes** for general actors, atto-source.net #1409 | no |
+
+### Actors inside a tenant VM
+
+They are not covered by the columns above. They are compiled to Wasm by atto-source.rs and run
+in the shared tenant core of atto-source.llvm, which the LLVM, Cranelift, .NET, Java and Graal
+hosts use. So this is the same on all five. Actors that take one `int`, compiled by
+atto-source.llvm itself, cannot be upgraded there yet.
+
+| Item | Tenant core |
+| --- | --- |
+| Hot upgrade | **yes** (atto-source.llvm #2861): all actors of a tenant switch together, in the same process |
+| State schema (rules 15 and 16) | **yes** (atto-source.llvm #2913, atto-source.rs #2573): derived, `upgrade from` and `downgrade to`. Every state of the tenant is rewritten on a copy before any actor switches (rules 17 and 18). Actors with arrays in their state, or that answer requests, have no migration: any change of their schema is refused |
+| Old mail finishes first (rule 19) | **yes** (atto-source.llvm #2882). An enum is one message type here, so if one variant changes, all queued messages of that enum are old mail. A `SendError` does not tell `Full` from `Closed` |
+| Drain deadline policy (rule 12) | ROLL_BACK only |

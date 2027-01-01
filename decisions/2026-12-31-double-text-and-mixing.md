@@ -1,7 +1,8 @@
 # Decision 2026-12-31 — How a `double` prints, and `int` next to `double`
 
-**Status:** Proposed. The language owner agreed on 2026-12-31 to rules 1 and 4.
-Rules 2, 3, 5 and 6 complete them and wait for review.
+**Status:** Normative from 2027-01-01. Decided by the language owner, on a proposal
+by Claude. The owner confirmed rules 1 and 4 on 2026-12-31 and approved the merge
+on 2027-01-01; Claude wrote the details in rules 2, 3, 5 and 6.
 
 ## Text
 
@@ -38,6 +39,16 @@ Rules 2, 3, 5 and 6 complete them and wait for review.
 - Floating-point operations must not be fused or reordered, because every backend has to
   give the same bits.
 
+## Support on 2027-01-01
+
+| Compiler | Text | `int` next to `double` |
+| --- | --- | --- |
+| Cranelift, LLVM | yes | yes |
+| .NET | in review ([#1496](https://github.com/atto-lang/atto-source.net/pull/1496)) | in review (same pull request) |
+| Java, Graal | no, `to_string` of a `double` is rejected | no, rejected |
+
+Rejecting is allowed for text, but it does not meet rule 4.
+
 ## What this leaves open
 
 - Whether `eq` between an `int` and a `double` variable must be accepted
@@ -46,5 +57,12 @@ Rules 2, 3, 5 and 6 complete them and wait for review.
 
 ## Conformance
 
-- `LIT-13`: the text of a `double`.
-- `LIT-14`: an `int` next to a `double` in arithmetic and comparisons.
+- `LIT-14`: the text of a `double`. It covers both limits of rule 2, the `double`
+  just below and just above each of them, and the same values with a minus sign:
+
+  | Below | Limit | Above |
+  | --- | --- | --- |
+  | `9.999999999999999e-5` | `0.0001` | `0.00010000000000000002` |
+  | `9999999999999998.0` | `1.0e16` | `1.0000000000000002e16` |
+
+- `LIT-15`: an `int` next to a `double` in arithmetic and comparisons.

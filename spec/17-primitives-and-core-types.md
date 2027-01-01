@@ -57,9 +57,9 @@ Backends must emit the checked guest-error path or reject operations whose safet
 
 Outside an actor, unhandled overflow ends the root invocation as described in [chapter 07](07-errors-and-failure.md).
 
-**DECIDED (2026-12-31):** `int / int` gives a `double` and never raises an arithmetic error. `Integer.div_trunc(a, b)` is whole-number division: it truncates toward zero and returns an `int`, and zero division and signed minimum divided by minus one are distinct ordinary guest errors. `/` on two sized integers of one type [also gives a `double`](../decisions/2026-12-31-sized-integer-division.md). See the [decision](../decisions/2026-12-31-int-division.md) and the [numeric reconciliation](../language/cross-backend-semantics-reconciliation-v1.md#numeric-semantics).
+**DECIDED (2026-12-31):** `int / int` gives a `double` and never raises an arithmetic error. `Integer.div_trunc(a, b)` is whole-number division: it truncates toward zero and returns an `int`, and zero division and signed minimum divided by minus one are distinct ordinary guest errors. `/` on two sized integers of one type [also gives a `double`](../decisions/2026-12-31-sized-integer-division.md), and `Integer.div_trunc` takes two values of any one integer type and returns that type. See the [decision](../decisions/2026-12-31-int-division.md) and the [numeric reconciliation](../language/cross-backend-semantics-reconciliation-v1.md#numeric-semantics).
 
-**PROPOSED (2026-12-31):** how a `double` prints, and what an `int` next to a `double` does. See the [proposal](../decisions/2026-12-31-double-text-and-mixing.md).
+**DECIDED (2027-01-01):** a `double` prints as the shortest text that reads back, always with a decimal point. An `int` next to a `double` converts in `+`, `-`, `*` and `/`, and a comparison of the two is exact or rejected. See the [decision](../decisions/2026-12-31-double-text-and-mixing.md).
 
 ## Equality and identity
 
@@ -119,7 +119,7 @@ Historical Java tests that observed an unwrap panic are evidence for the previou
 
 ## Ownership operations
 
-`rt take`, `rt copy`, `rt borrow`, `rt share` and related forms are defined in [chapter 04](04-ownership-and-memory.md). On Java, using a value after `rt take` is rejected at compile time.
+`rt take`, `rt copy`, `rt borrow`, `share!` and related forms are defined in [chapter 04](04-ownership-and-memory.md). On Java, using a value after `rt take` is rejected at compile time.
 
 Spellings disagree here. Chapter 04 writes `rt borrow mut`, while the Java diagnostic asks for `rt mut borrow`, and the v0.6 grammar still lists `&` and `&mut`, which that same diagnostic refuses (S-26).
 
