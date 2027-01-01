@@ -1,9 +1,12 @@
 # Host services, files and web servers for a TenantVM v1
 
-**Status: PROPOSED.** Nothing here is decided by the language owner. It writes
-down how the shared TenantVM runtime lets a tenant reach something outside
-itself, with files and web servers as the first two. It adds no syntax. It gives no permission
-to run untrusted code: every backend still refuses that.
+**Status: PROPOSED, except for `std.fs` and `std.http`.** The language owner
+decided on 2027-01-01 that [both work inside a
+TenantVM](../decisions/2027-01-01-std-fs-and-http-in-tenants.md). The rest is
+not decided. It writes down how the shared TenantVM runtime lets a tenant reach
+something outside itself, with files and web servers as the first two. It adds
+no syntax. It gives no permission to run untrusted code: every backend still
+refuses that.
 
 ## Why
 
@@ -135,7 +138,7 @@ Here `{"ActorRef": 0}` is a place in a list of actors that the host gives with
 the JSON. Only a host can write it, and only for its own message. A value that
 comes from a guest still cannot be shown as JSON if it holds an `ActorRef`.
 
-## Open: how a program asks
+## Decided: how a program asks
 
 A program outside a TenantVM writes `await fs.read_text(path)` or
 `await http.get(url)`. Inside one it
@@ -143,10 +146,10 @@ has to declare the actor and the messages above by hand.
 
 | Choice | Result |
 | --- | --- |
-| **A. `std.fs` and `std.http` compile to these messages inside a TenantVM** (proposed) | One program runs in both places. The compiler has to support `await` on an answer there first |
+| **A. `std.fs` and `std.http` compile to these messages inside a TenantVM** (decided) | One program runs in both places. The compiler has to support `await` on an answer there first |
 | B. Programs for a TenantVM use the messages | Works today. A program has to be written for one or the other |
 
-A is the goal, and the messages stay below it. Until a compiler can do A, it
+The language owner chose A on 2027-01-01. The messages stay below it. Until a compiler can do A, it
 refuses `std.fs` and `std.http` in such a program, by name.
 
 ## Limits

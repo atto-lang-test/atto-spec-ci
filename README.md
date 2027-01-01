@@ -234,7 +234,7 @@ Define normative syntax and semantics; document actor isolation, effects, owners
 
 - [TenantVM terminology](spec/tenant-vm-terminology.md): canonical per-tenant execution boundary and historical identifier compatibility; target terminology, not sandbox certification.
 - [Typed messages for actors in a TenantVM v1](proposals/tenant-actor-messages-v1.md): proposed frames, start of an actor and JSON form of values, as two compilers do it today. An `ActorRef` may be in one, by [decision](decisions/2027-01-01-actor-refs-in-tenant-messages.md).
-- [Host services, files and web servers for a TenantVM v1](proposals/tenant-host-services-v1.md): proposed way for a tenant to reach what its host grants. One open decision on `std.fs` and `std.http`.
+- [Host services, files and web servers for a TenantVM v1](proposals/tenant-host-services-v1.md): proposed way for a tenant to reach what its host grants. `std.fs` and `std.http` use it inside a tenant, by [decision](decisions/2027-01-01-std-fs-and-http-in-tenants.md).
 
 - [Ownership vocabulary v1](language/ownership-vocabulary-v1.md): canonical `borrow!`, `take!`, `share!`, `copy!`/`copy!!`; legacy `rt` ownership aliases and independent checked-handle admission.
 
