@@ -74,7 +74,7 @@ Checked 2027-01-01 with the same programs on each.
 | Others clean up after a throw | atto-source.llvm#2912 | atto-source.net#1486 | not yet |
 | Nothing cleans up after a panic | yes | yes | not checked here |
 | `tear_down`, newest first, when `main` fails | atto-source.llvm#2912 | atto-source.net#1486 | not checked here |
-| A cleanup that already runs goes on | atto-source.llvm#2912 | yes | not checked here |
+| A cleanup that already runs goes on | atto-source.llvm#2912 | yes | not yet: it is cut short |
 
 A saved actor on LLVM does not restart. When it throws, its tasks clean up, and
 then nothing of the turn is saved. atto-source.rs has neither restarts, `finally`
