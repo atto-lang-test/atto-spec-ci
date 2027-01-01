@@ -5,6 +5,11 @@ frontend implementation is being reviewed separately in
 [atto-source.rs PR #85](https://github.com/atto-lang/atto-source.rs/pull/85).
 Do not treat this document as evidence of native-backend parity.
 
+> **Status (2027-01-01):** the nominal compilers of Cranelift
+> (atto-source.cranelift #1321) and LLVM (atto-source.llvm #2853) accept these lines
+> for functions, classes, structs, interfaces, enums, error classes, type aliases and
+> modules of the same file. Re-exports from another file are refused there.
+
 ## Syntax
 
 Both an inferred target kind and an explicit kind are valid:
