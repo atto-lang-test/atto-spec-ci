@@ -252,9 +252,9 @@ A supported actor hot upgrade MUST satisfy the remaining drain, generation, migr
 
 | Backend | Heap | Frames | Upgrade substrate |
 | --- | --- | --- | --- |
-| Java / GraalVM | `ActorNativeArena`: direct-buffer slabs, u32 actor-relative offsets; `ActorLinearMemory` pages over it. Facades and metadata are JVM-managed (minimum GC, not zero GC). | Truffle frames, bounded by `LogicalStackQuota`; arena `TaskFrame` for persistent task state | `ActorRef.upgrade(ActorUpgrade)`: freeze, drain, rebind or migrate copy-then-switch, rollback, queued-mail filter (host Behaviors; compiled source actors fail closed until the compiler emits state schemas) |
-| LLVM / native | Compiled source actors own an `ActorOwnedI64Heap` (scalar i64 slots, 64-bit slot handles). `ActorArena` + `ActorRegionV1` provide the u32-offset arena (`OresActorOffset32`; hardened for 32-bit hosts in #1872; 8-byte natural alignment for 64-bit fields, the i386 `alignof(int64_t) == 4` trap) but only as a host ABI, not yet behind source actors | Per-actor logical frame arenas (#1537, open) | Native supervisor lifecycle FSM (#864, open) |
-| .NET | `ActorArena`, one per actor of every kind and bound to the incarnation: `NativeMemory` persistent and scratch regions outside the CLR GC, int32 offsets (non-negative, so u32-compatible), at most 64 MiB, turn-scoped (`ActorArenaTurn`). Opened at spawn by `ActorRuntime`, and by `OresVmHost.RegisterActor` for compiled source actors, whose state words live in it (8 bytes per field) and are scrubbed and refunded at retirement (atto-source.net 5ed2444f). `ActorNativeAggregateStore` still builds its own unfenced `ActorNativeArena`; it is not wired to any actor and must move onto the actor's `ActorArena` before compiler lowering uses it | `ActorExecutionStack`, one per actor (`ActorStackBytes`); per-invocation stacks are pending | None yet |
+| Java / GraalVM | `ActorNativeArena`: direct-buffer slabs, u32 actor-relative offsets; `ActorLinearMemory` pages over it. Facades and metadata are JVM-managed (minimum GC, not zero GC). | Truffle frames, bounded by `LogicalStackQuota`; arena `TaskFrame` for persistent task state | `ActorRef.upgrade(ActorUpgrade)`: freeze, drain, rebind or migrate copy-then-switch, rollback, queued-mail filter (host Behaviors). Compiled serial actors with `int`, `bool` and `String` state migrate with `upgrade from` blocks; other compiled actors fail closed |
+| LLVM / native, also used by Cranelift | General actors (`receive(ActorMail<T>)`): `ActorMemory` on the 32-bit `ActorSlabHeap`, at most 64 MiB, holds state, saved frames, and the class values, strings and arrays that receives create (atto-source.llvm #2684, #2750). `Bytes` values are outside it. Older scalar profiles keep `ActorOwnedI64Heap` (scalar i64 slots, 64-bit slot handles) | Saved frames are blocks of the actor's heap | `AttoSourceActorUpgradeV1`: drain, copy into a second heap, switch, or keep the old code and heap |
+| .NET | `ActorArena`, one per actor of every kind and bound to the incarnation: `NativeMemory` persistent and scratch regions outside the CLR GC, int32 offsets (non-negative, so u32-compatible), at most 64 MiB, turn-scoped (`ActorArenaTurn`). Opened at spawn by `ActorRuntime`, and by `OresVmHost.RegisterActor` for compiled source actors, whose state words live in it (8 bytes per field) and are scrubbed and refunded at retirement (atto-source.net 5ed2444f). General actors also keep the values of a suspended receive in it (#1375); while a receive runs, its values are CLR objects. `ActorNativeAggregateStore` still builds its own unfenced `ActorNativeArena`; it is not wired to any actor and must move onto the actor's `ActorArena` before compiler lowering uses it | `ActorExecutionStack`, one per actor (`ActorStackBytes`); a suspended receive of a general actor is stored in the `ActorArena` | `UpgradeAsync` for general actors: drain, migrate into new state, switch, or refuse |
 | Wasm / rs | Per-actor linear memory, which is natively 32-bit | Call-depth quota (atto-source.rs #261) | Re-instantiation per incarnation (planned) |
 
 ## 6. Conformance
@@ -291,15 +291,18 @@ A supported actor hot upgrade MUST satisfy the remaining drain, generation, migr
     changes, cancellation or retirement; suspension/resumption and callback/FFI
     paths preserve or revalidate the proof exactly as its declared lifetime allows.
 
-## 7. Status (2026-11-20)
+## 7. Status (2026-12-31)
 
-| Item | Java | LLVM | .NET | Wasm |
+"Native" is the runtime that LLVM and Cranelift share, for general actors. Older
+scalar actor profiles of those compilers are not covered by its column.
+
+| Item | Java | Native | .NET | Wasm |
 | --- | --- | --- | --- | --- |
-| One heap per incarnation, all kinds | **yes**: legacy Java runtime PR 3164 | yes, but a scalar i64 heap | **yes** (`ActorArena` at spawn; compiled source actors' state in it since atto-source.net 5ed2444f) | per-actor memory, host only |
-| u32 offsets | yes | arena/region ABI only; source actors use 64-bit slot handles | yes (int32, at most 64 MiB) | yes (native) |
-| Turn-scoped access | yes | yes (owner/turn fences) | yes | host only |
-| Frames charged to the actor | quota only | #1537 (open) | per serial actor | depth quota |
-| Hot upgrade drain + migrate | **yes** for host Behaviors (legacy Java runtime, `ActorHotUpgradeTest`); compiled source actors fail closed | no | no | no |
-| Restart = new incarnation + new heap | **yes** (`SupervisorStrategy`, #3174) | no | no | no |
-| Drain deadline policy (rule 12) | **yes**: ROLL_BACK, and CANCEL (cancels owned Futures; cleanup runs on N; rolls back after a second deadline) | no | no | no |
-| Rejected queued mail (rule 19) | handed with its sender to the plan's `onRejected` sink and counted; the typed reply is the plan's job | no | no | no |
+| One heap per incarnation, all kinds | **yes**: legacy Java runtime PR 3164; state of compiled actors since atto-source.java #4096 | **yes** for general actors (atto-source.llvm #2684) | **yes** (`ActorArena` at spawn; compiled source actors' state in it since atto-source.net 5ed2444f) | per-actor memory, host only; rewound after each receive (atto-source.rs #2486) |
+| u32 offsets | yes | yes, at most 64 MiB (1 MiB on 32-bit hosts) | yes (int32, at most 64 MiB) | yes (native) |
+| Turn-scoped access | yes | by scheduling: only the actor's own turns reach its heap, and an access is not checked | yes | host only |
+| Frames charged to the actor | quota only; suspended receives are JVM objects | **yes**: saved frames and what receives create (#2684, #2750) | suspended receives of general actors (#1375); running ones per serial actor | depth quota |
+| Hot upgrade drain + migrate | **yes** for host Behaviors (legacy Java runtime, `ActorHotUpgradeTest`) and for compiled serial actors with scalar state; other compiled actors fail closed | **yes** for general actors: derived, `upgrade from` and `downgrade to` | **yes** for general actors: derived, `upgrade from` and `downgrade to` | no |
+| Restart = new incarnation + new heap | **yes** (`SupervisorStrategy`, #3174) | **yes** for general actors, with the last committed state | **yes** for general actors, with the last committed state | no |
+| Drain deadline policy (rule 12) | **yes**: ROLL_BACK, and CANCEL (cancels owned Futures; cleanup runs on N; rolls back after a second deadline) | ROLL_BACK only | ROLL_BACK only | no |
+| Rejected queued mail (rule 19) | handed with its sender to the plan's `onRejected` sink and counted; the typed reply is the plan's job | no: a version with other message types is refused | no: a version with other message types is refused | no |
