@@ -48,6 +48,8 @@ fnc insert(mut Tree<int> tree, int key): Tree<int> {
 3. **`match x` lends.** The arms read the fields through `x`. While an arm uses
    them, `x` may be read and lent again, but not set, changed or moved. A binding
    cannot be taken, changed, or kept after `x` ends.
+   A field that is a value, or an `ActorRef`, is copied out. An arm that binds only
+   such fields holds nothing, so it may take, set or change `x`.
 4. **`match take! x` takes.** The arm owns what it binds. Fields that the pattern
    does not name are dropped. `x` is gone in every arm, also in `on _`. A match on
    a fresh value, such as the result of a call, takes it as well.
