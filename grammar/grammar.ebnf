@@ -934,12 +934,11 @@ generic_variant  = generic_type "." identifier
                    [ "{" [ field_init { "," field_init } [ "," ] ] "}" ] ;
 variant_with     = named_type "." identifier
                    [ "{" [ field_init { "," field_init } [ "," ] ] "}"
-                   | "(" [ arg_list ] ")" ] "with" bundle_clause ;
-(* TARGET 2027-01-01 (decisions/2027-01-01-generic-enum-variants.md):
+                   | "(" [ arg_list ] ")" ]
+                   "with" "<" type_arg { "," type_arg } ">" ;
+(* 2027-01-01 (decisions/2027-01-01-generic-enum-variants.md):
    `Poll<int>.Ready { value: 7 }` and `Poll<int>.Pending`, or with the same
-   meaning `Poll.Ready { value: 7 } with {T=int}`. `with {T=int}` is the
-   compile-time clause of literals; the copy-update is `with {f: v}`. Here its
-   keys are type parameters of the enum. *)
+   meaning `Poll.Ready { value: 7 } with <T=int>`. *)
 contextual_literal = list_literal ( "with" ( bundle_clause | named_type )
                      | "as" ( type | bundle_literal ) )
                  | ( named_type | generic_type ) "[" [ expression { "," expression } ] "]" ;
