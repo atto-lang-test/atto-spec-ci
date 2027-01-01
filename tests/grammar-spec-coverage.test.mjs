@@ -5,7 +5,7 @@ import test from "node:test";
 import {existsSync, readFileSync, readdirSync} from "node:fs";
 
 const root = new URL("../", import.meta.url);
-const UNREVIEWED_LIMIT = 331;
+const UNREVIEWED_LIMIT = 288;
 const grammar = readFileSync(new URL("grammar/grammar.ebnf", root), "utf8");
 const productions = new Set(
   [...grammar.replace(/\(\*[\s\S]*?\*\)/g, "").matchAll(/^([a-z_][a-z0-9_]*)\s*=/gm)].map((m) => m[1]),
@@ -43,9 +43,10 @@ test("every document cited by a note in the grammar body is mapped", () => {
 test("every spec document is mapped or classified", () => {
   // Without this, a new document that adds syntax and is never cited by the
   // grammar would leave every other check green.
-  const {no_syntax: noSyntax, unreviewed} = JSON.parse(readFileSync(new URL("grammar/spec-no-syntax.json", root), "utf8"));
+  const {no_syntax: noSyntax, candidate, unreviewed} = JSON.parse(readFileSync(new URL("grammar/spec-no-syntax.json", root), "utf8"));
   const mapped = coverage.documents.map((d) => d.doc);
-  const listed = [...mapped, ...noSyntax, ...unreviewed];
+  const candidates = Object.keys(candidate);
+  const listed = [...mapped, ...noSyntax, ...candidates, ...unreviewed];
   const twice = listed.filter((doc, i) => listed.indexOf(doc) !== i);
   assert.deepEqual(twice, [], "a document is listed twice; when you map one, remove it from grammar/spec-no-syntax.json");
   const actual = ["spec", "language", "decisions"].flatMap((dir) =>
@@ -54,7 +55,7 @@ test("every spec document is mapped or classified", () => {
   assert.deepEqual(actual.filter((doc) => !known.has(doc)), [],
     "new spec document: cite it from the productions in grammar/grammar.ebnf and regenerate the map, or add it to no_syntax in grammar/spec-no-syntax.json");
   const present = new Set(actual);
-  assert.deepEqual([...noSyntax, ...unreviewed].filter((doc) => !present.has(doc)), [], "a classified document no longer exists");
+  assert.deepEqual([...noSyntax, ...candidates, ...unreviewed].filter((doc) => !present.has(doc)), [], "a classified document no longer exists");
   // The backlog of 2026-12-30 may only shrink. Lower this number with it.
   assert.ok(unreviewed.length <= UNREVIEWED_LIMIT, `unreviewed grew to ${unreviewed.length}; classify the new document instead`);
 });

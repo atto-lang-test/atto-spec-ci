@@ -15,11 +15,11 @@ loop {
 }
 ```
 
-An arm introducer is case, ready, when or once, recognized only at a select arm boundary. Bare case/ready/when are equivalent; bare once adds a lifetime commit limit of one. Optional angle parameters are compile-time policy metadata, never type arguments to the endpoint; the formatter preserves spelling, parameter order and comments. Both brace and over/end forms are targets. Existing operation syntax and arrow/body typing remain unchanged.
+An arm introducer is case, ready, when, upon or once, recognized only at a select arm boundary. Bare case/ready/when/upon are equivalent; bare once adds a lifetime commit limit of one. Optional angle parameters are compile-time policy metadata, never type arguments to the endpoint; the formatter preserves spelling, parameter order and comments. Both brace and over/end forms are targets. Existing operation syntax and arrow/body typing remain unchanged.
 
 ```ebnf
 arm = introducer [ "<" (policy_alias | policy ("," policy)*) ">" ] operation "->" body ;
-introducer = "case" | "ready" | "when" | "once" ;
+introducer = "case" | "ready" | "when" | "upon" | "once" ;
 ```
 
 For a combination, operation is a parenthesized comma-delimited list of at least two selectable operations; the metadata contains one of all, any or quorum=N. In this grammar empty angle lists, unknown/duplicate keys, multiple combination kinds and conflicting lifetime limits reject. All introducers share policy interpretation; when can additionally express a guard as when<guard=expr>. Bare when<bool_expr> is a candidate shorthand, not required until ambiguity with named metadata and nested angle tokens is resolved. No implicit Boolean conversion. Options do not change the outer select wait mode. Match remains on; switch remains case/default.
@@ -130,9 +130,11 @@ of a select site. They do not serialize projection code or confer authority.
 
 The shared corpus lives under fixtures/select-plans/typed-v1 in
 atto-platform-conformance. Its eleven positive programs and sixteen negative
-programs exercise this bounded profile. The experimental JS spelling
-`upon` currently accepts ordinary readiness. Distinct event-trigger
-semantics remain open and are excluded from portable conformance.
+programs exercise this bounded profile.
+
+`upon` is plain readiness, the same as `case`, `when` and `ready`. The bounded
+[portable select arms v1](select-arms-portable-v1.md) profile runs all of them
+on every scalar compiler.
 
 ### Dynamic receive groups (experimental copy-only profile)
 

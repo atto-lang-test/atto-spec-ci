@@ -52,6 +52,7 @@ Define normative syntax and semantics; document actor isolation, effects, owners
 
 - [Unified annotations and attributes v1](language/unified-annotations-attributes-v1.md): owner-approved design direction; shared `@`, `#[...]`, `#![...]` semantics, typed retention, conditional compilation, build-only macros, proof and actor policy; [55 target scenarios](conformance/unified-annotations-attributes-v1.json), NOT_EXECUTED.
 
+- [Portable select arms v1](language/select-arms-portable-v1.md): experimental bounded profile behind `--select-arms-v1`; one closed `main` with local channels, identical results and diagnostics in eleven compilers, no loops, actors or concurrent producers.
 - [Stateful select arm policies and event combinations v1](language/select-arm-policies-v1.md): owner-directed TARGET for contextual ready/once/case/when, bounded rolling rate limits and atomic all/any/quorum; bounded host oracle only, guest/compiler parity NOT_EXECUTED.
 
 - [First-class schemas, contracts, generation and declarative migration v1](language/schema-contracts-migrations-v1.md): owner-directed design target; `define schema`, `implements`, `extends`, `conforms`, TypeSpec/JSON Schema interoperability, `atto gen`, `atto migrate`; [38 target cases](conformance/schema-contracts-migrations-v1.json), NOT_EXECUTED.
@@ -74,7 +75,9 @@ Define normative syntax and semantics; document actor isolation, effects, owners
 
 - [Actor incarnation retirement v1](proposals/actor-incarnation-retirement-v1.md): proposed draft for reclaiming dead actors without tracing. A runtime reaper in the scheduler's CONTROL/RECLAMATION phases handles clean and unclean terminations through one path; supervisors only set policy; a per-incarnation resource ledger lives outside the actor heap; quiescence counters wake reclamation when they reach zero; supervisors are notified after cleanup or at its deadline (owner decisions of 2026-12-25). A [bounded host model](research/actor-retirement-model-v1.mjs) catches all 9 mutants and generates a [17-trace vector shared by every backend](conformance/actor-incarnation-retirement-v1.json); no backend has executed it.
 
-- [Clocked hardware actors v1](proposals/clocked-hardware-actors-v1.md): owner-decided rules, otherwise a draft, for compiling a small serial-actor subset to synchronous hardware: one clock and reset per module, declared mailbox capacity, one turn per edge, checked arithmetic, and failure with supervised restart. Bounded host model here; a first compiler implementation is under review.
+- [Clocked hardware actors v1](proposals/clocked-hardware-actors-v1.md): owner-decided rules, otherwise a draft, for compiling a small serial-actor subset to synchronous hardware: one clock and reset per module, declared mailbox capacity, one turn per edge, checked arithmetic, failure with supervised restart, and fixed pipelines. Turns of several cycles are decided in outline and not yet compiled. Host models here; the experimental Rust compiler in `atto-source.hdl` implements the rest of the decided part.
+
+- [Batch receive and urgent mail v1](proposals/batch-receive-and-urgent-mail-v1.md): **TARGET**, [decided 2027-01-01](decisions/2027-01-01-batch-receive-and-urgent-mail.md). A receive can take more waiting messages from the front of its mailbox, and an actor can name enum variants that start first, with reserved room and a limit that protects other mail. No backend has built it.
 
 - [Authenticated incremental build cache](proposals/incremental-compilation-unit-boundaries-v1.md): proposed unit identity and provenance, never an authorization to reuse an untrusted artifact.
 
