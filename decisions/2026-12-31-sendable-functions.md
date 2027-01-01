@@ -41,5 +41,6 @@ With this type, `map_limit` and `parallel_limit` are ordinary `.atto` code in
 
 | Backend | State |
 | --- | --- |
-| Java, Graal | In review |
+| Java | Merged ([atto-source.java#4195](https://github.com/atto-lang/atto-source.java/pull/4195)) |
+| Graal | Merged ([atto-source.graal#53](https://github.com/atto-lang/atto-source.graal/pull/53)) |
 | LLVM, Cranelift, Rust, .NET | Not started |
