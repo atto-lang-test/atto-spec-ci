@@ -36,6 +36,7 @@ a later decision supersedes an earlier one by reference.
 | 2026-12-31 | [A worker function may capture copyable values only](2026-12-31-sendable-functions.md) | — |
 | 2026-12-31 | [Old mail finishes on the old code in a hot upgrade](2026-12-31-upgrade-old-mail-finishes.md) | chapter 27, rule 19 (rejection to the sender) |
 | 2026-12-31 | [Returning a field through a borrowed receiver](2026-12-31-returning-fields-from-a-borrow.md) | — |
+| 2027-01-01 | [What a lambda does with an object from outside](2027-01-01-objects-in-lambdas.md) (proposed) | — |
 
 Every decision states: the rule, what backends must do, what must be
 rejected, and the conformance obligations that prove it. Host-only
