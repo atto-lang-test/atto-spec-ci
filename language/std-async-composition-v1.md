@@ -26,6 +26,7 @@ are snake_case. There are no camelCase aliases and no `_async` variants.
 | --- | --- | --- |
 | `all(fs)` | observe | started Futures |
 | `race(fs)` | observe | started Futures |
+| `settle(f)` | observe | one started Future |
 | `all_settled(fs)` | observe | started Futures |
 | `any(fs)` | observe | started Futures |
 | `first(fs)` | observe, cancels owned losers | started Futures |
@@ -44,12 +45,44 @@ An **owning** operation starts each item as a child task that it owns. It
 MUST reject a started Future where lazy work is required. An eager value is
 not a plan.
 
+## settle
+
+`Future.settle(f): Future<Result<T, Error>>` (owner decision 2026-12-31)
+
+Reports how one Future ended, as a value:
+
+| `f` ended by | Result |
+| --- | --- |
+| returning `v` | `Ok(v)` |
+| a failure that `trap` converts | `Err(error)` |
+| cancellation that the runtime authenticated | `Err(#cancelled)` |
+| a panic or any other failure that `trap` does not convert | none: the result fails with it |
+
+- `trap await f` cannot do this, because cancellation bypasses `trap`. `settle`
+  reports only the cancellation of `f`. Cancelling the task that waits for the
+  result still cancels that task.
+- A program tests for cancellation with `outcome == Err(#cancelled)`.
+- An argument that is not a `Future<T>` is rejected before any guest code runs.
+
+`settle` is the primitive. Every backend supplies it. `all_settled` and `any` can
+then be ordinary library code: `std/future` in
+[atto-common-source](https://github.com/atto-lang/atto-common-source) defines
+them that way, under the rules below.
+
+## Chained Futures
+
+`f.map(g)` and `f.flat_map(g)` produce a new Future. If the runtime
+authenticated the cancellation of `f`, or of the Future that a `flat_map` callback
+returned, the new Future MUST end cancelled too, as `race` already does. It
+MUST NOT end as an ordinary failure or as a fault. A cancellation-like error
+that was merely thrown stays a failure.
+
 ## all_settled
 
 `Future.all_settled(fs): Future<List<Result<T, Error>>>`
 
-- Each input becomes the `Result` that `trap await f` would produce. Results
-  are in input order, whatever the completion order.
+- Each input becomes the `Result` that `settle(f)` produces. Results are in
+  input order, whatever the completion order.
 - An input reports `Err(#cancelled)` only if the runtime authenticated its
   cancellation. A thrown error that looks like cancellation stays an ordinary
   `Err`.

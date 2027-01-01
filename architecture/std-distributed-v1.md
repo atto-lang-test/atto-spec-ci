@@ -234,8 +234,11 @@ Code for these steps is in
   ([#10](https://github.com/atto-open-infra/atto-eventlog.rs/pull/10),
   [atto-consensus #31](https://github.com/atto-cluster/atto-consensus/pull/31)).
   The change is a journal command, so a new leader continues it. A new node copies
-  the history before it votes. Node IDs are never used again. Every node must run
-  this version before the first change.
+  the history before it votes. Node IDs are never used again.
+- **Updating nodes.** The leader refuses a kind of command that some node is too old
+  to read, and names that node
+  ([#11](https://github.com/atto-open-infra/atto-eventlog.rs/pull/11)). A leader
+  from before this check does not ask.
 
 The tests run all processes on one machine and only simulate power loss. Not
 tested: separate machines, real networks and real power cuts. The actor is not a
@@ -266,4 +269,5 @@ Obligations: [`../conformance/std-distributed-v1.json`](../conformance/std-distr
   keyword. atto-source.java compiles this form
   ([#4144](https://github.com/atto-lang/atto-source.java/pull/4144)).
 - **Stored format (proposed):** [event-sourced actor storage v1](event-sourced-storage-v1.md),
-  so that every compiler can read the same stream.
+  so that every compiler can read the same stream. [Version 2](event-sourced-storage-v2.md)
+  puts the same actors in the journal, on one disk or five nodes.

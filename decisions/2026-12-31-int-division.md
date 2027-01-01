@@ -32,9 +32,8 @@ The name `Integer.div_trunc` comes from the
 
 ## What this leaves open
 
-Whether `/` on sized integers (`i8` to `i64`, `u8` to `u64`, `uint`) also gives
-a `double` is not decided here. See S-71 in
-[chapter 12](../spec/12-open-questions.md).
+Nothing. The sized integers follow the same rule by a
+[later decision of the same day](2026-12-31-sized-integer-division.md).
 
 ## Backends
 

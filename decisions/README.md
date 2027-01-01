@@ -23,13 +23,16 @@ a later decision supersedes an earlier one by reference.
 | 2026-12-31 | [Function type spellings, and `async fnc` means `susp fnc`](2026-12-31-function-types-and-async.md) | chapter 21, item 2 |
 | 2026-12-31 | [`int / int` gives a `double`](2026-12-31-int-division.md) | S-25 (supersedes the 2026-12-22 division rule) |
 | 2026-12-31 | [`int`, `i64` and `int64` are the same type](2026-12-31-int-is-i64.md) | S-71 (64-bit signed part) |
+| 2026-12-31 | [`/` on any two integers gives a `double`](2026-12-31-sized-integer-division.md) | S-71 |
 | 2026-12-31 | [Import from files inside a package, from namespaces across packages](2026-12-31-module-import-visibility.md) | — |
 | 2026-12-31 | [Files share the namespace of their folder by default](2026-12-31-folder-namespaces.md) | — |
 | 2026-12-31 | [Files of one namespace see each other's top-level declarations](2026-12-31-same-namespace-access.md) | S-72 |
 | 2026-12-31 | [`core` may borrow arrays](2026-12-31-core-borrowed-arrays.md) | — |
 | 2026-12-31 | [Open surface forms](2026-12-31-open-surface-forms.md) | — |
 | 2026-12-31 | [Grammar gaps found by the atto-poc corpus](2026-12-31-grammar-corpus-gaps.md) | — |
+| 2026-12-31 | [`a <- b` borrows, `a <- take! b` moves](2026-12-31-arrow-borrows.md) | — |
 | 2026-12-31 | [`T: Sendable` lets generic code start tasks](2026-12-31-sendable-bound.md) | — |
+| 2026-12-31 | [`Future.settle` reports how one Future ended](2026-12-31-future-settle.md) | — |
 | 2026-12-31 | [Old mail finishes on the old code in a hot upgrade](2026-12-31-upgrade-old-mail-finishes.md) | chapter 27, rule 19 (rejection to the sender) |
 | 2026-12-31 | [Returning a field through a borrowed receiver](2026-12-31-returning-fields-from-a-borrow.md) | — |
 

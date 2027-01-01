@@ -37,6 +37,7 @@ const NOT_RUNNABLE = {
   "LIT-09": "decimal/fixed-point not in the LLVM scalar subset",
   "LIT-10": "INT_MIN / -1 is compile-time REJECTED-RULE on LLVM (see conformance/negative/guest-results.json)",
   "LIT-11": "no backend run yet for decisions/2026-12-31-int-division.md; double results are not in the LLVM scalar subset",
+  "LIT-12": "no backend run yet for decisions/2026-12-31-sized-integer-division.md",
 };
 
 const llvmc = process.env.ATTO_LLVM_COMPILER ?? join(homedir(), "codes/atto-lang/atto-source.llvm/build/oreslang-llvmc");

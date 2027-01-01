@@ -134,7 +134,7 @@ Confirmed by the language owner on 2026-12-31.
 | --- | --- | --- |
 | LLVM | merged, atto-source.llvm #2689 | merged, atto-source.llvm #2735 |
 | Cranelift | merged, atto-source.cranelift #1237 | merged, #1245; it runs on the runtime from atto-source.llvm #2735 |
-| Java | merged, atto-source.java #4117 | merged for int, bool and String fields, #4117. Enum fields: open as #4170. No blocks for `ActorRef` fields |
+| Java | merged, atto-source.java #4117 | merged for int, bool and String fields, #4117, and enum fields, #4170. `ActorRef` fields: open as #4192 |
 | .NET | merged, atto-source.net #1365 | merged, atto-source.net #1383 |
 
 The conformance registry stays `NOT_EXECUTED`. The [evidence file](https://github.com/atto-lang/atto-platform-conformance/blob/main/contracts/cbc21-verified-hot-upgrade-v1-evidence.json) records runs of HU05 to HU08 and HU15 with these blocks on LLVM and .NET.
@@ -146,7 +146,7 @@ Not covered yet:
 
 ## Next steps
 
-1. Finish general actors on Java: enum fields (#4170) and `ActorRef` fields.
+1. Finish general actors on Java: `ActorRef` fields (#4192).
 2. Record Java and Cranelift evidence from runs whose logs name the cases.
 3. Admit the grammar.
 
