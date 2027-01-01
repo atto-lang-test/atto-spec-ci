@@ -111,7 +111,6 @@
         "match_stmt",
         "named_type",
         "ownership_arg",
-        "primary",
         "primitive_type",
         "type",
         "type_alias",
@@ -188,7 +187,6 @@
     {
       "doc": "decisions/2027-01-01-generic-enum-variants.md",
       "productions": [
-        "enum_decl",
         "generic_variant",
         "primary",
         "variant_with"
@@ -198,8 +196,11 @@
       "doc": "decisions/2027-01-01-type-argument-clause.md",
       "productions": [
         "bundle_clause",
+        "bundle_entry",
+        "bundle_key",
+        "bundle_literal",
         "bundle_value",
-        "contextual_literal"
+        "type_alias"
       ]
     },
     {
@@ -359,7 +360,11 @@
     {
       "doc": "language/counted-select-v1.md",
       "productions": [
+        "arm_end",
+        "arm_introducer",
+        "arm_option",
         "arm_policy",
+        "arm_receiver",
         "channel_op",
         "select_arm",
         "select_expr",
@@ -626,7 +631,6 @@
         "contextual_literal",
         "generic_type",
         "named_type",
-        "primary",
         "primitive_type",
         "type",
         "type_alias",
@@ -754,7 +758,25 @@
     {
       "doc": "language/select-arm-policies-v1.md",
       "productions": [
+        "arm_end",
+        "arm_introducer",
+        "arm_option",
         "arm_policy",
+        "arm_receiver",
+        "channel_op",
+        "select_arm",
+        "select_expr",
+        "select_when"
+      ]
+    },
+    {
+      "doc": "language/select-arms-portable-v1.md",
+      "productions": [
+        "arm_end",
+        "arm_introducer",
+        "arm_option",
+        "arm_policy",
+        "arm_receiver",
         "channel_op",
         "select_arm",
         "select_expr",
@@ -992,7 +1014,11 @@
     {
       "doc": "spec/27-channel-immediate-probes.md",
       "productions": [
+        "arm_end",
+        "arm_introducer",
+        "arm_option",
         "arm_policy",
+        "arm_receiver",
         "channel_op",
         "channel_probe",
         "select_arm",
