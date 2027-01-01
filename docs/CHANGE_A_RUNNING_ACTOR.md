@@ -85,6 +85,9 @@ before it takes a new version, and a refusal changes nothing.
 - **Queued messages** that the new code can read go to the new code. If one that it cannot
   read is in the queue, the old code handles the queue up to and including that message.
 - **New messages** wait in the mailbox meanwhile.
+- **Requests** get their answer from the code that takes them. If you change the answer type
+  of a request, the old code still answers the ones in the queue. A caller that sends the
+  old form later gets an error at once.
 
 This waiting has a time limit. Your operator chooses what happens when it is over:
 
