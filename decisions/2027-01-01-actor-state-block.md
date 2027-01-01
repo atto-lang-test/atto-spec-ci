@@ -35,7 +35,9 @@ Status: rule 1 is an owner ruling, 2027-01-01. The rest is **PROPOSED**.
 5. `state { }` holds every type that an actor may own: numbers, `String`, arrays,
    inverted arrays, objects, enums and `ActorRef`. Otherwise an actor would have
    no place to keep them.
-6. A field keeps its rules when it moves into the block: a receive still overlaps
+6. Fields in the block are not marked `mut`. `handle_state(critical-write ...)`
+   decides who may write, also into an array.
+7. A field keeps its rules when it moves into the block: a receive still overlaps
    other receives unless the actor is `serial`, and the fields of the block are
    what a hot upgrade carries over.
 
@@ -51,4 +53,9 @@ text search on 2027-01-01). So:
 2. The programs, examples and documents move their fields into `state { }`.
 3. The compiler refuses plain fields.
 
-Known gap: Java refuses an actor that has both `state { }` and a parent.
+Known gaps, checked with small programs on 2027-01-01:
+
+- Cranelift, LLVM and .NET refuse a class value and an `Option` in an actor, in
+  the block and as a plain field. .NET also refuses `double`.
+- Java takes only some types in the block, such as `int`, `bool` and `String`, and
+  refuses an actor that has both the block and a parent.
