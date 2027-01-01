@@ -2,6 +2,9 @@
 
 Status: syntax contract, shared AST; per-backend execution is separately gated.
 
+> **Proposed change (2027-01-01):** [try as a value](try-value-form-v1.md) would make `try … end` a value and add
+> `do try … end` as the statement. Until the owner accepts it, this document stays in force.
+
 ## Two equivalent source spellings
 
 AttoLang accepts both a braced imperative try statement and a keyword/end
