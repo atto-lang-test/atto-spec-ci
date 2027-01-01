@@ -351,6 +351,7 @@ Chapter IDs with a letter suffix identify existing companion chapters within the
 | 28 | [explicit initialization no implicit defaults](spec/28-explicit-initialization-no-implicit-defaults.md) |
 | 28a | [fatal fault containment evidence](spec/28-fatal-fault-containment-evidence.md) |
 | 29 | [dual-form guard and flow narrowing](spec/29-guard.md) |
+| 30 | [native threads](spec/30-native-threads.md) |
 
 ## Validation
 
