@@ -170,7 +170,7 @@ Packages that are developed together may need each other: `@acme.bar.a` uses `@a
 | Install | Works, with a warning |
 | Publish | Refused, by zed-pkg before the upload and by the registry again |
 
-- The warning shows a whole way round, such as `@acme.bar.a -> @acme.bar.b -> @acme.bar.a`. Every dependency that leads back to a package above it in the walk of the graph gets one line.
+- The warning shows a whole way round, such as `@acme.bar.a -> @acme.bar.b -> @acme.bar.a`. Every dependency that leads back to a package above it in the walk of the graph gets one line. The walk starts at the root package and takes dependencies in the order of their names, so the same graph always gives the same lines. The same way round started at another package, `b -> a -> b`, is the same cycle: compilers list it once, as the walk from this root finds it.
 - All other rules stay. Each package of the cycle has one version and one folder, and it may import only what its own manifest lists.
 - A cycle through the root package needs path dependencies. A locked copy of the root would be a second folder for its name, which is `E_PACKAGE_CONFLICT`.
 - A cycle cannot be published, because no package of it can be released or checked without the others. The check follows all dependencies, also those of dependencies, and refuses when it finds any cycle, even one that the new package is not part of. The refusal names every cycle it found. When the graph is too large to follow completely, that is a refusal too, never a pass.
