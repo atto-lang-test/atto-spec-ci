@@ -35,7 +35,8 @@ apply to declarations in a file and to the members of a module.
 
 | Written | Who can use it |
 | --- | --- |
-| Nothing | Its own module or class. For a declaration at the top level of a file: that file, and no other namespace (S-72 asks about files of the same namespace) |
+| `internal` | At the top level of a file: that file only |
+| Nothing | Its own module or class. At the top level of a file: every file of the same namespace ([decision](2026-12-31-same-namespace-access.md)) |
 | `pub[pkg]` | Every file of the same package |
 | `pub` | Other packages too, when its namespace is published |
 
