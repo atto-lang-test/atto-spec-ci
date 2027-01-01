@@ -29,6 +29,8 @@ a later decision supersedes an earlier one by reference.
 | 2026-12-31 | [Open surface forms](2026-12-31-open-surface-forms.md) | — |
 | 2026-12-31 | [Grammar gaps found by the atto-poc corpus](2026-12-31-grammar-corpus-gaps.md) | — |
 | 2026-12-31 | [`a <- b` borrows, `a <- take! b` moves](2026-12-31-arrow-borrows.md) | — |
+| 2026-12-31 | [`T: Sendable` lets generic code start tasks](2026-12-31-sendable-bound.md) | — |
+| 2026-12-31 | [Old mail finishes on the old code in a hot upgrade](2026-12-31-upgrade-old-mail-finishes.md) | chapter 27, rule 19 (rejection to the sender) |
 
 Every decision states: the rule, what backends must do, what must be
 rejected, and the conformance obligations that prove it. Host-only

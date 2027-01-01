@@ -14,6 +14,8 @@
     "decisions/2026-12-31-int-is-i64.md",
     "decisions/2026-12-31-module-import-visibility.md",
     "decisions/2026-12-31-same-namespace-access.md",
+    "decisions/2026-12-31-sendable-bound.md",
+    "decisions/2026-12-31-upgrade-old-mail-finishes.md",
     "decisions/README.md",
     "language/array-slot-replacement-v1.md",
     "language/hosted-http-byte-pool-v1.md",
