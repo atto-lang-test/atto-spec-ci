@@ -259,8 +259,9 @@ implicit argument borrowing or a new implicit cloning rule.
 - Ordinary binding, assignment, aggregate construction, field stores, return,
   closure/task capture, argument passing and actor message admission MUST NOT
   manufacture a second owning alias to a mutable allocation. Intrinsic Copy
-  values duplicate by value; nonprimitive call arguments may use the scoped
-  read-loan profile. Any other alias, owning transfer or copy must be justified
+  values, strings included, duplicate by value
+  ([decision](../decisions/2026-12-31-returning-fields-from-a-borrow.md));
+  nonprimitive call arguments may use the scoped read-loan profile. Any other alias, owning transfer or copy must be justified
   by its explicitly declared ownership mode and existing lifetime rules.
   Unproven cases reject; do not silently select an expensive deep copy.
 - copy! creates a fresh shallow root, including independent outer collection
