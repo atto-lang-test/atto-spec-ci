@@ -1,10 +1,10 @@
 # std.async Future composition v1
 
 **Status: normative TARGET**, except the last section, which is a proposal.
-Java is the only backend that executes it
-([#3912](https://github.com/atto-lang/atto-source.java/pull/3912),
-[#4105](https://github.com/atto-lang/atto-source.java/pull/4105)). The evidence is
-local and focused Linux guest runs. The rs, llvm, cranelift and .NET backends fail
+Java and Graal execute it. The evidence is local and focused Linux guest runs.
+`all_settled`, `any`, `map_limit` and `parallel_limit` are also written in Atto,
+in the `std/future` module of
+[atto-common-source](https://github.com/atto-lang/atto-common-source). The rs, llvm, cranelift and .NET backends fail
 closed: they reject every fixture with no artifact. A backend that
 cannot lower an operation MUST reject it before emitting an artifact. It MUST
 NOT emulate the operation with blocking, unbounded buffering or host threads.
@@ -200,7 +200,8 @@ val second = Future.map_limit(parsed, 2, store, stored);   // closing parsed end
 ```
 
 **Channels.** `input` and `output` MUST be distinct channels. Other values are
-rejected statically where the types are known. The stage is the only owner of
+rejected statically where the types are known. Passing one channel as both fails
+the stage before it reads, and leaves that channel open. The stage is the only owner of
 closing `output`: other writers MUST NOT rely on it staying open.
 
 **Bounds.** An item occupies one of the `limit` slots from the moment it is read
