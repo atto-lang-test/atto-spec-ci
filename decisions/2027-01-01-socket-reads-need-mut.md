@@ -55,10 +55,13 @@ same time.
 
 ## Support
 
-Read from the compiler sources on 2027-01-01.
+State of `main` on 2027-01-01.
 
 | Backend | State |
 | --- | --- |
-| .NET | Follows the rule |
-| Cranelift, LLVM, rs (shared nominal frontend) | Refuse a plain socket parameter, but accept a read or write through `rebind` |
-| Java, Graal | Java accepts a read or write through a plain parameter. Graal was not checked |
+| .NET | Supported. Read from the source; there is no test for this rule |
+| Cranelift, LLVM, rs (shared nominal frontend) | Supported, with a unit test. A `mut` socket parameter always receives the socket, so it cannot be lent |
+| Java, Graal | Supported, with guest tests (`AttoSocketParameterMutTest`). Lending is not possible here either |
+
+The older C++ frontend of the LLVM compiler still lets an actor handler read from a
+plain socket parameter.
