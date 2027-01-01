@@ -1,6 +1,6 @@
 # Ordinary object code over inverted storage v1
 
-**Status: proposal.** Nothing here is normative until accepted. Authored by Claude (Claude Opus 5.6, through Claude Code) from a request to make `inverted` work with ordinary classes, structs, `impl` and actors.
+**Status: proposal, with working implementations.** The language owner agreed to merge it on 2027-01-01. It doesn't change a normative document yet; the last sections list what should change. Authored by Claude (Claude Opus 5.6, through Claude Code) from a request to make `inverted` work with ordinary classes, structs, `impl` and actors.
 
 [Chapter 27](../spec/27-inverted-structs-classes-aot-jit.md) defines the storage. This proposal says which ordinary object code must work on it, and lists places where current documents disagree.
 
@@ -9,11 +9,11 @@
 **1. The declaration decides the storage, not the code.** For an `inverted` class or struct `T`, `InvertedArray<T>` keeps one array per field. Code that uses a row is written as if the row were an object.
 
 ```atto
-define inverted class Particle as
+define pub inverted class Particle as
   pub let int x;
   pub let int v;
   pub constructor(int x, int v) { self.x = x; self.v = v; }
-  pub step(mut self)(int dt): void { self.x = self.x + self.v * dt; return; }
+  pub step(int dt): void { self.x = self.x + self.v * dt; return; }
 end
 
 pub fnc main(): int {
@@ -29,6 +29,23 @@ pub fnc main(): int {
 - reading and writing fields, under the usual visibility and mutability rules;
 - methods declared in the class, in an `impl` block, or outside it;
 - being an argument to a function that borrows a `T`.
+
+Visibility is the same as for any object. This is rejected, just as reading `n` from an ordinary `Secret` object outside the class is:
+
+```atto
+define pub inverted class Secret as
+  let int n;
+  pub constructor(int n) { self.n = n; }
+end
+
+pub fnc main(): int {
+  const mut s = new InvertedArray<Secret>();
+  s.push(new Secret(1));
+  return s[0].n;   // rejected: n is private
+}
+```
+
+On Cranelift, LLVM and .NET, the column forms `s.get(0, n)` and `s.set(0, n, 3)` follow the same rule. Java and Graal do not have these forms yet.
 
 **3. A row cannot outlive its borrow.** Returning, storing, capturing or moving a row is an error. So is holding one across a suspension, or changing the store's length while one is borrowed. `snapshot()` gives a detached object.
 
@@ -49,13 +66,14 @@ Grouping the busy fields of one state so that they share cache lines is a separa
 
 ## Decisions needed
 
-| Question | Choice made by the two implementations below |
+| Question | Choice made by the implementations below |
 | --- | --- |
 | May `InvertedArray<T>` hold an ordinary class or struct? | Yes, when written explicitly |
 | Is `Array<T>` allowed for an inverted `T`? | No. Chapter 27 forbids changing its layout silently, so it is an error that names `InvertedArray<T>` |
 | Does `push` take field values in declaration order, as the conformance fixtures do? | Yes, besides `push(new T(...))` and struct literals |
 | Can `String` be a column? | Yes, as a column of handles. Chapter 27 limits its first ABI to scalars |
-| What does `push` return for an inverted class? | Nothing. Chapter 27 returns a generational handle, which neither implementation has |
+| What does `push` return for an inverted class? | Nothing. Chapter 27 returns a generational handle, which no implementation has for this source form |
+| Can an inverted type be generic? | A class yes, as in `InvertedArray<Pair<int, bool>>`. A struct no |
 
 ## Documents that disagree
 
@@ -67,11 +85,14 @@ Suggested fixes: add `inverted` to the class grammar, write `let mut` in chapter
 
 ## Implementation evidence
 
-Two draft implementations share one frontend:
+| Compiler | Classes | Structs and `impl` | `double` columns | `InvertedArray` in actor state |
+| --- | --- | --- | --- | --- |
+| Cranelift | [#1223](https://github.com/atto-lang/atto-source.cranelift/pull/1223) | same frontend | [#1291](https://github.com/atto-lang/atto-source.cranelift/pull/1291) | yes, without `String` columns |
+| LLVM | [#2720](https://github.com/atto-lang/atto-source.llvm/pull/2720) | same frontend | [#2808](https://github.com/atto-lang/atto-source.llvm/pull/2808) | yes, without `String` columns |
+| .NET | [#1431](https://github.com/atto-lang/atto-source.net/pull/1431) | [#1485](https://github.com/atto-lang/atto-source.net/pull/1485) | [#1496](https://github.com/atto-lang/atto-source.net/pull/1496), open | [#1438](https://github.com/atto-lang/atto-source.net/pull/1438), without `String` columns |
+| Java | [#4279](https://github.com/atto-lang/atto-source.java/pull/4279) | [#4327](https://github.com/atto-lang/atto-source.java/pull/4327) | yes | not directly; an object in the state can own one |
+| Graal | [#87](https://github.com/atto-lang/atto-source.graal/pull/87) | [#101](https://github.com/atto-lang/atto-source.graal/pull/101) | yes | as on Java |
 
-- Cranelift: [atto-source.cranelift#1223](https://github.com/atto-lang/atto-source.cranelift/pull/1223)
-- LLVM: [atto-source.llvm#2695](https://github.com/atto-lang/atto-source.llvm/pull/2695)
+Cranelift and LLVM share one frontend, and Graal uses Java's. So there are three independent implementations of the rules, not five. Each compiler has its own tests of compiled programs; atto-platform-conformance has no shared fixtures for this source form yet.
 
-The same 21 tests run compiled guests on both, on macOS arm64 only. LLVM runs each guest at `-O0` and `-O2`. Because the frontend is shared, this is not evidence from two independent designs. Java and .NET: `NOT_EXECUTED`.
-
-Not implemented: generational handles, floating-point columns, concurrent borrows of disjoint fields or row ranges, and vectorised loops.
+Not implemented anywhere: generational handles, `String` columns in actor state, generic inverted structs, concurrent borrows of disjoint fields or row ranges, and explicit vectorised loops.
