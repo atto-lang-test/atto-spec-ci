@@ -132,7 +132,7 @@ replaced and never called.
 
 Checked on 2027-01-01 with the suite
 [`objects-in-lambdas-v1`](https://github.com/atto-lang/atto-platform-conformance/tree/main/fixtures/objects-in-lambdas-v1).
-It has 9 programs that must run and 12 that must be refused.
+It has 10 programs that must run and 14 that must be refused.
 
 | Case | Java and Graal | .NET |
 | --- | --- | --- |
@@ -142,9 +142,15 @@ It has 9 programs that must run and 12 that must be refused.
 | Rule 3: `take!`, return, `throw!`, or a move into a lambda inside | Refused, `E_BORROW` | Refused |
 | Rule 3: the same through `match` on an `Option` that the lambda keeps | Refused, `E_BORROW` | Refused |
 
-The suite also checks two places that are not lambdas, because the object has an
-owner there too. An object that `match` reads out of a field cannot be taken or
-thrown, and an `Error` that is only lent cannot be thrown. All three compilers
-refuse both.
+The suite also checks places that are not lambdas, because the object has an owner
+there too:
+
+- An object that `match` reads out of a field cannot be taken or thrown while
+  something else holds the object around the field: `self`, a caller that lent it,
+  or a lambda that keeps it. An `Error` that is only lent cannot be thrown. Java,
+  Graal and .NET refuse these.
+- If the function owns the whole object around the field, it may take the value
+  out. That uses up the whole object, so a second take is `E_MOVED`. Java and
+  Graal do this. .NET refuses every such take.
 
 Not checked: how often an object is dropped, rule 5, and the other compilers.
