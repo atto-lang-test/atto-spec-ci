@@ -25,7 +25,7 @@ written once and shared by every backend. A backend MUST NOT carry a second
 implementation. A backend that cannot run the module MUST reject the program.
 
 ```atto
-import module stream from "atto.std/stream";
+import module stream from std.stream;
 
 val evens = stream.filter(stream.from_ch(numbers), |int x| -> x % 2 == 0);
 for await const n of evens { handle(n); }

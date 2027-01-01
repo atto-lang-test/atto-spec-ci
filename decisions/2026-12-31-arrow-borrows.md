@@ -1,4 +1,4 @@
-# `a <- b` borrows, and `a <- take! b` moves
+# `set a <- b` borrows, and `set a <- take! b` moves
 
 Date: 2026-12-31. Status: **owner decision; TARGET, backends NOT_EXECUTED**.
 Replaces the transfer rule of the
@@ -62,6 +62,25 @@ fi
 inspect(a);        // write `set a <- take! b;` above
 ```
 
+### The arrow needs `let` or `set`
+
+`a <- b;` is not a statement. Write `let` for a new local and `set` for an
+existing place, also in the step of a loop.
+
+| Statement | |
+| --- | --- |
+| `set a <- b;`, `set self.f <- take! b;`, `for (let i = 0; i < n; set i <- i + 1)` | Legal |
+| `a <- b;`, `self.f <- take! b;`, `for (let i = 0; i < n; i <- i + 1)` | **Error**: write `set` |
+
+A compiler must not read `a <- b;` as the comparison `a < -b` and drop the
+result: a forgotten `set` would then lose the update without an error. Inside an
+expression, as in `if a <-1 do`, it is still a comparison. The arrow before a
+function name, as in `int <- twice(int x)`, gives the return type and takes no
+`set`.
+
+This rule is not new. [Ownership arrow](../language/copyable-ownership-v1.md#explicit-binding-ownership-arrow-owner-decision-2026-11-27)
+already rejects a bare arrow.
+
 ## Fields
 
 A field can outlive the local it was set from, so a field write never borrows
@@ -92,7 +111,7 @@ field its first value in a constructor is not changed here.
 - Track whether a local owns or borrows on every path. Where paths join, allow
   only what is legal for all of them. A local that borrows is never dropped as
   an owner.
-- Reject an unproved loan before emitting an artifact. Never turn `a <- b` into
+- Reject an unproved loan before emitting an artifact. Never turn `set a <- b` into
   a move, a copy or a shared owner without saying so.
 - For a field write without an operator, name `take!` and `copy!` in the error.
 - Keep rejecting `set a <- a;` and `set a <- take! a;` as self-moves. A
