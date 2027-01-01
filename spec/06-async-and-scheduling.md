@@ -332,7 +332,7 @@ compiler and guest steps, native AOT where applicable, and independent
 review. Unsupported variants fail closed before code emission; a
 host-only model or zero-step CI does not certify guest behavior.
 
-The [select arm policies v1 amendment](../language/select-arm-policies-v1.md) adopts contextual `ready`, `once`, `case`, and `when` as the source target. It supersedes the legacy-only status of `case` for select arms; bare `ready`, `case`, and `when` are equivalent, while `once` carries a persistent commit limit. The amendment defines bounded rolling rate limits and atomic receive combinations without altering the enclosing wait mode, result type or counted selection contract. Compiler admission remains independently gated; unsupported policies must reject before code emission.
+The [select arm policies v1 amendment](../language/select-arm-policies-v1.md) adopts contextual `ready`, `once`, `case`, `when`, and `upon` as the source target. It supersedes the legacy-only status of `case` for select arms; bare `ready`, `case`, `when`, and `upon` are equivalent, while `once` carries a persistent commit limit. The amendment defines bounded rolling rate limits and atomic receive combinations without altering the enclosing wait mode, result type or counted selection contract. Compiler admission remains independently gated; unsupported policies must reject before code emission.
 
 ### Typed selection (TARGET) and counted selection (PROPOSED)
 
