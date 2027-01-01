@@ -328,6 +328,18 @@ test("types close nested generics and name lifetimes, callables and entries", ()
   reject("type", "Array<int", "Array<int>>", "|int|. int");
 });
 
+test("a generic enum takes its type arguments before or after the variant", () => {
+  // decisions/2027-01-01-generic-enum-variants.md
+  accept("generic_variant",
+    "Poll<int>.Pending", "Poll<int>.Ready { value: 7 }", "Poll<T=int>.Ready { value: 7 }",
+    "Poll.Pending<int>", "Poll.Ready<int> { value: 7 }", "s.Poll.Ready<int> { value: 7 }",
+    "Either.Left<R=Array<bool>> { value: a < b }");
+  accept("expression", "Poll.Pending<int>", "Poll<int>.Ready { value: 7 }", "ready(Poll.Pending<int>)",
+    "a.b < c", "both(a.b < c, d > e)");
+  reject("generic_variant", "Poll<int.Ready { value: 7 }", "Poll<int>.Ready { value }",
+    "Poll.Ready<> { value: 7 }", "Poll<int>.Ready<int> { value: 7 }", "a.b < c");
+});
+
 test("every spelling of a function type is a type", () => {
   // decisions/2026-12-31-function-types-and-async.md
   accept("type",

@@ -928,7 +928,15 @@ primary          = literal | option_expr | identifier | "(" expression ")"
                  | handle_state_expr | channel_read_expr | loop_expr
                  | channel_probe
                  | "(" ( bare_call_group | explicit_call ) ")" | "self" | "this"
-                 | pattern_value | contextual_literal | construct_expr ;
+                 | pattern_value | contextual_literal | construct_expr
+                 | generic_variant ;
+generic_variant  = ( generic_type "." identifier
+                   | named_type "." identifier "<" type_arg { "," type_arg } ">" )
+                   [ "{" [ field_init { "," field_init } [ "," ] ] "}" ] ;
+(* TARGET 2027-01-01 (decisions/2027-01-01-generic-enum-variants.md):
+   `Poll<int>.Ready { value: 7 }` and `Poll<int>.Pending`, or with the same
+   meaning `Poll.Ready<int> { value: 7 }` and `Poll.Pending<int>`. Writing both
+   lists at once is an error. *)
 contextual_literal = list_literal ( "with" ( bundle_clause | named_type )
                      | "as" ( type | bundle_literal ) )
                  | ( named_type | generic_type ) "[" [ expression { "," expression } ] "]" ;

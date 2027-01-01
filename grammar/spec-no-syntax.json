@@ -21,6 +21,7 @@
     "decisions/2026-12-31-sendable-functions.md",
     "decisions/2026-12-31-sized-integer-division.md",
     "decisions/2026-12-31-upgrade-old-mail-finishes.md",
+    "decisions/2027-01-01-scope-failure-stops-the-body.md",
     "decisions/README.md",
     "language/array-slot-replacement-v1.md",
     "language/hosted-http-byte-pool-v1.md",
