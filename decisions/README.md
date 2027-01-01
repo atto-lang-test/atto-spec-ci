@@ -47,6 +47,7 @@ a later decision supersedes an earlier one by reference.
 | 2027-01-01 | [Socket reads and writes, and file changes, need `mut`](2027-01-01-socket-reads-need-mut.md) | — |
 | 2027-01-01 | [`std.fs` and `std.http` work inside a TenantVM](2027-01-01-std-fs-and-http-in-tenants.md) | S-79 |
 | 2027-01-01 | [Where a function value may be kept](2027-01-01-stored-function-values.md) | — |
+| 2027-01-01 | [Actors declare their state in `state { }`](2027-01-01-actor-state-block.md) | — |
 
 Every decision states: the rule, what backends must do, what must be
 rejected, and the conformance obligations that prove it. Host-only
