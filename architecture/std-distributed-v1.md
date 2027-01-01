@@ -71,7 +71,9 @@ Theatre, because it is an actor. Three rules tie it to this library:
 3. **A lost connection is not a failure.** The caller gets one of three outcomes:
    processed, refused (it did not run) or `OutcomeUnknown`. The proxy may send a call
    again to the *same* incarnation, which drops duplicates. It may send one to a *new*
-   owner only if no earlier write can have run.
+   owner only if no earlier write can have run, or if every owner that got it keeps its
+   calls and answers in one journal. The `operation_id` is then the sender, its session
+   and the number of the call.
 
 ## 3. Where event sourcing fits
 
@@ -278,9 +280,17 @@ process call an Atto actor in another through proxies, with the rules of `delive
 The actors are compiled by the Cranelift backend. A Rust host process on each side
 carries lines over mutual TLS, because Atto actors cannot open outgoing connections
 yet. Five Raft voters in the test decide who owns the remote actor. The tests kill,
-pause and replace owners and break connections at random ([#6](https://github.com/atto-cluster/atto-theatre/pull/6)). The remote
-actor is in memory, so a call in doubt stays `OutcomeUnknown` after its owner dies.
-Not tested: separate machines, other backends, and proxies together with the journal.
+pause and replace owners and break connections at random
+([#6](https://github.com/atto-cluster/atto-theatre/pull/6)). That remote actor is in
+memory, so a call in doubt stays `OutcomeUnknown` after its owner dies.
+
+A second remote actor keeps its state and its calls in the journal
+([#8](https://github.com/atto-cluster/atto-theatre/pull/8)). The next owner answers a
+call in doubt, and an owner that was replaced without hearing of it can save nothing.
+This version does not follow rule 1 of section 3 yet: the directory and the journal
+each have an epoch of their own. The directory's epoch only decides where calls go, and
+the journal's decides who can save. Not tested in either: other backends. Separate
+machines are in [#7](https://github.com/atto-cluster/atto-theatre/pull/7).
 
 Obligations: [`../conformance/std-distributed-v1.json`](../conformance/std-distributed-v1.json).
 
