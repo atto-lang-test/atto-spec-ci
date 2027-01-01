@@ -7,3 +7,7 @@ import extension is_even from "./support/ints.atto";
 fnc check(Point p): int {
     return p.sum(1);
 }
+
+pub fnc main(): int {
+    return 0;
+}

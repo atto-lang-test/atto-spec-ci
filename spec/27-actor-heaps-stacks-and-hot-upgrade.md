@@ -328,6 +328,12 @@ These rules are numbered after rule 20, so that existing references stay valid.
     If there is no memory for the kept state at the switch, the upgrade goes on without
     a trial, and that is reported.
 
+### 3.6 Several kinds of actors
+
+A change can touch several kinds of actors that send each other messages. The order in
+which they switch, and which of them switch together, is worked out from their message
+types: [one release plan](../proposals/actor-release-plan-v1.md).
+
 ## 4. Restart
 
 20. A restart creates a new incarnation. It gets:

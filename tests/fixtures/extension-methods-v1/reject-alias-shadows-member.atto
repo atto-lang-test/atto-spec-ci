@@ -6,3 +6,7 @@ import extension is_even as sum from "./support/shape_ext.atto";
 fnc check(Point p): int {
     return p.sum();
 }
+
+pub fnc main(): int {
+    return 0;
+}
