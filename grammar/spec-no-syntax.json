@@ -26,6 +26,7 @@
     "decisions/2027-01-01-scope-failure-stops-the-body.md",
     "decisions/2027-01-01-std-async-is-shared-library-code.md",
     "decisions/2027-01-01-std-fs-and-http-in-tenants.md",
+    "decisions/2027-01-01-upgrade-keeps-old-state.md",
     "decisions/README.md",
     "language/array-slot-replacement-v1.md",
     "language/hosted-http-byte-pool-v1.md",

@@ -82,13 +82,20 @@ Durable replay of mail that had started remains an explicit protocol, and is nev
 
 ### Stored state
 
-**TARGET (decided):** state lives somewhere that outlives the actor, in the manner of an Erlang ETS table. The mechanism itself is not yet chosen.
+**TARGET (decided):** the last committed state outlives the incarnation that failed. A restart always begins with it, never with a half-finished change.
+
+How a backend keeps that promise depends on what can go wrong:
+
+- **Inside a tenant VM** the state lives in a table outside the actor, in the manner of an Erlang ETS table. Its format is not yet chosen.
+- **In native code without a tenant VM** the committed values may stay in the actor's own heap, apart from the values that a turn is changing. The runtime takes them out when it retires that heap. This is enough where only checked failures lead to a restart: the heap is whole then. It does not protect against memory corruption, for which no recovery is promised.
+
+An actor that is being upgraded also keeps its state from before the upgrade for a while ([chapter 27](27-actor-heaps-stacks-and-hot-upgrade.md), section 3.5).
 
 **TARGET (decided):**
 
 | Tier | Survives | Mechanism |
 | --- | --- | --- |
-| Default | Actor crash, but not tenant or process failure | A table owned by the tenant VM, which the actor cannot address directly, charged to the tenant's quota |
+| Default | Actor crash, but not tenant or process failure | Tenant VM: a table that the VM owns and the actor cannot address directly, charged to the tenant's quota. Native code: the committed values in the actor's heap |
 | Durable, opt-in | Tenant and process failure | The durable-objects store |
 
 The actor's sealed state ([chapter 05](05-actors-and-state.md)) is what gets stored, so programmers need no separate API or manual save step.
@@ -140,7 +147,7 @@ Effects outside the language runtime, such as a network call already made, canno
 
 This stops one crash-looping subtree from using up its siblings' memory. It is separate from the restart budget, which counts attempts. No default size has been chosen.
 
-The restart budget is essential, because stored state can itself cause the crash, and reloading it would otherwise loop forever.
+The restart budget is essential, because stored state can itself cause the crash, and reloading it would otherwise loop forever. An actor whose upgrade is on trial goes back to its earlier code when the budget is used up, and gets a new budget once ([chapter 27](27-actor-heaps-stacks-and-hot-upgrade.md), rule 24).
 
 **TARGET (decided):** a reference from `spawn` addresses the actor instance and resolves to its current incarnation, so a restart never strands its callers. Once the instance has ended, a send through the reference fails as `TERMINATED`, and it never reaches a later instance in the same slot. A handle bound to one incarnation may be added if a feature needs one.
 
