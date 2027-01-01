@@ -36,6 +36,7 @@ a later decision supersedes an earlier one by reference.
 | 2026-12-31 | [A worker function may capture copyable values only](2026-12-31-sendable-functions.md) | — |
 | 2026-12-31 | [Old mail finishes on the old code in a hot upgrade](2026-12-31-upgrade-old-mail-finishes.md) | chapter 27, rule 19 (rejection to the sender) |
 | 2026-12-31 | [Returning a field through a borrowed receiver](2026-12-31-returning-fields-from-a-borrow.md) | — |
+| 2026-12-31 | [How a `double` prints, and `int` next to `double`](2026-12-31-double-text-and-mixing.md) | S-56 in part |
 | 2027-01-01 | [What a lambda does with an object from outside](2027-01-01-objects-in-lambdas.md) | rule in [canonical lambdas](../language/canonical-lambdas-and-closures-v1.md#closures-ownership-actors) against implicit moves |
 | 2027-01-01 | [A failing child also stops the scope body](2027-01-01-scope-failure-stops-the-body.md) | — |
 | 2027-01-01 | [std.async is written once, in atto-common-source](2027-01-01-std-async-is-shared-library-code.md) | — |
