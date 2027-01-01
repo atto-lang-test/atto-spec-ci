@@ -524,7 +524,7 @@ type_alias       = "define" [ "pub" ] "type" identifier [ generic_params ]
                  | [ "pub" ] "type" identifier [ generic_params ] "=" ( type | bundle_value ) semicolon ;
 bundle_value     = bundle_literal | named_type "with" bundle_clause ;
 bundle_literal   = "<" bundle_entry { "," bundle_entry } ">" ;
-bundle_clause    = "{" bundle_entry { "," bundle_entry } "}" ;
+bundle_clause    = bundle_literal ;
 bundle_entry     = bundle_key "=" ( "infer" | type | additive ) ;
 bundle_key       = identifier | keyword ;
 (* TARGET 2026-12-31 (decisions/2026-12-31-grammar-corpus-gaps.md, rule 11):
@@ -533,7 +533,8 @@ bundle_key       = identifier | keyword ;
    and parameterized as `type Fixed<E, const N> = <type=E, size=N>;`
    (language/parametric-bundles-inference-v1.md). Keys are declared formal
    names, so `type` and `layout` are keys here. A whole `infer` value is
-   admitted only in a seeded literal refinement, `with <size=infer>`. *)
+   admitted only in a seeded literal refinement, `with <size=infer>`. The clause
+   has angle brackets since decisions/2027-01-01-type-argument-clause.md. *)
 (* The short form is language/unit-tuple-record-v3.md. *)
 const_decl       = "define" [ "pub" ] "const" identifier [ ":" type ]
                    "=" initializer semicolon ;
@@ -928,7 +929,17 @@ primary          = literal | option_expr | identifier | "(" expression ")"
                  | handle_state_expr | channel_read_expr | loop_expr
                  | channel_probe
                  | "(" ( bare_call_group | explicit_call ) ")" | "self" | "this"
-                 | pattern_value | contextual_literal | construct_expr ;
+                 | pattern_value | contextual_literal | construct_expr
+                 | generic_variant | variant_with ;
+generic_variant  = generic_type "." identifier
+                   [ "{" [ field_init { "," field_init } [ "," ] ] "}" ] ;
+variant_with     = named_type "." identifier
+                   [ "{" [ field_init { "," field_init } [ "," ] ] "}"
+                   | "(" [ arg_list ] ")" ]
+                   "with" "<" type_arg { "," type_arg } ">" ;
+(* 2027-01-01 (decisions/2027-01-01-generic-enum-variants.md):
+   `Poll<int>.Ready { value: 7 }` and `Poll<int>.Pending`, or with the same
+   meaning `Poll.Ready { value: 7 } with <T=int>`. *)
 contextual_literal = list_literal ( "with" ( bundle_clause | named_type )
                      | "as" ( type | bundle_literal ) )
                  | ( named_type | generic_type ) "[" [ expression { "," expression } ] "]" ;

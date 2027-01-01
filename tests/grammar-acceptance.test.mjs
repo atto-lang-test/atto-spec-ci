@@ -328,6 +328,18 @@ test("types close nested generics and name lifetimes, callables and entries", ()
   reject("type", "Array<int", "Array<int>>", "|int|. int");
 });
 
+test("a generic enum takes its type arguments before the variant or in a clause", () => {
+  // decisions/2027-01-01-generic-enum-variants.md
+  accept("generic_variant", "Poll<int>.Pending", "Poll<int>.Ready { value: 7 }", "Poll<T=int>.Ready { value: 7 }");
+  accept("variant_with", "Poll.Pending with <T=int>", "Poll.Pending with <int>", "Poll.Ready { value: 7 } with <T=int>",
+    "s.Opt.Full(7) with <T=int>", "Either.Left { value: a < b } with <L=bool, R=Array<int>>");
+  accept("expression", "ready(Poll.Pending with <T=int>)", "a eq Poll.Pending with <T=int>",
+    "Poll<int>.Ready { value: 7 }", "value with {age: 31}");
+  reject("generic_variant", "Poll<int.Ready { value: 7 }", "Poll<int>.Ready { value }", "Poll<int>.Pending with <T=int>");
+  reject("variant_with", "Poll.Pending with {T=int}", "Poll.Pending with <>", "Poll.Pending with <T: int>",
+    "Poll<int>.Pending with <T=int>", "identity(42) with <T=int>");
+});
+
 test("every spelling of a function type is a type", () => {
   // decisions/2026-12-31-function-types-and-async.md
   accept("type",
@@ -447,12 +459,13 @@ test("parametric bundles, inference binders and contextual literals", () => {
   accept("type", "Array<infer X from T>", "Tuple<infer T>", "Array<type=infer E, size=infer N>", "Array<type=int, size=5>");
   // Bare `infer` reads as a type name here; rejecting it is a semantic rule.
   reject("type", "Array<infer X extends T>", "Array<infer X from>");
-  reject("source_file", "type T = <>;", "type T = <type int>;");
+  reject("source_file", "type T = <>;", "type T = <type int>;", "type X = T with {size=6};");
   // GCG-12: literals specialized by a bundle; runtime copy-update keeps its colon form.
   accept("expression", "[1, 2, 3] with <type=int, size=3>", "[1, 2, 3] with T", "[1, 2, 3] as T",
     "[1, 2, 3] as <type=int, size=3>", "T[1, 2, 3]", "Array<T>[1, 2, 3]", "[1, 2, 3] with <size=infer>",
     "state with {phase: Phase.Done}");
-  reject("expression", "[1, 2, 3] with <type=int size=3>", "[1, 2, 3] with <type=>");
+  reject("expression", "[1, 2, 3] with <type=int size=3>", "[1, 2, 3] with <type=>",
+    "[1, 2, 3] with {type=int, size=3}"); // decisions/2027-01-01-type-argument-clause.md
   // GCG-13: contextual nominal construction and projection.
   accept("expression", "make {x: 10, y: 20}", "new {name: \"a\"}", "make Particle {x: 1}",
     "new Widget {name: \"a\"}", "X.type", "X.size", "new Pair<int>(1, 2)");
