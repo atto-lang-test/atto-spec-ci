@@ -1,4 +1,4 @@
-// Bounded, source-free reference for Stream.merge and Stream.zip in
+// Bounded, source-free reference for stream.merge and stream.zip in
 // language/iterator-stream-lazy-v1.md. Explores every interleaving of item
 // arrival, source end or failure, pull completion, consumer demand and one
 // cancellation. Each mutant breaks one MUST rule and must be caught.

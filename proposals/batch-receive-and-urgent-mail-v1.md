@@ -149,7 +149,9 @@ An actor without the attribute has one queue and behaves as it does today.
 | Feature | Rule |
 | --- | --- |
 | Restart | Mail that had not started keeps its queue and its order |
-| Hot upgrade, old mail (chapter 27, rule 19) | "The last old message" is found in each queue separately. Generation N handles each queue up to that message, using the rules above. Mail behind it waits for generation N+1. `take_following` never takes past it. So a queue without old mail is held until the switch, and held normal mail does not count toward the limit of 8. If it did, more than 8 old urgent messages could never finish |
+| Hot upgrade, old mail (chapter 27, rule 19) | "The last old message" is found in each queue separately. Generation N handles each queue up to that message, using the rules above. Mail behind it waits for generation N+1, with one exception in the next row. Normal mail that waits for the switch does not count toward the limit of 8. If it did, more than 8 old urgent messages could never finish |
+| Hot upgrade, urgent mail | While old mail is left in the normal queue, generation N keeps handling urgent mail, including urgent mail that arrives meanwhile. Generation N can read all of it, because other mail is refused during an upgrade. The limit of 8 keeps the wait finite. When no old mail is left in either queue, urgent mail waits for the switch |
+| Hot upgrade, batches | `take_following` takes only messages that generation N may start |
 | Hot upgrade, mail not committed yet | It counts as queued. If only generation N can read it, the switch waits until the sender's step commits it or fails |
 | Hot upgrade with policy **cancel** | Old mail that is left is a reported loss in both queues. A runtime that recognises it by position needs one position for each queue |
 | Finding out whether all mail is handled | Count the unfinished messages. The highest `sequence` handled is not enough, because urgent mail may finish before older normal mail |
@@ -206,6 +208,7 @@ Every backend that claims support runs the same compiled programs. None of these
 | UM09 | Upgrade with more than 8 old urgent messages and normal mail that is not old: the urgent ones all run on generation N, and then the upgrade completes |
 | UM10 | Upgrade while a sender has not committed a message only generation N can read: the switch waits, and the message runs on generation N |
 | UM11 | Upgrade with policy cancel, old normal mail left, and a new urgent message: the old mail is reported lost and never reaches generation N+1 |
+| UM12 | Upgrade with old mail only in the normal queue: urgent mail that arrives meanwhile starts on generation N, ahead of the normal mail |
 
 Chapters 05 and 18 and rule 19 of chapter 27 carry the matching rules.
 
@@ -220,7 +223,8 @@ formatter needs no new rule.
 
 ## 7. Decisions
 
-The owner accepted every answer below on 2027-01-01.
+The owner accepted Q1 to Q6 on 2027-01-01. Q7 came up later the same day, and the owner said to go
+ahead with the recommendation.
 
 | # | Question | Decision | Alternative, not chosen |
 | --- | --- | --- | --- |
@@ -230,14 +234,7 @@ The owner accepted every answer below on 2027-01-01.
 | Q4 | Who decides what is urgent? | The receiving actor, by variant | The sender, for each message. This needs a permission, or every sender will mark its mail urgent |
 | Q5 | How many urgent messages in a row? | 8 on every backend. Not measured yet | Let each actor set it |
 | Q6 | Names | `take_following` and `urgent_mail` | `take_more`, `priority_mail` |
-
-**Still open.** During an upgrade, should generation N keep handling urgent mail that both versions
-can read while old normal mail is left? The rule above says no: that mail is held until the switch.
-
-| Answer | Effect |
-| --- | --- |
-| No (the rule above) | The upgrade does the least work on old code. Urgent mail may wait for every old normal message: in the model, with ten waiting, it starts after all ten |
-| Yes (recommended) | In the same case it starts first. The upgrade takes longer, by at most 8 urgent messages for each old normal one |
+| Q7 | During an upgrade, does generation N keep handling urgent mail while old normal mail is left? | Yes. In the model, with ten normal messages waiting, an urgent one starts first. The upgrade takes longer, by at most 8 urgent messages for each old normal one | Hold it until the switch. The urgent message then starts after all ten |
 
 ## 8. Left out of v1
 

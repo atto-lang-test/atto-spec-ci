@@ -38,7 +38,9 @@ rules, the compile errors and the tests. The ones that matter most:
 - Mail from one sender keeps its order within a queue, and not between queues.
 - The count of urgent messages in a row continues after a restart and after a hot upgrade. It counts
   only while normal mail is able to start.
-- In a hot upgrade, each queue finishes its old mail separately.
+- In a hot upgrade, each queue finishes its old mail separately. While old normal mail is left, the old
+  code also keeps handling urgent mail. The owner was asked about this after a model showed the cost
+  of the other answer, and said to go ahead with the recommendation.
 - A `durable` actor cannot call `take_following` yet, because its messages are stored one
   transaction at a time.
 

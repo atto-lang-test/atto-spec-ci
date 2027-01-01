@@ -256,9 +256,12 @@ A supported actor hot upgrade MUST satisfy the remaining drain, generation, migr
     An actor with
     [urgent mail](../decisions/2027-01-01-batch-receive-and-urgent-mail.md) has two mail queues,
     and this rule applies to each queue separately:
-    - a queue without old mail waits for generation N+1. While it waits, its mail does not count
-      toward the limit on urgent messages in a row, or the old mail could never finish;
-    - a batch on generation N never takes a message past the last old one in its queue;
+    - while old mail is left in the normal queue, generation N also keeps handling urgent mail. The
+      limit on urgent messages in a row still holds, so the old mail finishes;
+    - normal mail behind the last old message in its queue waits for generation N+1. While it
+      waits, it does not count toward that limit, or old urgent mail could never finish;
+    - when no old mail is left in either queue, urgent mail waits for the switch too;
+    - a batch on generation N takes only messages that generation N may start;
     - if generation N+1 declares other urgent variants, waiting mail is sorted into the new
       queues at the switch, in the order it was delivered.
 
