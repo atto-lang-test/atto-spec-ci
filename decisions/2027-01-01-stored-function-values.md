@@ -17,8 +17,8 @@ collection, or stand for a type parameter?
 - [Callable and owned-closure ABI v1](../language/callable-owned-closure-abi-v1.md)
   refuses object captures and a closure inside a closure. That reads as a rule of
   the language, but it is the limit of one ABI version.
-- The shared library depends on the answer. `std/stream`, `std/timer` and
-  `std/observable` keep functions in fields.
+- The shared library depends on the answer. `std.stream`, `std.timer` and
+  `std.observable` keep functions in fields.
 
 ## Rule
 
@@ -129,7 +129,7 @@ the interpreter. The programs are not in the conformance repository yet.
 | A callee that keeps a function that it was only lent | **Accepted**, must be refused |
 | `==` between two functions | **Accepted**, must be refused |
 
-.NET runs `alloc/callable`, where a lambda keeps two functions. Cranelift, LLVM and
+.NET runs `alloc.callable`, where a lambda keeps two functions. Cranelift, LLVM and
 the Rust compiler refuse it, because their function values keep only numbers and
 booleans ([atto-common-source#662](https://github.com/atto-lang/atto-common-source/pull/662)).
 Other cases were not checked on those compilers.
