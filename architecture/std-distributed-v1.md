@@ -239,6 +239,11 @@ Code for these steps is in
   to read, and names that node
   ([#11](https://github.com/atto-open-infra/atto-eventlog.rs/pull/11)). A leader
   from before this check does not ask.
+- **Backup and restore.** One node's history can be saved to a file, and five new
+  nodes can go on from it
+  ([#12](https://github.com/atto-open-infra/atto-eventlog.rs/pull/12)). The new group
+  continues at a much higher log index and takes every stream from its owner, so no
+  epoch is issued twice. What came after the backup is lost.
 
 The tests run all processes on one machine and only simulate power loss. Not
 tested: separate machines, real networks and real power cuts. The actor is not a
