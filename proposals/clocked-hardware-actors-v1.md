@@ -39,21 +39,23 @@ define serial actor Accumulator as
     let u8 total: 0
   }
 
-  receive(ActorMail<Add> mail): u8 ::
-    return self.handle_state(critical-write |s| -> {
+  receive(ActorMail<Add> mail): void ::
+    val total = self.handle_state(critical-write |s| -> {
       s.total = s.total + mail.value.amount;
       return s.total
-    })
+    });
+    mail.respond_with(total).or_throw();
   end
 end
 ```
 
-`Add` is a message with one field, `u8 amount`, and a `u8` reply.
+`Add` is a message class that implements `UnaryRequest<u8>`, with one field, `u8 amount`.
+`receive` returns `void` and answers with `mail.respond_with(...)`, as the
+[open surface forms decision](../decisions/2026-12-31-open-surface-forms.md) (Q9) rules.
 
-This is illustrative, not a passing fixture. Two parts depend on proposals that are not yet
-ratified: the attribute's argument form
-([annotations v1](../language/unified-annotations-attributes-v1.md)) and returning a reply from
-`receive` ([unary replies v1](UNARY_ACTOR_RETURN_AND_REPLY_SUGAR_V1.md)).
+This is illustrative, not a passing fixture. The attribute's argument form depends on a
+proposal that is not yet ratified
+([annotations v1](../language/unified-annotations-attributes-v1.md)).
 
 ## 3. What v1 admits
 
