@@ -28,7 +28,7 @@ a later decision supersedes an earlier one by reference.
 | 2026-12-31 | [`core` may borrow arrays](2026-12-31-core-borrowed-arrays.md) | — |
 | 2026-12-31 | [Open surface forms](2026-12-31-open-surface-forms.md) | — |
 | 2026-12-31 | [Grammar gaps found by the atto-poc corpus](2026-12-31-grammar-corpus-gaps.md) | — |
-| 2026-12-31 | [`set a <- b` borrows, `set a <- take! b` moves](2026-12-31-set-arrow-borrows.md) | — |
+| 2026-12-31 | [`a <- b` borrows, `a <- take! b` moves](2026-12-31-arrow-borrows.md) | — |
 
 Every decision states: the rule, what backends must do, what must be
 rejected, and the conformance obligations that prove it. Host-only

@@ -1,0 +1,126 @@
+# `a <- b` borrows, and `a <- take! b` moves
+
+Date: 2026-12-31. Status: **owner decision; TARGET, backends NOT_EXECUTED**.
+Replaces the transfer rule of the
+[2026-11-27 ownership arrow](../language/copyable-ownership-v1.md#explicit-binding-ownership-arrow-owner-decision-2026-11-27),
+where the arrow itself transferred ownership.
+
+## Locals
+
+`let a <- ...;` declares a local and `set a <- ...;` gives an existing writable
+local a new value. Both treat the right side the same way:
+
+| Right side | Effect | `b` afterwards |
+| --- | --- | --- |
+| `b`, an `int`, `bool` or `float` | Copies the value | Usable |
+| `b`, anything else, including a `string` | `a` borrows `b`, read-only. Same as `borrow! b` | Usable, but see the limits below |
+| `take! b` | Moves the value into `a` | An error to use, until it is given a new value |
+| `copy! b` | `a` owns a checked shallow copy | Usable |
+| `new T()`, a literal, or a call that returns an owned value | `a` owns the new value | — |
+
+Ordinary arguments and read-only locals already work this way: a plain name
+lends, and `take!` transfers. See
+[argument borrowing](../language/implicit-argument-borrow-v1.md) and
+[read-only local binding](../language/implicit-local-borrow-v1.md).
+
+```atto
+let string t = "b";
+let string s <- t;   // s borrows t; both can be read
+
+set s <- "c";        // the loan ends, and s owns "c"
+set s <- take! t;    // s owns "b"; reading t is now an error
+set t <- "d";        // t has a value again
+```
+
+### Limits while `a` borrows `b`
+
+- `b` may be read, and lent again read-only.
+- `b` may not be changed, set, moved or dropped.
+- `a` may not be used after `b` goes out of scope.
+- `a` is read-only, and `take! a` is an error, because `a` does not own the
+  value.
+
+The loan ends when `a` is set again or goes out of scope. A compiler may end it
+at the last use of `a` if it proves this on every path.
+
+```atto
+let string s = "a";
+if ready do
+  let string t = "b";
+  set s <- t;        // error: s is read after t is gone
+fi
+stdio.out.write(s);  // write `set s <- take! t;` or `set s <- copy! t;` above
+```
+
+## Fields
+
+A field can outlive the local it was set from, so a field write never borrows
+implicitly. For a value that is not copied, the write must say what happens to
+it:
+
+| Statement | Effect |
+| --- | --- |
+| `set self.f <- take! b;` | Moves `b` into the field |
+| `set self.f <- copy! b;` | The field owns a checked shallow copy |
+| `set self.f <- new T();`, a literal, or a call that returns an owned value | The field owns the new value |
+| `set self.f <- b;`, `b` is an `int`, `bool` or `float` | Copies the value |
+| `set self.f <- b;`, `b` is anything else, including a `string` | **Error** |
+
+The same holds for a field of any other object, as in `set shelf.item <- b;`.
+`share! b` is allowed where the field's type is a shared owner.
+
+[Method receivers and field writes](2026-12-31-method-receivers-and-field-writes.md)
+still decides which fields may be written. The `self.f = p;` form that gives a
+field its first value in a constructor is not changed here.
+
+## What backends must do
+
+- Evaluate the right side once. If it fails, the destination keeps its old
+  value.
+- After it succeeds, drop the old value exactly once if the destination owned
+  it. If the destination held a loan, end the loan and leave the lender's value
+  alone.
+- Track whether a local owns or borrows on every path. Where paths join, allow
+  only what is legal for all of them. A local that borrows is never dropped as
+  an owner.
+- Reject an unproved loan before emitting an artifact. Never turn `a <- b` into
+  a move, a copy or a shared owner without saying so.
+- For a field write without an operator, name `take!` and `copy!` in the error.
+- Keep rejecting `set a <- a;` and `set a <- take! a;` as self-moves. A
+  shadowing `let a <- a;` borrows the earlier `a`.
+- Strings get no exception. An implementation may share the bytes, but the
+  rules above still apply.
+
+## Migration
+
+This changes the meaning of `let a <- b;` and `set a <- b;`, and rejects
+`set self.f <- b;`, for every type that is not copied.
+
+- Code that relied on the move must say `take!`.
+- Code that changes `b`, or lets it go out of scope, while `a` is still in use
+  must say `take!` or `copy!`.
+
+## Backend status
+
+Observed on 2026-12-31 with small programs; this is not conformance evidence.
+
+| Program | Java | LLVM (`atto-llvm`) |
+| --- | --- | --- |
+| `set s <- t;` on strings, then read `t` | Runs | Rejected as not supported yet |
+| The same, with `t` going out of scope first | Runs; must become an error | Rejected as not supported yet |
+| `set a <- b;` on objects, then read `b` | Rejected | Rejected: moves `b` |
+| `set a <- take! b;`, strings and objects | Runs; reading `b` is an error | Does not parse |
+| `set a <- borrow! b;` | Rejected | Does not parse |
+| `set prev <- take! cur; set cur <- "c";` on strings | Rejected | Not tried |
+| `set a <- a;` on an int | Runs; must be an error | Not established |
+| `let a <- b;`, strings and objects | Rejected: takes only an int or bool literal | Not tried |
+| `set shelf.item <- take! b;`, and `copy!` of a string | Runs | Not tried |
+| `set shelf.item <- b;`, strings and objects | Runs; must become an error | Not tried |
+
+Java was atto-source.java #4141 at 0f33bc057e with #4123, #4127 and #4115 merged
+in. .NET, Cranelift and Rust were not tried.
+
+## Conformance
+
+`contracts/arrow-borrow-v1.json` in atto-platform-conformance lists the required
+programs, and the five older cases in `ownership-arrow-v1.json` that it replaces.
