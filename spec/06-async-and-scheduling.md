@@ -58,6 +58,12 @@ channel operation; it may remain pending. It is not a one-shot `try` operation.
 | `try readch ch` | Option<T> | no pending registration |
 | `try writech ch, value` | TryWriteResult<T> | no pending registration |
 
+**Cancellation.** Cancelling a task that waits in a plain `readch`, `writech` or
+`select` withdraws that operation, unless it has already committed. A withdrawn
+read MUST NOT take a later item, and a withdrawn write MUST NOT deliver its
+value. The task retires only after the operation is withdrawn. A Future from
+`nb!` is a separate value: cancelling a task that awaits it does not withdraw it.
+
 `nb!` also applies to the directional channel transfer forms:
 `nb! (sink << source)` and `nb! (source >> sink)`. The proposed transfer
 contract is a continuous ordered drain through source closure, subject to
