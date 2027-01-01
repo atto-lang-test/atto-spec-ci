@@ -391,7 +391,7 @@ scalar actor profiles of those compilers are not covered by its column.
 | Restart = new incarnation + new heap | **yes** (`SupervisorStrategy`, #3174) | **yes** for general actors, with the last committed state | **yes** for general actors, with the last committed state | no |
 | Drain deadline policy (rule 12) | **yes**: ROLL_BACK, and CANCEL (cancels owned Futures; cleanup runs on N; rolls back after a second deadline) | **yes** for general actors: ROLL_BACK, and CANCEL, chosen for one deploy with `atto-deploy stage --drain-policy` or for the whole program with `--actor-drain-policy` (cancels receives and their tasks; cleanup runs on N; old mail that is left is counted as lost; rolls back after a second deadline) (atto-source.llvm #2875, #2887) | ROLL_BACK only | no |
 | Old mail finishes first (rule 19) | **yes** for host Behaviors and for compiled actors whose message types can be compared (atto-source.java #4223); a directly compiled actor and a saved actor must keep their message type | **yes** for general actors (atto-source.llvm #2749) | **yes** for general actors, atto-source.net #1409 | no |
-| Trial of an upgrade (section 3.5) | no | in review for general actors (atto-source.llvm, branch `claude/upgrade-keeps-old-state-20270101`); until it is merged, the old state is released at the switch | no | no |
+| Trial of an upgrade (section 3.5) | no | in review for general actors (atto-source.llvm #2907); until it is merged, the old state is released at the switch | no | no |
 
 ### Actors inside a tenant VM
 
