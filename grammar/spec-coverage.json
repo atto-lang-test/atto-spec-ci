@@ -186,6 +186,15 @@
       ]
     },
     {
+      "doc": "decisions/2027-01-01-generic-enum-variants.md",
+      "productions": [
+        "enum_decl",
+        "generic_variant",
+        "primary",
+        "variant_with"
+      ]
+    },
+    {
       "doc": "language/actor-event-sourcing-v1.md",
       "productions": [
         "actor_contract",
