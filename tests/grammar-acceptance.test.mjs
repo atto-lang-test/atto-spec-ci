@@ -454,17 +454,18 @@ test("the owner's rulings on open surface forms", () => {
 test("parametric bundles, inference binders and contextual literals", () => {
   // language/parametric-bundles-inference-v1.md, decisions/2026-12-31-grammar-corpus-gaps.md
   // GCG-11: bundles and inference binders.
-  accept("source_file", "type T = <type=int, size=5>;", "type X = T with {size=6};",
+  accept("source_file", "type T = <type=int, size=5>;", "type X = T with <size=6>;",
     "type Fixed<E, const N> = <type=E, size=N>;", "type Base = <type=Particle, size=5, layout=soa>;");
   accept("type", "Array<infer X from T>", "Tuple<infer T>", "Array<type=infer E, size=infer N>", "Array<type=int, size=5>");
   // Bare `infer` reads as a type name here; rejecting it is a semantic rule.
   reject("type", "Array<infer X extends T>", "Array<infer X from>");
-  reject("source_file", "type T = <>;", "type T = <type int>;");
+  reject("source_file", "type T = <>;", "type T = <type int>;", "type X = T with {size=6};");
   // GCG-12: literals specialized by a bundle; runtime copy-update keeps its colon form.
-  accept("expression", "[1, 2, 3] with {type=int, size=3}", "[1, 2, 3] with T", "[1, 2, 3] as T",
-    "[1, 2, 3] as <type=int, size=3>", "T[1, 2, 3]", "Array<T>[1, 2, 3]", "[1, 2, 3] with {size=infer}",
+  accept("expression", "[1, 2, 3] with <type=int, size=3>", "[1, 2, 3] with T", "[1, 2, 3] as T",
+    "[1, 2, 3] as <type=int, size=3>", "T[1, 2, 3]", "Array<T>[1, 2, 3]", "[1, 2, 3] with <size=infer>",
     "state with {phase: Phase.Done}");
-  reject("expression", "[1, 2, 3] with {type=int size=3}", "[1, 2, 3] with {type=}");
+  reject("expression", "[1, 2, 3] with <type=int size=3>", "[1, 2, 3] with <type=>",
+    "[1, 2, 3] with {type=int, size=3}"); // decisions/2027-01-01-type-argument-clause.md
   // GCG-13: contextual nominal construction and projection.
   accept("expression", "make {x: 10, y: 20}", "new {name: \"a\"}", "make Particle {x: 1}",
     "new Widget {name: \"a\"}", "X.type", "X.size", "new Pair<int>(1, 2)");
