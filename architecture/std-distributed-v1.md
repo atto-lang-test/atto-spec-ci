@@ -258,4 +258,5 @@ Obligations: [`../conformance/std-distributed-v1.json`](../conformance/std-distr
   keyword. atto-source.java compiles this form
   ([#4144](https://github.com/atto-lang/atto-source.java/pull/4144)).
 - **Stored format (proposed):** [event-sourced actor storage v1](event-sourced-storage-v1.md),
-  so that every compiler can read the same stream.
+  so that every compiler can read the same stream. [Version 2](event-sourced-storage-v2.md)
+  puts the same actors in the journal, on one disk or five nodes.
