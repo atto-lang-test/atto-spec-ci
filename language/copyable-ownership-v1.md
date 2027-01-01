@@ -630,12 +630,18 @@ This remains a design and reference-test proposal. No cross-backend runtime supp
 
 This is a target language contract, not a backend implementation receipt.
 
+**Changed 2026-12-31:** `set a <- b;` no longer transfers. It borrows, and
+`set a <- take! b;` transfers. The [decision](../decisions/2026-12-31-set-arrow-borrows.md)
+governs `set`. Where the text below describes the arrow as a transfer, read it
+as covering `let a <- b;` and `set a <- take! b;`.
+
 | Form | Binding operation | Ownership operation |
 | --- | --- | --- |
 | `let a = b;` | Fresh binding or lexical shadow | Ordinary initialization |
 | `let a <- b;` | Fresh binding or lexical shadow | Explicit transfer |
 | `set a = b;` | Existing writable binding only | Ordinary assignment |
-| `set a <- b;` | Existing writable binding only | Explicit transfer |
+| `set a <- b;` | Existing writable binding only | Copies an `int`, `bool` or `float`; otherwise a read-only loan of `b` ([decision](../decisions/2026-12-31-set-arrow-borrows.md)) |
+| `set a <- take! b;` | Existing writable binding only | Explicit transfer |
 
 Typed `let T a <- b;` is admitted under the same checks. No `const a <- b;`, typed const, implicit-const arrow, `val` or `set!` extension in this phase. Moving a non-Copy source out of a const binding is deferred; reject until its policy is specified. Bare `a <- b;` is not reassignment. The arrow is contextual to the admitted binding grammar; it does not alter comparisons, method separators, channels or actor sends.
 
