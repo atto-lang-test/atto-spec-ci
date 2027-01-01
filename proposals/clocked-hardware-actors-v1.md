@@ -430,8 +430,19 @@ still counts.
   that needs them becomes part of each turn that calls it and gets no module of its own. If no actor
   calls it, the compiler rejects it.
 
-This is what 64-bit multiplication, `Integer.div_trunc` and `Integer.rem` need. The minimum for
-multiplication should come from measurements on a real device, not from this document.
+This is what 32-bit and 64-bit multiplication, `Integer.div_trunc` and `Integer.rem` need. On the
+same FPGA and with the same tools as above, one checked product per turn in a single cycle reaches:
+
+| Operands | Clock speed | Multiplier blocks |
+|---|---|---|
+| 8-bit | 92 to 111 MHz | 1 |
+| 16-bit | 89 to 105 MHz | 1 |
+| 32-bit | 57 to 64 MHz | 4 |
+
+So the compiler is being limited to 16-bit products in one cycle. The registers inside the
+multiplier blocks go unused there, and a turn of several cycles could use them. 64-bit products are
+not measured. The minimum number of cycles for 32-bit and 64-bit products should come from
+measurement too, not from this document.
 
 ### What must hold
 
