@@ -2,8 +2,8 @@
 
 **Status:** Normative from 2026-12-31. The owner accepted the recommendation to
 have one division rule for all integer types. Extends the
-[`int / int` decision](2026-12-31-int-division.md) and closes S-71. No backend
-has executed this rule yet.
+[`int / int` decision](2026-12-31-int-division.md) and closes S-71. Rule 4 was
+added the same day and closes S-74; the owner left that choice to the author.
 
 ## Rule
 
@@ -15,6 +15,11 @@ has executed this rule yet.
    and the minimum value divided by `-1` is an ordinary `double`.
 3. **The result does not silently become an integer.** `val i32 n = a / b;` is a
    compile-time type error.
+4. **`Integer.div_trunc(a, b)` takes two values of the same integer type and
+   returns that type.** For two `u64` values the result is a `u64`. It truncates
+   toward zero. A zero divisor throws `DivisionByZeroError`. The minimum value of
+   a signed type divided by `-1` throws `ArithmeticOverflowError`; an unsigned
+   type has no such case. Two different types are a compile-time type error.
 
 This does not add mixed operands. Whether an `i32` may meet an `int` in one
 expression is the same question for `/` as for `+`.
@@ -22,12 +27,15 @@ expression is the same question for `/` as for `+`.
 Every `u64` and `int` above 2^53 may round when it converts. The smaller types
 convert exactly.
 
+## Why rule 4 reuses the name
+
+With only the `int` version, a program had to widen, divide and convert back,
+and a `u64` above the `int` maximum could not be divided at all. A second name
+for `u64` would leave readers with two operations that do the same thing.
+
 ## What this leaves open
 
-`Integer.div_trunc` takes and returns `int`. Every `i8` to `i32` and `u8` to
-`u32` value fits in an `int`, so a program can widen, divide and convert back.
-A `u64` above the `int` maximum does not fit. Which operation divides it into
-whole numbers is S-74.
+`Integer.rem` and `Integer.mod` still take `int`.
 
 Division of quantities with units is not covered. It keeps the rules of its own
 proposals.
@@ -36,8 +44,11 @@ proposals.
 
 - A backend must implement rule 1 or reject `/` on two sized integers at compile
   time. It must not return a truncated integer.
-- On 31 December 2026 the Java, .NET and Rust compilers still truncate here.
+- A backend that lacks rule 4 for a type must reject the call at compile time. It
+  must not convert the operands to `int` when a value may not fit.
+- No backend has rule 4 for `u64` yet.
 
 ## Conformance
 
-`LIT-12` in `conformance/arithmetic-v1.json` is new and not executed yet.
+`LIT-12` (rules 1 to 3) and `LIT-13` (rule 4) in `conformance/arithmetic-v1.json`
+are new and not executed yet.
