@@ -14,6 +14,7 @@
     "decisions/2026-12-31-module-import-visibility.md",
     "decisions/README.md",
     "decisions/2026-12-31-equality.md",
+    "decisions/2026-12-31-upgrade-old-mail-finishes.md",
     "language/array-slot-replacement-v1.md",
     "language/hosted-http-byte-pool-v1.md",
     "language/std-async-composition-v1.md",
