@@ -38,6 +38,7 @@ Proposed modules of `std.distributed`:
 | `lock` | Mutual exclusion that returns a fenced guard | [atto-locks.rs](https://github.com/atto-open-infra/atto-locks.rs) |
 | `transaction` | Prepare, decide, recover | [atto-transactions.rs](https://github.com/atto-open-infra/atto-transactions.rs), [Theatre transactions v1](theatre-transactions-v1.md) |
 | `journal` | Fenced append-only event log, receipts, outbox | [atto-eventlog.rs](https://github.com/atto-open-infra/atto-eventlog.rs), [atto-inbox-outbox.rs](https://github.com/atto-open-infra/atto-inbox-outbox.rs) |
+| `delivery` | Rules for sending one operation to another process: routes, resending, duplicates, unknown outcomes | [atto-common-source](https://github.com/atto-lang/atto-common-source) `stdlib/core/distributed/delivery.atto` |
 
 These modules expose one contract over existing providers. They do not add a
 second consensus engine.
@@ -55,6 +56,22 @@ library because a program with no cluster can use it too.
 `cluster` and `persistence` are about actors, so they stay. They take their
 epochs and authority from `std.distributed`. Theatre cluster membership (which
 nodes can host actors) is not consensus voter membership (which nodes vote).
+
+**Proxy actors.** A proxy actor is a local actor that stands in for an actor in
+another process or on another machine
+([cross-process proxy IPC v1](../proposals/CROSS_PROCESS_PROXY_ACTOR_IPC_V1.md),
+[acknowledgements v1](../proposals/PROXY_ACTOR_ACK_AND_DELIVERY_V1.md)). It belongs to
+Theatre, because it is an actor. Three rules tie it to this library:
+
+1. **Theatre owns the actor, `delivery` owns the rules.** `delivery` only decides. It
+   has no sockets, clocks or actors, so other programs can use the same rules.
+2. **A route comes from committed ownership.** It names the `owner_epoch` and the
+   incarnation. A proxy never goes back to an older epoch, and an owner that has heard
+   of a later one runs nothing more.
+3. **A lost connection is not a failure.** The caller gets one of three outcomes:
+   processed, refused (it did not run) or `OutcomeUnknown`. The proxy may send a call
+   again to the *same* incarnation, which drops duplicates. It may send one to a *new*
+   owner only if no earlier write can have run.
 
 ## 3. Where event sourcing fits
 
@@ -254,6 +271,16 @@ covers steps 1 to 4 for one node with the real actor runtime on SQLite. It kills
 the owner process with SIGKILL, including at random moments. `decide` and
 `apply_event` are compiled Atto; the order of steps is host code. It covers a
 process crash, not power loss.
+
+**Proxy actors.** Not part of the proof above. In
+[atto-theatre](https://github.com/atto-cluster/atto-theatre) two Atto actors in one
+process call an Atto actor in another through proxies, with the rules of `delivery`.
+The actors are compiled by the Cranelift backend. A Rust host process on each side
+carries lines over mutual TLS, because Atto actors cannot open outgoing connections
+yet. Five Raft voters in the test decide who owns the remote actor. The tests kill,
+pause and replace owners and break connections at random ([#6](https://github.com/atto-cluster/atto-theatre/pull/6)). The remote
+actor is in memory, so a call in doubt stays `OutcomeUnknown` after its owner dies.
+Not tested: separate machines, other backends, and proxies together with the journal.
 
 Obligations: [`../conformance/std-distributed-v1.json`](../conformance/std-distributed-v1.json).
 
