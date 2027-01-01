@@ -197,11 +197,11 @@ As of 2027-01-01. This records what compilers do. It does not ratify the rules a
 | `int`, `bool` | Merged ([#2318](https://github.com/atto-lang/atto-source.rs/pull/2318), [#2321](https://github.com/atto-lang/atto-source.rs/pull/2321)) | Merged ([#2512](https://github.com/atto-lang/atto-source.llvm/pull/2512), [#2743](https://github.com/atto-lang/atto-source.llvm/pull/2743)) | Merged ([#4215](https://github.com/atto-lang/atto-source.java/pull/4215)) |
 | `string` | Merged ([#2524](https://github.com/atto-lang/atto-source.rs/pull/2524)) | Merged ([#2832](https://github.com/atto-lang/atto-source.llvm/pull/2832)) | Merged ([#4215](https://github.com/atto-lang/atto-source.java/pull/4215)) |
 | Imported class | Merged ([#2532](https://github.com/atto-lang/atto-source.rs/pull/2532)) | Merged ([#2832](https://github.com/atto-lang/atto-source.llvm/pull/2832)) | `E_UNSUPPORTED` |
-| Imported struct | Draft ([#2563](https://github.com/atto-lang/atto-source.rs/pull/2563)) | Draft ([#2889](https://github.com/atto-lang/atto-source.llvm/pull/2889)) | Not tested |
+| Imported struct | Merged ([#2563](https://github.com/atto-lang/atto-source.rs/pull/2563)) | Merged ([#2889](https://github.com/atto-lang/atto-source.llvm/pull/2889)) | Not tested |
 | Enum, record | `E_UNSUPPORTED` or an import error | Not implemented | Not tested |
 
 Shared executable cases are in [atto-platform-conformance](https://github.com/atto-lang/atto-platform-conformance/tree/main/fixtures/extension-methods-v1). Its README records the results for each backend.
 
-**Known gap, D2.** When two files declare the same namespace and one imports a class from the other to extend it, Rust accepts the program unless it also has to join the two files for another reason. The LLVM struct draft rejects it with `E_EXTENSION_OWNED`, as D2 requires. Neither struct draft applies D2 between two files that have no `use namespace` header and share a folder. A Rust fix is planned in [#2563](https://github.com/atto-lang/atto-source.rs/pull/2563).
+**Known gap, D2.** In package mode, Rust rejects an extension on a class or struct of the file's own namespace with `E_EXTENSION_OWNED`, also when another file declares the type. LLVM does so only when both files have a `use namespace` header. It still accepts the extension between two files without a header that share a folder, although they share that folder's namespace.
 
 Re-exports, imports from another package, and the incremental-build rule in section 9 have no execution evidence.

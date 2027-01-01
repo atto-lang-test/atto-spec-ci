@@ -2,7 +2,7 @@
 
 **Status: PROPOSED.** These files specify the behavior proposed in [extension methods v1](../../../proposals/extension-methods-v1.md). They are not run in CI. The executable cases are in [atto-platform-conformance](https://github.com/atto-lang/atto-platform-conformance/tree/main/fixtures/extension-methods-v1).
 
-On 2027-01-01 they were run once by hand, with local builds of the struct drafts [atto-source.rs#2563](https://github.com/atto-lang/atto-source.rs/pull/2563) and [atto-source.llvm#2889](https://github.com/atto-lang/atto-source.llvm/pull/2889): 19 of 28 gave the expected result on Rust/Wasm and 18 on LLVM. The others were not tested:
+On 2027-01-01 they were run once by hand, with local builds of atto-source.rs `main` at `0696f4a8f` and atto-source.llvm `main` at `0e0dd1caf`: 19 of 28 gave the expected result on Rust/Wasm and 18 on LLVM. The others were not tested:
 
 - Eight cases import `Point`. Neither compiler can import a struct that has private fields or an out-of-line `mtd`.
 - `reject-generic-late-binding` is rejected by both, but not clearly for the listed reason.
