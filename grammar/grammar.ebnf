@@ -529,7 +529,8 @@ enum_field       = identifier ":" type | type identifier ;
 (* TARGET 2027-01-01: the canonical brace form with named payloads,
    `define enum Level { Low, High { by: int } }` (chapter 02,
    spec/27-typed-enum-pattern-aliases.md, language/adt-actor-supervision-v1.md,
-   decisions/2026-12-31-plain-data-enums-in-actors.md). *)
+   decisions/2026-12-31-plain-data-enums-in-actors.md,
+   decisions/2027-01-01-generic-enum-variants.md). *)
 enum_variant     = identifier [ "(" type_list ")" ]
                  | identifier [ "(" param_list ")" ] "->" "on" pattern
                  | [ "|" ] identifier [ "=" integer_literal ] ;
@@ -970,12 +971,21 @@ primary          = literal | option_expr | identifier | "(" expression ")"
                  | channel_probe
                  | "(" ( bare_call_group | explicit_call ) ")" | "self" | "this"
                  | pattern_value | contextual_literal | construct_expr
-                 | variant_value ;
+                 | variant_value | generic_variant | variant_with ;
 variant_value    = named_type "{" field_init { "," field_init } [ "," ] "}" ;
 (* TARGET 2027-01-01: `Level.High { by: 2 }`. The name must resolve to an enum
    variant; other owners are built with `make` or `new`
    (decisions/2026-12-31-plain-data-enums-in-actors.md,
    spec/27-typed-enum-pattern-aliases.md). *)
+generic_variant  = generic_type "." identifier
+                   [ "{" [ field_init { "," field_init } [ "," ] ] "}" ] ;
+variant_with     = named_type "." identifier
+                   [ "{" [ field_init { "," field_init } [ "," ] ] "}"
+                   | "(" [ arg_list ] ")" ]
+                   "with" "<" type_arg { "," type_arg } ">" ;
+(* 2027-01-01 (decisions/2027-01-01-generic-enum-variants.md):
+   `Poll<int>.Ready { value: 7 }` and `Poll<int>.Pending`, or with the same
+   meaning `Poll.Ready { value: 7 } with <T=int>`. *)
 contextual_literal = list_literal ( "with" ( bundle_clause | named_type )
                      | "as" ( type | bundle_literal ) )
                  | ( named_type | generic_type ) "[" [ expression { "," expression } ] "]" ;

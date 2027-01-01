@@ -1,8 +1,8 @@
 # Event-sourced actor storage v1: the bytes every compiler shares
 
-**Status: PROPOSED (2026-12-31).** This is the format that atto-source.java
-already writes. No second compiler reads it yet, so no obligation is claimed as
-passed.
+**Status: REPLACED (2026-12-31)** by [version 2](event-sourced-storage-v2.md), which
+still uses sections 1 to 3 of this page. atto-source.java and atto-source.llvm wrote this
+format before. No compiler writes it any more, and none can convert its files.
 
 An event-sourced durable actor can be compiled by one Atto compiler today and by
 another tomorrow. Its stored events must keep their meaning. This page fixes the

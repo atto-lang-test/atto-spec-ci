@@ -328,6 +328,18 @@ test("types close nested generics and name lifetimes, callables and entries", ()
   reject("type", "Array<int", "Array<int>>", "|int|. int");
 });
 
+test("a generic enum takes its type arguments before the variant or in a clause", () => {
+  // decisions/2027-01-01-generic-enum-variants.md
+  accept("generic_variant", "Poll<int>.Pending", "Poll<int>.Ready { value: 7 }", "Poll<T=int>.Ready { value: 7 }");
+  accept("variant_with", "Poll.Pending with <T=int>", "Poll.Pending with <int>", "Poll.Ready { value: 7 } with <T=int>",
+    "s.Opt.Full(7) with <T=int>", "Either.Left { value: a < b } with <L=bool, R=Array<int>>");
+  accept("expression", "ready(Poll.Pending with <T=int>)", "a eq Poll.Pending with <T=int>",
+    "Poll<int>.Ready { value: 7 }", "value with {age: 31}");
+  reject("generic_variant", "Poll<int.Ready { value: 7 }", "Poll<int>.Ready { value }", "Poll<int>.Pending with <T=int>");
+  reject("variant_with", "Poll.Pending with {T=int}", "Poll.Pending with <>", "Poll.Pending with <T: int>",
+    "Poll<int>.Pending with <T=int>", "identity(42) with <T=int>");
+});
+
 test("every spelling of a function type is a type", () => {
   // decisions/2026-12-31-function-types-and-async.md
   accept("type",
@@ -482,7 +494,8 @@ test("enums with named payloads", () => {
   // Renaming a field in the pattern is deferred.
   reject("pattern", "Run { job_id: j }", "Run { }");
   accept("source_file", ...attoBlocks("spec/27-typed-enum-pattern-aliases.md"),
-    ...attoBlocks("decisions/2026-12-31-plain-data-enums-in-actors.md"), ...attoBlocks("language/adt-actor-supervision-v1.md"));
+    ...attoBlocks("decisions/2026-12-31-plain-data-enums-in-actors.md"),
+    ...attoBlocks("decisions/2027-01-01-generic-enum-variants.md"), ...attoBlocks("language/adt-actor-supervision-v1.md"));
 });
 
 test("structural types and record rows", () => {

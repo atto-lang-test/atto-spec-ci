@@ -201,6 +201,16 @@
       ]
     },
     {
+      "doc": "decisions/2027-01-01-generic-enum-variants.md",
+      "productions": [
+        "enum_case",
+        "enum_decl",
+        "enum_field",
+        "generic_variant",
+        "variant_with"
+      ]
+    },
+    {
       "doc": "language/actor-event-sourcing-v1.md",
       "productions": [
         "actor_contract",
