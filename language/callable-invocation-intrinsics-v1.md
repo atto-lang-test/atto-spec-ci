@@ -122,11 +122,10 @@ return foo.call 5, 6;         // standalone bare invocation, return its result
 
 Reject `return 5, foo.call 5, 6, 4;` in the initial profile rather than guessing the invocation's arity. When a bare invocation starts a return operand, all its own top-level commas belong to it; to start an outer return sequence with that invocation, group it. The closing parenthesis of a standalone grouped intrinsic establishes the outer sequence boundary. Grouping adds neither a tuple nor a sequence node, temporary ownership transfer, extra cleanup boundary, or runtime allocation. Existing sequence rules govern intermediate-result disposal, mandatory error handling, suspension, source-order evaluation and exceptional exits; if an earlier operation propagates an error or terminates, subsequent items are not evaluated. This amendment does not enable comma returns in body profiles which independently disallow them.
 
-Reuse the exact existing ordinary call-item parser and ownership checker for both spellings. Attached-bang ownership prefixes and contextual `mut` are legal first or subsequent bare argument starters wherever the equivalent ordinary invocation admits them, including `borrow! x`, `borrow! mut x`, `borrow! mut! x`, `mut x`, `mut! x`, `take! x`, `share! x`, `copy! x`, `copy!! x`, and other already-admitted ownership operations. Preserve attached-bang lexing, prefix operand precedence, named argument labels, explicit mutation expressions and existing profile-specific restrictions. Do not reinterpret `borrow !` or an ordinary identifier as an ownership operator. These explicit prefix forms are not excluded by the ambiguous infix/postfix first-token rule above. No new modifiers or otherwise-invalid operand/formal combinations are admitted.
+Reuse the exact existing ordinary call-item parser and ownership checker for both spellings. Attached-bang ownership prefixes are legal first or subsequent bare argument starters wherever the equivalent ordinary invocation admits them, including `borrow! x`, `borrow! mut x`, `borrow! mut! x`, `take! x`, `share! x`, `copy! x`, `copy!! x`, and other already-admitted ownership operations. `mut x` and `mut! x` are not: a call lends with `borrow!`, and `mut` belongs to the parameter ([ownership in explicit invocations](#ownership-in-explicit-invocations)). Preserve attached-bang lexing, prefix operand precedence, named argument labels, explicit mutation expressions and existing profile-specific restrictions. Do not reinterpret `borrow !` or an ordinary identifier as an ownership operator. These explicit prefix forms are not excluded by the ambiguous infix/postfix first-token rule above. No new modifiers or otherwise-invalid operand/formal combinations are admitted.
 
 ```atto
 inspect.call borrow! item;
-adjust.call mut item;
 adjust.call borrow! mut item;
 consume.call take! owned;
 retain.call share! handle;
@@ -177,8 +176,9 @@ Require identical canonical checked call IR for equivalent plans, preservation o
 | grouped-return-sequence | `return 5, (foo.call 5, 6), 4;` | invoke once, return 4 on normal completion |
 | grouped-first-return-item | `return (foo.call 5, 6), 4;` | invoke once then return 4 |
 | ungrouped-return-sequence | `return 5, foo.call 5, 6, 4;` | reject ambiguous comma ownership |
-| ownership-prefix-parity | direct, delimited and bare calls with borrow!, borrow! mut, borrow! mut!, mut, mut!, take!, share!, copy!, copy!! | identical verified argument plans and cleanup |
+| ownership-prefix-parity | direct, delimited and bare calls with borrow!, borrow! mut, borrow! mut!, take!, share!, copy!, copy!! | identical verified argument plans and cleanup |
 | named-ownership-prefix | `f.call b: borrow! y, a: borrow! x` | source-order loans, checked formal slots |
+| reject-mut-argument | `f(mut x)`, `f.call(mut! x)`, `f.call mut x` | reject with `E_CALLSITE_MUT_REQUIRES_BORROW` |
 | ownership-negative | consumed owners, incompatible loans, invalid sharing, unsupported moves | reject with same diagnostic class as direct call |
 | apply-ownership | qualified product operand and static projections | equivalent direct projection ownership plan or reject |
 

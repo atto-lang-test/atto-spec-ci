@@ -229,9 +229,25 @@ Code for these steps is in
   keeps leases in memory. As rule 2 says, a lease never permits an append.
 - **Snapshots.** An owner starts from the last snapshot and reads the later events
   ([#9](https://github.com/atto-open-infra/atto-eventlog.rs/pull/9)).
+- **Replacing nodes.** An administrator adds and removes nodes while owners keep
+  writing, for groups of 3 to 7
+  ([#10](https://github.com/atto-open-infra/atto-eventlog.rs/pull/10),
+  [atto-consensus #31](https://github.com/atto-cluster/atto-consensus/pull/31)).
+  The change is a journal command, so a new leader continues it. A new node copies
+  the history before it votes. Node IDs are never used again.
+- **Updating nodes.** The leader refuses a kind of command that some node is too old
+  to read, and names that node
+  ([#11](https://github.com/atto-open-infra/atto-eventlog.rs/pull/11)). A leader
+  from before this check does not ask.
+- **Backup and restore.** One node's history can be saved to a file, and five new
+  nodes can go on from it
+  ([#12](https://github.com/atto-open-infra/atto-eventlog.rs/pull/12)). The new group
+  continues at a much higher log index and takes every stream from its owner, so no
+  epoch is issued twice. What came after the backup is lost.
 
-The tests run all processes on one machine and only simulate power loss. The
-actor is not a `define durable actor`. No obligation is claimed as passed.
+The tests run all processes on one machine and only simulate power loss. Not
+tested: separate machines, real networks and real power cuts. The actor is not a
+`define durable actor`. No obligation is claimed as passed.
 
 On Java, [atto-source.java #4128](https://github.com/atto-lang/atto-source.java/pull/4128)
 covers steps 1 to 4 for one node with the real actor runtime on SQLite. It kills
@@ -258,4 +274,5 @@ Obligations: [`../conformance/std-distributed-v1.json`](../conformance/std-distr
   keyword. atto-source.java compiles this form
   ([#4144](https://github.com/atto-lang/atto-source.java/pull/4144)).
 - **Stored format (proposed):** [event-sourced actor storage v1](event-sourced-storage-v1.md),
-  so that every compiler can read the same stream.
+  so that every compiler can read the same stream. [Version 2](event-sourced-storage-v2.md)
+  puts the same actors in the journal, on one disk or five nodes.

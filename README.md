@@ -17,6 +17,7 @@ The adopted platform names are **Atto Theater** (OTP-style application platform)
 - [Distributed Theater ingress, routing and admission v1](architecture/distributed-theatre-routing-admission-v1.md): owner-directed target; [42 conformance obligations](conformance/distributed-theatre-routing-admission-v1.json), host-only bounded model, no guest execution.
 - [Event-sourced actors v1 — append-only domain events, deterministic replay, commit/ACK semantics and conformance targets](architecture/event-sourced-actors-v1.md): **draft proposal**; explicitly distinct from durable snapshots/changefeeds and not a claim of implementation or backend support.
 - [Event-sourced actor storage v1](architecture/event-sourced-storage-v1.md): **proposal**; the encoding, SQLite tables and change rules that let every compiler read the same stored events, with shared test vectors. Implemented by atto-source.java only.
+- [Event-sourced actor storage v2](architecture/event-sourced-storage-v2.md): **proposal**; stores the same actors in the atto-eventlog.rs journal, on one disk or five nodes, and adds stored refusals, a digest chain with the owner's epoch, and effects sent after a commit. Not implemented by any compiler.
 - [std.distributed v1](architecture/std-distributed-v1.md): **proposal**; consensus, fencing, leases, locks, transactions and the event journal, kept separate from Atto Theatre. No implementation claim.
 - [std.wal v1](architecture/std-wal-v1.md): **proposal**; one durable log per node shared by durable actors, Raft storage, transactions, replication and change feeds. No implementation claim.
 
@@ -350,6 +351,7 @@ Chapter IDs with a letter suffix identify existing companion chapters within the
 | 28 | [explicit initialization no implicit defaults](spec/28-explicit-initialization-no-implicit-defaults.md) |
 | 28a | [fatal fault containment evidence](spec/28-fatal-fault-containment-evidence.md) |
 | 29 | [dual-form guard and flow narrowing](spec/29-guard.md) |
+| 30 | [native threads](spec/30-native-threads.md) |
 
 ## Validation
 

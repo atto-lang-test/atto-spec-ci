@@ -125,6 +125,15 @@ test("statement match arms close with end or braces", () => {
   reject("statement", "match value over on 1 -> process_one(); on _ -> fallback(); end");
 });
 
+test("an arrow initializes a let local, and only that", () => {
+  // decisions/2026-12-31-arrow-borrows.md
+  accept("statement",
+    "let a <- b;", "let string s <- t;", "let mut a <- take! b;", "let Parcel a <- copy! b;",
+    "set a <- take! b;", "set self.f <- copy! b;");
+  reject("statement",
+    "val a <- b;", "const a <- b;", "const int a <- b;", "let (a, b) <- pair;");
+});
+
 test("set <- is the only simple reassignment", () => {
   // spec/27-optional-and-named-arguments.md, language/math-mutation-named-shapes-v1.md
   accept("statement",
