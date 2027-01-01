@@ -2,8 +2,9 @@
 
 Status: syntax contract, shared AST; per-backend execution is separately gated.
 
-> **Proposed change (2027-01-01):** [try as a value](try-value-form-v1.md) would make `try … end` a value and add
-> `do try … end` as the statement. Until the owner accepts it, this document stays in force.
+> **Changed 2027-01-01:** `try … end` is now [a value](try-value-form-v1.md), and the statement without braces is
+> written `do try … end`. Everything below about the keyword form describes `do try … end`. Compilers still
+> accept the statement without `do` [while programs change](try-value-form-v1.md#change-of-existing-programs).
 
 ## Two equivalent source spellings
 

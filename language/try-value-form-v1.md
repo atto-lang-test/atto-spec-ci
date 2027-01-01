@@ -1,11 +1,10 @@
-# `try` as a value, `do try` as a statement (v1 proposal)
+# `try` as a value, `do try` as a statement (v1)
 
-Status: **PROPOSED, not accepted.** No compiler implements it. Until the owner
-accepts it, [imperative try blocks](imperative-try-blocks-v1.md) stays in force,
-where `try … end` and `try { … }` mean the same.
-
-The owner raised the idea on 2027-01-01: without braces, `try` could produce a
-value, to fit the other forms.
+Status: **accepted 2027-01-01; TARGET, backends NOT_EXECUTED**. The owner raised the
+idea that day and then told Claude to go ahead. Rule 4 and the rule for channel
+words follow Claude's recommendation in
+[atto-spec #1345](https://github.com/atto-lang/atto-spec/pull/1345). The meaning of
+`do readch` is the owner's own wording.
 
 ## The pattern it follows
 
@@ -43,52 +42,73 @@ end
    throws has no value and fits any type.
 2. `finally` gives no value. It runs exactly once, after the value is computed,
    and cannot change it. This is the existing rule for `return`.
-3. `catch` takes the same errors as today. `raise`, panic and cancellation pass
-   through, and the value is then never produced.
-4. `return` inside the value form follows the rule for value `match`: it gives
-   the value of the `try`, and does not leave the function. `break` and
-   `continue` cannot leave it either.
+3. `catch` takes the same errors as in the statement. `raise`, panic and
+   cancellation pass through, and the value is then never produced.
+4. `return v;` inside the value form gives the value of the `try`, and does not
+   leave the function, as in value `match`. In v1 it may only stand where the last
+   expression of the body would. An earlier `return` is refused. `break` and
+   `continue` cannot leave the value form.
 5. Ownership follows value `match`. Both bodies hand over an object they own, or
    the program is refused.
-6. A value that nobody uses is an error, with a hint to write `do try`.
+6. A value that nobody uses is an error, with a hint to write `do try`. See
+   [the change of existing programs](#change-of-existing-programs).
 7. `try { … }` with braces stays a statement. It never gives a value.
 
-`do try` has exactly the meaning that `try … end` has today. `return` in it
-leaves the function.
-
-`try` directly before `readch`, `writech` or `select` keeps its present
-meaning, a channel operation that does not wait. Question 3 below asks how a
-body that starts with one of these words is written.
+`do try … end` has exactly the meaning that [`try … end`](imperative-try-blocks-v1.md)
+had as a statement. `return` in it leaves the function. It takes no braces.
 
 `maybe` is unchanged. It matches values such as `Ok` and `Err`, and never
 catches an error.
 
-## Effect on existing code
+## Channel words after `try`
 
-`try … end` is a statement today, so a program that uses it has to change to
-`do try … end`. The formatter can do this, because the two are the same tree.
-On 2027-01-01 three programs in the conformance repository use the form without
-braces, and 63 use braces. Programs with braces need no change.
+`try readch ch`, `try writech ch, v` and `try select` keep their meaning: one
+attempt that does not wait. A `try` directly before one of these words is always
+that attempt and never opens a block, also after `do` and also across a line end.
+A body that begins with a channel operation is written so that another word
+comes first:
 
-Suggested order: compilers accept `do try` first, then programs move, and only
-then does `try … end` become a value. No program changes its meaning silently,
-because rule 6 refuses an old statement instead of running it differently.
+| Wanted first in the body | Written as |
+| --- | --- |
+| Take one message and drop it | `try do readch ch; …` |
+| Send a message | `try do writech ch, v; …` |
+| Give the message as the value | `try (readch ch); …` |
+| Keep the message | `try let string m = readch ch; …` |
 
-## Questions for the owner
+The three channel words in front of an operation then each have one meaning:
 
-1. Is the form accepted, with `do try` as the statement?
-2. Should `return` in the value form give the value (rule 4), or be refused, so
-   that only the last expression counts?
-3. How should a body that starts with `readch`, `writech` or `select` be told
-   apart from `try readch`? One choice is that `try` at the end of a line opens a
-   block. Another is that such a body must be written in parentheses.
+| Form | Waits | Result |
+| --- | --- | --- |
+| `do readch ch;` | Yes | None. The message is taken and dropped. |
+| `nb readch ch` | No | `Future<T>` |
+| `try readch ch` | No | `Option<T>`, and nothing stays registered |
+
+[Chapter 6](../spec/06-async-and-scheduling.md) has the full table, also for
+writes and for the `nb!` spelling.
+
+## Change of existing programs
+
+Before this decision `try … end` was a statement. Compilers change in three steps:
+
+1. They accept `do try … end`, and `try … end` where a value is expected. Until
+   then both were syntax errors, so no program changes.
+2. Programs that use `try … end` as a statement change to `do try … end`. The
+   formatter can do this, because the two are the same tree. On 2027-01-01 three
+   programs in the conformance repository use the form without braces, and 63 use
+   braces. Programs with braces need no change.
+3. They refuse `try … end` as a statement (rule 6).
+
+Between steps 1 and 3 a statement `try … end` keeps its old meaning. It is never
+run as a value whose result is thrown away, so no program changes its meaning
+silently.
 
 ## Tests it needs
 
 Accepted: a value from the body; a value from `catch`; `finally` that changes a
 variable used in the value; nested value forms; an object from each body; a body
-that always throws; `do try` with `return`, `break` and `continue`.
+that always throws; `do try` with `return`, `break` and `continue`; each row of the
+table of first statements.
 
-Refused, with no output: bodies of different types; an unused value; `break` out
-of the value form; a `catch` body without a value; a borrowed value that would
-outlive its owner.
+Refused, with no output: bodies of different types; an unused value, from step 3;
+`break` out of the value form; an early `return`; a `catch` body without a value; a
+borrowed value that would outlive its owner; `do try {`.

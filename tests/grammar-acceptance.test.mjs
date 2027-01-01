@@ -540,3 +540,22 @@ test("actor state updates with set", () => {
   accept("source_file", "define serial actor C as\n  let int n = 0;\n  val String name;\nend");
   reject("source_file", "define actor C as\n  let n = 0;\nend");
 });
+
+test("try as a value, do try as a statement (language/try-value-form-v1.md)", () => {
+  accept("try_expr",
+    "try parse_port(text); catch (Error e) 8080; finally log_done(); end",
+    "try let int r = risky(n); r + 1 catch (e) 7 end",
+    "try return risky(n); catch () throw! e; end",
+    "try (readch ch); catch (Error e) 0; end");
+  reject("try_expr",
+    "try { risky(n); } catch (Error e) { 7; }",
+    "try risky(n); end",
+    "try risky(n); catch 7; end"); // no parentheses
+  accept("try_stmt",
+    "do try save(order); catch (Error e) report(e); end",
+    "do try do readch ch; finally close(ch); end",
+    "try { save(order); } catch (Error e) { report(e); }");
+  reject("try_stmt", "do try { save(order); } catch (Error e) { report(e); }", "do try save(order); end");
+  accept("do_channel_stmt", "do readch ch;", "do writech ch, 1;");
+  reject("do_channel_stmt", "do readch ch", "do nb readch ch;");
+});

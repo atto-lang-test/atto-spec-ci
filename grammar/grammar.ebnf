@@ -653,7 +653,7 @@ statement        = let_decl | val_decl | const_local | return_stmt
                  | using_stmt | with_stmt | select_stmt | yield_stmt
                  | failure_stmt | lifecycle_stmt | io_stmt
                  | bare_call_stmt | do_nb_stmt | break_stmt
-                 | continue_stmt | do_match_stmt ;
+                 | continue_stmt | do_match_stmt | do_channel_stmt ;
 
 let_decl         = "let" [ "mut" ] type identifier [ "=" expression ]
                  | "let" [ "mut" ] [ type ] binding_pattern [ ( "=" | ":" ) initializer ] [ semicolon ]
@@ -814,7 +814,17 @@ drop_stmt        = "drop!" identifier [ "." identifier ] semicolon ;
    (decisions/2026-12-22-drop-cleanup-ordering.md). *)
 try_stmt         = "try" "{" { statement } "}" "catch" identifier "{" { statement } "}"
                  | "try" block_stmt { "catch" [ "(" [ type ] identifier ")" ] block_stmt }
-                   [ "finally" block_stmt ] ;
+                   [ "finally" block_stmt ]
+                 | [ "do" ] "try" { statement } try_handlers "end" [ semicolon ] ;
+try_handlers     = "catch" "(" [ [ type ] identifier ] ")" { statement }
+                   [ "finally" { statement } ]
+                 | "finally" { statement } ;
+(* TARGET 2027-01-01: language/try-value-form-v1.md. The statement is
+   `do try ... end`; without `do` it is migration-only, because
+   `try ... end` is the value form, try_expr. *)
+do_channel_stmt  = "do" ( "readch" expression | "writech" expression "," expression ) semicolon ;
+(* language/try-value-form-v1.md, "Channel words after try": waits, and
+   `do readch ch;` drops the message it takes. *)
 await_stmt       = "await" expression ;
 spawn_stmt       = "spawn" expression ;
 send_stmt        = "send" expression "to" expression ;
@@ -969,7 +979,7 @@ primary          = literal | option_expr | identifier | "(" expression ")"
                  | maybe_expr | task_expr | select_expr | new_expr
                  | map_literal | brace_record_literal | tuple_literal
                  | handle_state_expr | channel_read_expr | loop_expr
-                 | channel_probe
+                 | channel_probe | try_expr
                  | "(" ( bare_call_group | explicit_call ) ")" | "self" | "this"
                  | pattern_value | contextual_literal | construct_expr
                  | variant_value | generic_variant | variant_with ;
@@ -1111,6 +1121,14 @@ seq_step         = expression | explicit_call | let_decl | val_decl | const_loca
 maybe_expr       = "maybe" { pattern "?=" expression semicolon } expression
                    "else" { match_arm [ semicolon ] } "end" ;
 (* TARGET 2026-12-26: language/maybe-else-defer-v1.md. *)
+try_expr         = "try" value_body
+                   ( "catch" "(" [ [ type ] identifier ] ")" value_body [ "finally" { statement } ]
+                   | "finally" { statement } ) "end" ;
+value_body       = { statement } ( expression [ semicolon ] | "return" expression semicolon
+                 | failure_stmt ) ;
+(* TARGET 2027-01-01: language/try-value-form-v1.md. `try` directly before
+   `readch`, `writech` or `select` is always channel_probe or an immediate
+   select, never the start of a body. *)
 task_expr        = [ "sync" ] "task" [ "<" type ">" ] block_stmt
                  | "task" [ "<" type ">" ] "with" scheduling_clause block_stmt ;
 (* TARGET 2027-01-01: language/task-actor-with-placement-v1.md. `sync task`

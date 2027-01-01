@@ -64,8 +64,7 @@
   ],
   "candidate": {
     "language/actor-behavioral-state-machine-v1.md": "`state machine as ... end`, `saga {}`, `migrate from`; \"not ratified grammar\"",
-    "language/incremental-derived-actor-state-v1.md": "`incremental` members; \"candidate surface (non-normative)\"",
-    "language/try-value-form-v1.md": "`do try … end`, `try … end` as a value; \"PROPOSED, not accepted\""
+    "language/incremental-derived-actor-state-v1.md": "`incremental` members; \"candidate surface (non-normative)\""
   },
   "unreviewed": [
     "language/actor-pubsub-v1.md",

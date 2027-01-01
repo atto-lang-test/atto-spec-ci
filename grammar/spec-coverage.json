@@ -890,6 +890,16 @@
       ]
     },
     {
+      "doc": "language/try-value-form-v1.md",
+      "productions": [
+        "do_channel_stmt",
+        "try_expr",
+        "try_handlers",
+        "try_stmt",
+        "value_body"
+      ]
+    },
+    {
       "doc": "language/tuple-destructuring-v1.md",
       "productions": [
         "binding_item",
