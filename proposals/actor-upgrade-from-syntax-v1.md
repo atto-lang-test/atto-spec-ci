@@ -1,6 +1,6 @@
 # Actor state migration syntax v1: `upgrade from`
 
-Status: **accepted syntax design** (language owner, 2026-12-31), merged for int-only actors on LLVM, Cranelift, Java and .NET, and for general actors on LLVM, Cranelift and .NET. Java has blocks for int, bool and String fields. It is not in the grammar yet; see [Next steps](#next-steps).
+Status: **accepted syntax design** (language owner, 2026-12-31), merged for int-only actors on LLVM, Cranelift, Java and .NET, and for general actors on LLVM, Cranelift and .NET. Java has blocks for int, bool and String fields. The grammar carries it as `state_conversion` ([grammar.ebnf](../grammar/grammar.ebnf)).
 Revised 2026-12-31 to match the rules merged since the first version (see [Changes](#changes-in-this-revision)).
 Refines the placeholder syntax in [cbc-verified-hot-upgrade-v1](cbc-verified-hot-upgrade-v1.md) (CBC21) and gives a source form to the migration function that [chapter 27, section 3.3](../spec/27-actor-heaps-stacks-and-hot-upgrade.md) requires.
 
@@ -35,7 +35,7 @@ define actor Counter as
   }
 
   receive(ActorMail<int> mail): void {
-    self.handle_state(critical-write |s| -> { s.sum += mail.value; });
+    self.handle_state(critical-write |s| -> { set s.sum += mail.value; });
   }
 end
 ```
@@ -150,6 +150,5 @@ Not covered yet:
 
 1. Finish general actors on Java: `ActorRef` fields (#4192).
 2. Record Java and Cranelift evidence from runs whose logs name the cases.
-3. Admit the grammar.
 
 One trap for every backend: a rename keeps the number of fields, so a shape check cannot tell the old layout from the new one. After a failed block the runtime must refuse code for the new layout until the actor is routed back to its old schema.
