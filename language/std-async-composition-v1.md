@@ -177,6 +177,8 @@ actor turns.
   task finishes unwinding ([#935](https://github.com/atto-lang/atto-spec/issues/935)).
   If `f` starts a `task { }` and returns it, that task is owned too. A Future
   that `f` only passes on was not started by the call, so it is observed.
+  Neither depends on how `f` gets there: loops, waits and further calls
+  before the `return` change nothing.
 - A task that is cancelled while one of its `task scope` blocks is open cancels
   the children of that scope, and retires only after they have.
 - A Future reached any other way is observed, never cancelled.
