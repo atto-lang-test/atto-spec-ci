@@ -3,6 +3,10 @@
 **Status: PROPOSED (2026-12-31).** No compiler writes this format yet. The journal
 under it exists, in [atto-eventlog.rs](https://github.com/atto-open-infra/atto-eventlog.rs).
 
+**Owner decisions (2026-12-31).** A refusal is final for its operation ID (section 1).
+Actors send messages after a commit through an interface named `Publishes` (section 6).
+The rest of this page is a proposal.
+
 [Version 1](event-sourced-storage-v1.md) has its own tables, and its section 9 lists
 what it lacks: a digest chain, the writer's epoch, an outbox and stored refusals. The
 journal in atto-eventlog.rs has all four, and already runs on one disk or on five
@@ -162,8 +166,7 @@ interface Publishes<State, Event, Effect> {
 }
 ```
 
-This is a proposed library interface, not accepted Atto syntax. The owner calls it once
-for each new event, with the state after that event. It never calls it during replay.
+No compiler accepts this interface yet. The stream's owner calls it once for each new event, with the state after that event. It never calls it during replay.
 The effect type follows the same rules as an event type. An outbox payload is the
 effect's type text encoded as a `string`, then the encoded value.
 
