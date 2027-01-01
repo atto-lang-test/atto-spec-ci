@@ -1,7 +1,8 @@
 # Event-sourced actor storage v2: one journal for one disk or five nodes
 
-**Status: PROPOSED (2026-12-31).** atto-source.llvm and atto-source.java write this format
-on one disk. The journal under it is
+**Status: PROPOSED (2026-12-31).** atto-source.llvm, atto-source.java and
+atto-source.cranelift write this format on one disk. Actors from LLVM and Cranelift also run
+on five nodes. The journal under it is
 [atto-eventlog.rs](https://github.com/atto-open-infra/atto-eventlog.rs).
 
 **Owner decisions (2026-12-31).** A refusal is final for its operation ID (section 1).
@@ -239,4 +240,11 @@ separate code.
 atto-source.llvm and atto-source.java run compiled actors through the same steps and compare
 every row. They have also taken turns on one file, with each other and with the Rust
 journal. Both survive killed processes and cut power on Linux without losing or repeating a
-command. ESSTORE2-15, five nodes, has not been tested.
+command.
+
+atto-source.cranelift uses the runtime of atto-source.llvm and passes the same tests. Its
+actors gave the same results as those of LLVM on millions of random values.
+
+Actors from LLVM and Cranelift also passed the killed-process tests on five nodes
+(ESSTORE2-15). Actors from LLVM passed them when power and network cables were cut too. All
+five nodes were on one computer there, each with its own virtual disk and network address.
