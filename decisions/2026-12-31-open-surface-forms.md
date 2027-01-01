@@ -1,10 +1,10 @@
 # Decision 2026-12-31 — Open surface forms
 
 **Status:** Normative from 2026-12-31. Language-owner decision (alex): every
-recommendation below is accepted ("Take all recommendations"). Accepted forms
-are TARGET in `grammar/grammar.ebnf`, which cites each question; rejected
-forms are rewritten in the repositories that used them. No backend has been
-verified against it.
+recommendation below is accepted ("Take all recommendations"), except Q9,
+which the owner changed. Accepted forms are TARGET in `grammar/grammar.ebnf`,
+which cites each question; rejected forms are rewritten in the repositories
+that used them. No backend has been verified against it.
 
 ## Why this exists
 
@@ -103,8 +103,9 @@ define pub state container TenantLockQueues implements TenantQueueProtocol as
 - **Spec now:** [spec/language.md](../spec/language.md) §2.3 calls
   `define state container Name as ... end` a candidate declaration kind that
   "protects mutable heap referents through `handle_state(...)`". It does not say
-  whether the body holds a `state { }` block or plain fields. The grammar takes
-  plain members only.
+  whether the body holds a `state { }` block or plain fields. The candidate
+  contract, [state containers](../spec/state-containers-and-virtual-actors.md)
+  §2, shows a `state { }` block. The grammar took plain members only.
 - **Options:** (a) allow one `state { }` block, as actors have; (b) the
   container's fields are its state and there is no block.
 - **Recommendation:** (a). It gives containers the shape actors already have,
@@ -175,7 +176,8 @@ define pub const PULL_SIZE_SAME: Fnc<int, int> = round_to_kib::and_then clamp_pu
 
 - **Used:** 3 times, in pingora `limits.atto` and saga `tip/policies.atto`.
 - **Spec now:** [explicit invocation](../language/explicit-invocation-v1.md)
-  defines both members but not the order in which they apply.
+  defines both members and already gives the order: `compose` computes
+  `f(g(x))` and `and_then` computes `g(f(x))`. This ruling confirms it.
 - **Options:** (a) `f::compose g` applies `g` first, so `x -> f(g(x))`, and
   `f::and_then g` applies `f` first, so `x -> g(f(x))`; (b) the reverse.
 - **Recommendation:** (a). It is the order of mathematical composition, and of

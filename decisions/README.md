@@ -24,6 +24,8 @@ a later decision supersedes an earlier one by reference.
 | 2026-12-31 | [`int`, `i64` and `int64` are the same type](2026-12-31-int-is-i64.md) | S-71 (64-bit signed part) |
 | 2026-12-31 | [Import from files inside a package, from namespaces across packages](2026-12-31-module-import-visibility.md) | — |
 | 2026-12-31 | [Files share the namespace of their folder by default](2026-12-31-folder-namespaces.md) | — |
+| 2026-12-31 | [Files of one namespace see each other's top-level declarations](2026-12-31-same-namespace-access.md) | S-72 |
+| 2026-12-31 | [`core` may borrow arrays](2026-12-31-core-borrowed-arrays.md) | — |
 | 2026-12-31 | [Open surface forms](2026-12-31-open-surface-forms.md) | — |
 | 2026-12-31 | [Grammar gaps found by the atto-poc corpus](2026-12-31-grammar-corpus-gaps.md) | — |
 

@@ -1,7 +1,8 @@
 # Clocked hardware actors v1
 
-**Status: PROPOSED DRAFT, 2026-12-26. Not normative. No compiler implements it and no
-grammar is ratified here.**
+**Status: owner decisions recorded 2026-12-31 (section 1); the rest is a PROPOSED DRAFT,
+2026-12-26. Not normative, and no grammar is ratified here.** A first implementation is under
+review in `atto-lang/atto-source.hdl`, for `int` and `bool` only.
 
 This proposal says what an Atto actor means when it is compiled to synchronous hardware:
 how clocks, reset, mailbox capacity, turns, failures and arithmetic behave. It gives the
@@ -16,13 +17,15 @@ It builds on [chapter 05](../spec/05-actors-and-state.md) (actors),
 [chapter 18](../spec/18-runtime-guarantees.md) (turns and restart) and the
 [arithmetic decision](../decisions/2026-12-22-arithmetic.md).
 
-## 1. Decisions needed
+## 1. Decisions
 
-| # | Question | Recommendation |
+The owner decided all six on 2026-12-31: Q3 first, then the other recommendations as written.
+
+| # | Question | Decision |
 |---|---|---|
 | Q1 | Where do clocks and resets appear? | Not in source. One clock and one synchronous, active-high reset per compiled module, supplied by the target profile |
 | Q2 | Where is mailbox capacity declared? | On the actor declaration, using the existing name `mailbox_capacity`. Required, with no default |
-| Q3 | What happens to `+` and `-` on overflow? | **Decided by the owner, 2026-12-31:** checked by default, with wrapping requested by name (section 6) |
+| Q3 | What happens to `+` and `-` on overflow? | Checked by default, with wrapping requested by name (section 6) |
 | Q4 | What does a failed turn do? | The actor stops, keeps its committed state and queued mail, and waits for `restart` |
 | Q5 | Must hardware actors be declared `serial`? | Yes, in v1 |
 | Q6 | How does an actor produce output? | Only as the reply to a unary request. Sending to other actors comes later |
@@ -36,21 +39,23 @@ define serial actor Accumulator as
     let u8 total: 0
   }
 
-  receive(ActorMail<Add> mail): u8 ::
-    return self.handle_state(critical-write |s| -> {
-      s.total = s.total + mail.value.amount
+  receive(ActorMail<Add> mail): void ::
+    val total = self.handle_state(critical-write |s| -> {
+      s.total = s.total + mail.value.amount;
       return s.total
-    })
+    });
+    mail.respond_with(total).or_throw();
   end
 end
 ```
 
-`Add` is a message with one field, `u8 amount`, and a `u8` reply.
+`Add` is a message class that implements `UnaryRequest<u8>`, with one field, `u8 amount`.
+`receive` returns `void` and answers with `mail.respond_with(...)`, as the
+[open surface forms decision](../decisions/2026-12-31-open-surface-forms.md) (Q9) rules.
 
-This is illustrative, not a passing fixture. Two parts depend on proposals that are not yet
-ratified: the attribute's argument form
-([annotations v1](../language/unified-annotations-attributes-v1.md)) and returning a reply from
-`receive` ([unary replies v1](UNARY_ACTOR_RETURN_AND_REPLY_SUGAR_V1.md)).
+This is illustrative, not a passing fixture. The attribute's argument form depends on a
+proposal that is not yet ratified
+([annotations v1](../language/unified-annotations-attributes-v1.md)).
 
 ## 3. What v1 admits
 
@@ -59,6 +64,7 @@ ratified: the attribute's argument form
   integers of [chapter 17](../spec/17-primitives-and-core-types.md), including `int` as signed
   64-bit.
 - State initializers are compile-time constants.
+- No message field is called `valid` or `ready`, because `in_valid` and `in_ready` are ports.
 - `receive` is non-suspending, and its work has a bound known at compile time.
 
 The compiler rejects everything else before writing any output. That includes `susp`, `await`,

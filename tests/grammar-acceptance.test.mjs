@@ -424,6 +424,9 @@ test("the owner's rulings on open surface forms", () => {
   reject("source_file", "define unary class A as end", "define unary struct A as end");
   // Q10: historical forms stay rejected; `use namespace` is defined (static imports v2).
   reject("source_file", "external mtd (Grain g) init(): void { }", "critical mtd (Grain g) visit(int count): int { return count; }");
+  reject("statement", "nb select { case writech ch, 1: { } }", "nb select { val v << ch -> { } }",
+    "using state.write(critical |state| -> { 1; });");
+  accept("statement", "select { val v << ch -> { } }", "self.handle_state(critical-write |state| -> { 1; });");
   accept("source_file", "use namespace network.http;");
 });
 
