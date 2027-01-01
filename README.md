@@ -233,6 +233,7 @@ Define normative syntax and semantics; document actor isolation, effects, owners
 - [Import selectors v1](language/import-selectors-v1.md) and [named implementation selection v1](language/named-implementation-selection-v1.md): proposals.
 
 - [TenantVM terminology](spec/tenant-vm-terminology.md): canonical per-tenant execution boundary and historical identifier compatibility; target terminology, not sandbox certification.
+- [Host services and files for a TenantVM v1](proposals/tenant-host-services-v1.md): proposed way for a tenant to reach files that its host grants. One open decision on `std.fs`.
 
 - [Ownership vocabulary v1](language/ownership-vocabulary-v1.md): canonical `borrow!`, `take!`, `share!`, `copy!`/`copy!!`; legacy `rt` ownership aliases and independent checked-handle admission.
 
