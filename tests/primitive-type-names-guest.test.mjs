@@ -2,9 +2,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
+import { cases, casesSha256 } from '../tools/primitive-type-names-cases.mjs';
 
 const at = path => new URL(`../conformance/${path}`, import.meta.url);
-const { cases } = JSON.parse(readFileSync(at('primitive-type-names/cases.json')));
 const source = id => readFileSync(at(`primitive-type-names/${id}.atto`), 'utf8');
 
 test('every case has a file and every file has a case', () => {
@@ -32,6 +32,7 @@ test('recorded results name a commit and answer every case', () => {
   const { runs } = JSON.parse(readFileSync(at('primitive-type-names-results.json')));
   for (const run of runs) {
     assert.match(run.commit, /^[0-9a-f]{40}$/, run.backend);
+    assert.equal(run.cases_sha256, casesSha256(), `${run.backend}: the cases changed after this run, so run it again`);
     assert.deepEqual(Object.keys(run.results).sort(), Object.keys(cases).sort(), run.backend);
     for (const [id, r] of Object.entries(run.results)) {
       assert.ok(['PASS', 'UNSUPPORTED', 'FAIL'].includes(r.status), `${run.backend} ${id}: ${r.status}`);

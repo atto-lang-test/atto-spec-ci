@@ -5,11 +5,9 @@
 // file and print main's value as the last line of stdout, or exit nonzero with
 // a diagnostic on stderr when the compiler refuses the file.
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { cases, casesSha256, dir } from './primitive-type-names-cases.mjs';
 
-const dir = new URL('../conformance/primitive-type-names/', import.meta.url);
-const { cases } = JSON.parse(readFileSync(new URL('cases.json', dir)));
 const [backend, commit, command, ...args] = process.argv.slice(2);
 if (!command || !/^[0-9a-f]{40}$/.test(commit)) {
   console.error('usage: run-primitive-type-names.mjs BACKEND COMMIT COMMAND [ARG...]');
@@ -38,5 +36,5 @@ for (const [id, want] of Object.entries(cases)) {
   else if (!got.refused) results[id] = { status: 'FAIL', value: got.value };
   else results[id] = { status: runs[want.twin].value === cases[want.twin].expect ? 'PASS' : 'UNSUPPORTED', diagnostic: got.refused };
 }
-console.log(JSON.stringify({ backend, commit, results }, null, 2));
+console.log(JSON.stringify({ backend, commit, cases_sha256: casesSha256(), results }, null, 2));
 process.exit(Object.values(results).some(r => r.status === 'FAIL') ? 1 : 0);

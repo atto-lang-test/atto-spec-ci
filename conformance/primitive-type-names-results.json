@@ -5,6 +5,7 @@
     {
       "backend": "atto-source.llvm",
       "commit": "c692a36c4269482dcf083cbfcc22329e697613be",
+      "cases_sha256": "7da8c8c3fae2f7b06237454f4feee727c583120c9341012226f3887b18c638f3",
       "results": {
         "mixed-params": {
           "status": "PASS"
@@ -53,6 +54,7 @@
     {
       "backend": "atto-source.cranelift",
       "commit": "ef3309a222be9243f96ede1f55cad159ce2955b4",
+      "cases_sha256": "7da8c8c3fae2f7b06237454f4feee727c583120c9341012226f3887b18c638f3",
       "results": {
         "mixed-params": {
           "status": "PASS"
@@ -88,7 +90,7 @@
         },
         "div-i64-to-int": {
           "status": "PASS",
-          "diagnostic": "E_INT_DIVISION: '/' on two integers gives a double, which this compiler does not support yet; use Integer.div_trunc(a, b) for whole-number division (stage-0: E_INT_DIVISION: '/' on two integers gives a double, which this compiler does not support yet; use Integer.div_trunc(a, b) for w"
+          "diagnostic": "E_INT_DIVISION: '/' on two integers gives a double, which this compiler does not support yet; use Integer.div_trunc(a, b) for whole-number division (stage-0: E_INT_DIVISION: '/' on two integers gives a double, which this compiler does not support yet; use Integer.div_trunc(a, b) for whole-number div"
         },
         "unshadowed-name": {
           "status": "UNSUPPORTED",
@@ -103,6 +105,7 @@
     {
       "backend": "atto-source.forge",
       "commit": "9f8198a26e8ff2a31967c7ef7b12578e5683a5e2",
+      "cases_sha256": "7da8c8c3fae2f7b06237454f4feee727c583120c9341012226f3887b18c638f3",
       "results": {
         "mixed-params": {
           "status": "PASS"
@@ -154,6 +157,7 @@
     {
       "backend": "atto-source.net",
       "commit": "e3ff1d153e08482440d8095fa5117d72b26a2ad4",
+      "cases_sha256": "7da8c8c3fae2f7b06237454f4feee727c583120c9341012226f3887b18c638f3",
       "results": {
         "mixed-params": {
           "status": "PASS"
@@ -206,7 +210,8 @@
     },
     {
       "backend": "atto-source.java",
-      "commit": "586714314ca8605a7bbfe70cd3462b483509921e",
+      "commit": "fb194aad5ea5248cbef2c3802e24053c62c7dd52",
+      "cases_sha256": "7da8c8c3fae2f7b06237454f4feee727c583120c9341012226f3887b18c638f3",
       "results": {
         "mixed-params": {
           "status": "PASS"
@@ -252,7 +257,8 @@
     },
     {
       "backend": "atto-source.graal",
-      "commit": "b73a5edac2181946684ed8e15863ca3f9c062336",
+      "commit": "ed4301d3ca2b7b57029a283912b10ecee500f332",
+      "cases_sha256": "7da8c8c3fae2f7b06237454f4feee727c583120c9341012226f3887b18c638f3",
       "results": {
         "mixed-params": {
           "status": "PASS"
@@ -298,7 +304,8 @@
     },
     {
       "backend": "atto-source.rs",
-      "commit": "6148863957eec58f6d6041e2482c989079a0b9d5",
+      "commit": "67074aaa05ef5e8924e074c1ad4af16269f7db8c",
+      "cases_sha256": "7da8c8c3fae2f7b06237454f4feee727c583120c9341012226f3887b18c638f3",
       "results": {
         "mixed-params": {
           "status": "PASS"
