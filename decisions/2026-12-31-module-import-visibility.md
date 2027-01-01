@@ -3,7 +3,9 @@
 **Status:** Normative from 2026-12-31. The rule in the first section is the
 language owner's direction. Its details under "Details" and "Selecting from
 another package" were chosen to complete it, and the owner can change them. No
-compiler implements all of it.
+compiler implements all of it. Cranelift's nominal compiler imports `module`, `class`,
+`struct`, `interface`, `enum`, `actor`, `type` and `fnc` this way
+(atto-source.cranelift #1287).
 
 ## Rule
 
