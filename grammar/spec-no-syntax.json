@@ -18,6 +18,7 @@
     "decisions/2026-12-31-returning-fields-from-a-borrow.md",
     "decisions/2026-12-31-same-namespace-access.md",
     "decisions/2026-12-31-sendable-bound.md",
+    "decisions/2026-12-31-sendable-functions.md",
     "decisions/2026-12-31-sized-integer-division.md",
     "decisions/2026-12-31-upgrade-old-mail-finishes.md",
     "decisions/README.md",

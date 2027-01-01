@@ -175,6 +175,10 @@ actor turns.
   ready. The callee that this call starts is owned by the awaiting task: it is
   cancelled with that task and must retire before the `await` completes or the
   task finishes unwinding ([#935](https://github.com/atto-lang/atto-spec/issues/935)).
+  If `f` starts a `task { }` and returns it, that task is owned too. A Future
+  that `f` only passes on was not started by the call, so it is observed.
+- A task that is cancelled while one of its `task scope` blocks is open cancels
+  the children of that scope, and retires only after they have.
 - A Future reached any other way is observed, never cancelled.
 - Open question: whether a Future that a task created and then stored before
   awaiting is also owned. Futures are affine, so its holder is unique. Until
@@ -229,8 +233,9 @@ Because `output` carries no error, `await` the stage as well to observe failure.
 
 ## Effects
 
-Worker slots in `map_limit` and `parallel_limit` accept suspending and
-non-suspending callables. The ordinary-callable rules of the
+Worker slots in `map_limit` and `parallel_limit` have the type
+[`Sendable<fnc(...) -> U>`](generic-callables-v1.md#sendable-functions-owner-decision-2026-12-31).
+They accept suspending and non-suspending callables. The ordinary-callable rules of the
 [std.async proposal](../proposals/std-async-composability-v1.md) (EFFECT-001..012)
 apply unchanged to every other slot. A suspending lambda in a slot that
 excludes suspension MUST be rejected with `E_EFFECT` before any guest code
@@ -250,17 +255,18 @@ contract in full.
 | A function | `fetch` |
 | A module function | `ops.fetch` |
 | A function with extra context | <code>susp \|string url\| : Page -> fetch(url, token)</code> |
-| A method | <code>\|string url\| -> client.fetch(url)</code> |
+| A method | <code>\|string url\| : Page -> { val c = new Client(); ^ c.fetch(url); }</code> |
 
 - The first three forms work in a worker slot whether or not the callee suspends.
-- A method follows the ordinary loan rules: its receiver loan may not live across
-  a suspension. Its lambda needs no marker when the method does not suspend.
+- A worker may capture copyable, task-safe values only. `client.fetch(url)` with a
+  captured `client` is therefore refused with `E_TASK_CAPTURE`: the worker
+  creates its own receiver, or calls a function that does.
 - A suspending worker lambda runs as a `task { }` that its child owns. The
   rules under [owned callees](#map_limit-and-parallel_limit) apply to it.
 - Workers may run concurrently, so a worker lambda MUST NOT share a mutable
   local with its siblings or with the caller. Ordinary task capture rules decide.
-- A method is passed through a lambda. This version does not create an implicit
-  bound reference, because that would capture the receiver silently.
+- This version does not create an implicit bound method reference, because that
+  would capture the receiver silently.
 
 ## Static types
 
