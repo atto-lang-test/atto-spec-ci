@@ -244,8 +244,8 @@ stage closes `output` and then completes with the number of items written.
 - If `output` is closed by someone else, the pending write fails the stage.
 
 **End of stream.** Read `output` through
-[`Stream.from_ch`](iterator-stream-lazy-v1.md#channel-source-streamfrom_ch), whose
-iterator reports `done` once the stage has closed `output` and it is drained.
+[`stream.from_ch`](iterator-stream-lazy-v1.md#channel-source-streamfrom_ch), which
+ends once the stage has closed `output` and it is drained.
 Because `output` carries no error, `await` the stage as well to observe failure.
 
 ## Effects
