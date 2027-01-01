@@ -40,9 +40,8 @@ pub susp fnc main(): int {
 receives are ready. `once` adds a limit of one commit, which a select outside a
 loop cannot exceed. All five are contextual and stay usable as names.
 
-Reading `upon` as readiness is a choice made for this profile. Distinct
-event-trigger semantics remain open. Giving `upon` another meaning later changes
-programs that this profile accepts.
+`upon` is plain readiness by owner decision (2026-12-31). It has no separate
+event-trigger meaning.
 
 ## Policies
 
