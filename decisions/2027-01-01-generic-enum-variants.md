@@ -2,8 +2,8 @@
 
 **Status:** Draft. The language owner decided on 2027-01-01 that
 `Poll<int>.Ready` is valid, that an expected type decides the type arguments, and
-that there is a second way to write them. The spelling of that second way, in rule
-2, is proposed here and waits for the owner.
+that there is a second way to write them, and suggested `with` for it. The exact
+form in rule 2 waits for the owner's confirmation.
 
 ## Why
 
@@ -29,8 +29,8 @@ fnc or_else<T>(Poll<T> poll, T other): T {
 }
 
 val a = Poll<int>.Ready { value: 7 };      // written after the enum
-val e = Poll.Ready<int> { value: 7 };      // written after the variant
-val f = Either.Left<R=String> { value: 7 }; // one written, L from the field
+val e = Poll.Pending with {T=int};         // written in a clause
+val f = Either.Left { value: 7 } with {R=String}; // one written, L from the field
 let Poll<int> b = Poll.Pending;            // from the expected type
 val c = Poll.Ready { value: 7 };           // from the fields: Poll<int>
 // val d = Poll.Pending;                   // rejected: nothing says what T is
@@ -49,12 +49,11 @@ val c = Poll.Ready { value: 7 };           // from the fields: Poll<int>
 ## Rule
 
 1. **After the enum.** `Poll<int>.Ready { value: 7 }`, `Poll<int>.Pending`.
-2. **After the variant.** `Poll.Ready<int> { value: 7 }`, `Poll.Pending<int>`. The
-   list holds the type parameters of the enum, in the order of its declaration,
-   also those that this variant does not use. Both forms mean the same and give the
-   same type. Writing both at once is an error.
-3. **Left out.** In both places a type argument can be left out, by position or by
-   name. An expected type that is a `Poll` decides what is not written. The fields
+2. **In a clause.** `Poll.Pending with {T=int}`,
+   `Poll.Ready { value: 7 } with {T=int}`. The clause names type parameters of the
+   enum, in any order. Both forms mean the same and give the same type. Writing
+   both at once is an error.
+3. **Left out.** Both forms may leave type arguments out. An expected type that is a `Poll` decides what is not written. The fields
    are then checked against it and never change it. Without an expected type, the
    field values decide.
 4. **Defaults** apply only to a parameter that neither says anything about.
@@ -65,26 +64,34 @@ val c = Poll.Ready { value: 7 };           // from the fields: Poll<int>
 7. **Identity.** `Poll<int>` and `Poll<bool>` are different types. Two enums with
    the same name in different files stay different, also as type arguments.
 
-The grammar production is `generic_variant`. Comparisons keep their meaning. The
-first form needs a `.` directly after the `>`. The second needs the `{` or `(` of
-the variant's fields there, or the end of the value, such as `;`, `,`, `)` or `?`.
-As for every generic call, `a.b < c, d > (e)` reads as a call with type arguments.
+The grammar productions are `generic_variant` and `variant_with`.
 
-## Where the second form comes from
+## The clause
 
-| Language | Type arguments of a variant | From the expected type |
-| --- | --- | --- |
-| Scala 3 | After a case with fields, `Poll.Ready[Int](7)`: a case [copies the type parameters](https://docs.scala-lang.org/scala3/reference/enums/desugarEnums.html) of its enum | Yes |
-| Pony | After the name that is made, [`Foo[U32]`](https://tutorial.ponylang.io/generics/index.html) | Documented for [literals](https://tutorial.ponylang.io/expressions/literals.html) |
-| Gleam | Never at the value; only as an annotation, [`Option(Int)`](https://tour.gleam.run/everything/) | Yes |
+It is the compile-time clause that literals already have, `[1, 2, 3] with {type=int}`
+([parametric bundles](../language/parametric-bundles-inference-v1.md)), with the
+names of the enum's own type parameters. It evaluates nothing.
 
-Atto already writes type arguments directly after what is called, in
-`identity<int>(42)` and `box.map<bool>(f)`. A variant that follows the same rule
-needs nothing new to learn. Gleam's way, an annotation, is the expected type of
-rule 3.
+- **It is not a copy-update.** `=` gives a type argument. `:` gives a field of a
+  copy, as in `value with {age: 31}`
+  ([copy-update](../language/with-copy-update-v1.md)).
+- **It follows only a variant.** After a call, `with { name = "w"; }` holds options,
+  as for [`thread.create`](../spec/30-native-threads.md). A generic call keeps
+  `f<int>(x)`.
+- **It binds like the copy-update,** to the value before it:
+  `a eq Poll.Pending with {T=int}` compares `a` with the whole variant.
 
-Not taken: `Poll.Pending as Poll<int>`. `as` already means a checked conversion, for
-example to `Dyn<T>`, and it repeats the name of the enum.
+## Other languages
+
+| Language | Type arguments of a variant |
+| --- | --- |
+| Scala 3 | After a case with fields, `Poll.Ready[Int](7)`: a case [copies the type parameters](https://docs.scala-lang.org/scala3/reference/enums/desugarEnums.html) of its enum |
+| Pony | After the name that is made, [`Foo[U32]`](https://tutorial.ponylang.io/generics/index.html) |
+| Gleam | Never at the value; only as an annotation, [`Option(Int)`](https://tour.gleam.run/everything/) |
+
+Gleam's way is the expected type of rule 3. Scala's, `Poll.Ready<int>`, was tried
+and not taken: it looks almost like the first form, and a `<` after a value is
+easily read as a comparison.
 
 ## Ownership, actors and upgrades
 
@@ -105,8 +112,9 @@ example to `Dyn<T>`, and it repeats the name of the enum.
 | `let Poll<int> p = Poll.Ready { value: "a" };` | the field does not have the expected type |
 | `let Poll<int> p = Poll<bool>.Pending;` | different types |
 | `Poll<int, int>.Pending` | too many type arguments |
-| `Poll<int>.Ready<int> { value: 7 }` | written twice |
-| `Either.Left<R=bool> { value: 7 }` where `Either<int, int>` is expected | different types |
+| `Poll<int>.Pending with {T=int}` | written twice |
+| `identity(42) with {T=int}` | the clause follows only a variant |
+| `Either.Left { value: 7 } with {R=bool}` where `Either<int, int>` is expected | different types |
 | `define enum Two<T, T> { A }` | a parameter is declared twice |
 
 ## Not decided here
@@ -125,5 +133,5 @@ type arguments.
 
 | Backend | State |
 | --- | --- |
-| Cranelift | In review: after the enum ([#1302](https://github.com/atto-lang/atto-source.cranelift/pull/1302)); after the variant on the branch `feat/variant-type-arguments-20270101` |
+| Cranelift | After the enum: merged ([#1302](https://github.com/atto-lang/atto-source.cranelift/pull/1302)). The clause: in review ([#1307](https://github.com/atto-lang/atto-source.cranelift/pull/1307)) |
 | LLVM, Java, Graal, .NET, rs | Not checked for this decision |

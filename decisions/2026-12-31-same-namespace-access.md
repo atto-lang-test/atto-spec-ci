@@ -1,8 +1,10 @@
 # Decision 2026-12-31 — Files of one namespace see each other's top-level declarations
 
 **Status:** Normative from 2026-12-31. The language owner approved the rule. The
-details were chosen to complete it, and the owner can change them. No compiler
-implements it. Resolves S-72.
+details were chosen to complete it, and the owner can change them.
+Resolves S-72. Cranelift's nominal compiler implements it for functions, classes,
+interfaces, enums, actors and type aliases (atto-source.cranelift #1268, #1283). A
+module of another file still needs an import there.
 
 ## Rule
 

@@ -190,7 +190,8 @@
       "productions": [
         "enum_decl",
         "generic_variant",
-        "primary"
+        "primary",
+        "variant_with"
       ]
     },
     {
