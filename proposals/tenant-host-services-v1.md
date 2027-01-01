@@ -164,8 +164,8 @@ environment are not covered. They can be services in the same way.
 | Services | atto-source.llvm #2850 | merged |
 | Files | atto-source.llvm #2856 | merged |
 | Files, in the hosts | atto-source.cranelift #1323, .net #1446, .java #4248, .graal #68 | merged |
-| Web servers | atto-source.llvm #2858 | draft |
-| Web servers, in the hosts | atto-source.cranelift #1326, .net #1448, .java #4254, .graal #70 | drafts |
+| Web servers | atto-source.llvm #2858 | merged |
+| Web servers, in the hosts | atto-source.cranelift #1326, .net #1448, .java #4254, .graal #70 | merged |
 
 There is no conformance fixture, and nobody outside has reviewed the security.
 
