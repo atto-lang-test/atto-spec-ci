@@ -40,6 +40,7 @@ a later decision supersedes an earlier one by reference.
 | 2027-01-01 | [A failing child also stops the scope body](2027-01-01-scope-failure-stops-the-body.md) | — |
 | 2027-01-01 | [std.async is written once, in atto-common-source](2027-01-01-std-async-is-shared-library-code.md) | — |
 | 2027-01-01 | [Type arguments of a generic enum's variant](2027-01-01-generic-enum-variants.md) | — |
+| 2027-01-01 | [`define type X = T`, and a bare `{x: int}` type is closed](2027-01-01-type-definitions-and-bare-shapes.md) | — |
 | 2027-01-01 | [Batch receive and urgent mail](2027-01-01-batch-receive-and-urgent-mail.md) | S-77, S-78 |
 | 2027-01-01 | [How the native actor image may grow](2027-01-01-actor-image-growth-rules.md) | — |
 | 2027-01-01 | [`with <...>` is the clause for compile-time arguments](2027-01-01-type-argument-clause.md) | rules 11 and 12 of the grammar corpus decision (spelling) |

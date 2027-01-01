@@ -184,7 +184,8 @@ fnc foo(x: string): int {
         on "bar" -> <int> 4,
         on "baz" -> 5 as <int>,
         on "quux" (=> int) -> 6,
-        on _ as y -> Integer.parse(y);
+        on _ as y -> Integer.parse(y)
+    end;
 }
 ```
 
