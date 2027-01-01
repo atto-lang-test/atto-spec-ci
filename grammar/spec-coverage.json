@@ -39,6 +39,18 @@
       ]
     },
     {
+      "doc": "decisions/2026-12-31-arrow-borrows.md",
+      "productions": [
+        "binding_kind",
+        "binding_note",
+        "const_local",
+        "initializer",
+        "let_decl",
+        "statement",
+        "val_decl"
+      ]
+    },
+    {
       "doc": "decisions/2026-12-31-dotted-module-names.md",
       "productions": [
         "builtin_name",
