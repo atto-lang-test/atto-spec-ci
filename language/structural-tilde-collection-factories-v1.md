@@ -179,7 +179,7 @@ name goes in an explicit Record, as in `headers` above. A computed expression / 
 name cannot become a closed Record field. Both spellings produce the same
 structural field slot; formatter canonicalization must preserve strings
 and evaluation order. Detect duplicate *decoded* field names, including
-`x=1, "x": 2`. Field names are UTF-8 and case-sensitive and have the
+`.{x = 1, "x" = 2}`. Field names are UTF-8 and case-sensitive and have the
 same validation/budgets as inline structural Record literals. Ordinary
 named arguments to user methods must continue to work; `Record.of`
 is resolved by builtin identity after name resolution, **not** by

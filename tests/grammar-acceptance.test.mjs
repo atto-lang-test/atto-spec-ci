@@ -673,6 +673,8 @@ test("Pair values, captures and marked Records", () => {
   reject("expression", "{foo: 5, \"bar\": 6}", "{foo: 5, \"bar\" => 6}");
   reject("brace_record_literal", "{\"foo\": 5}");
   reject("map_literal", "{foo: 5}");
+  // One name written bare and quoted parses; the duplicate is a later error.
+  accept("expression", "Record.of(.{name = 1, \"name\" = 2})");
   // Record.of labels are identifiers; any other label goes in an explicit Record.
   reject("expression", "Record.of(\"content-type\": \"text/plain\")");
   accept("expression", "Record.of(.{\"content-type\" = \"text/plain\"})", "Record.of(\"foo\" = 5, \"bar\" := 5,)");

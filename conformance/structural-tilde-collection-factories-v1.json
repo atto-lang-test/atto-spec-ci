@@ -260,7 +260,7 @@
       "id": "record-of-duplicate-fields",
       "expected": "REJECT",
       "phase": "type",
-      "source": "val r = Record.of(name=1, \"name\": 2);",
+      "source": "val r = Record.of(.{name = 1, \"name\" = 2});",
       "code": "E_DUPLICATE"
     },
     {
