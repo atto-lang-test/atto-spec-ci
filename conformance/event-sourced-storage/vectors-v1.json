@@ -68,6 +68,7 @@
     "enum\nA{}",
     "enum\nA{ x:int}\n"
   ],
+  "field_order": {"declared": ["line:string", "line1:int", "line_2:bool", "Line:int", "linex:int", "l:int"], "type": "record\nLine:int,l:int,line1:int,line:string,line_2:bool,linex:int\n"},
   "type_changes": [
     {"from": "int", "to": "int", "allowed": true},
     {"from": "int", "to": "string", "allowed": false},

@@ -169,6 +169,13 @@ test('other bytes and other types are rejected', () => {
   for (const type of vectors.invalid_types) assert.throws(() => parse_type(type), {message: 'UNSUPPORTED_TYPE'}, JSON.stringify(type));
 });
 
+test('fields are sorted by name:type', () => {
+  const {declared, type} = vectors.field_order;
+  assert.equal(`record\n${[...declared].sort().join(',')}\n`, type);
+  const names = declared.map(field => field.split(':')[0]).sort();
+  assert.notDeepEqual(parse_type(type).cases[0].fields.map(f => f.name), names, 'sorting by name alone differs');
+});
+
 test('an event type may only gain enum cases at the end', () => {
   for (const {from, to, allowed} of vectors.type_changes)
     assert.equal(from === to || from.startsWith('enum\n') && to.startsWith(from), allowed, `${from} -> ${to}`);

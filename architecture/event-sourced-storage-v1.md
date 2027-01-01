@@ -45,7 +45,8 @@ changes:
 | Record | `record\nbalance:int,closed:bool\n` |
 | Enum | `enum\nDeposited{amount:int}\nClosed{}\n` |
 
-- Fields are sorted by name, comparing ASCII bytes. Source order does not matter.
+- Fields are sorted by their text `name:type`, comparing ASCII bytes. A colon sorts
+  after the digits, so `line1:int` comes before `line:int`. Source order does not matter.
 - Enum cases keep their source order, because the position is stored.
 - Names match `[A-Za-z_][A-Za-z0-9_]*`. Names are unique within their record, case or enum.
 - A record or case has at most 64 fields, and an enum has 1 to 256 cases. A record
