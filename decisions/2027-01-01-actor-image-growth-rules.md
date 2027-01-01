@@ -41,7 +41,9 @@ a running actor is not one of them. Its format is `atto-actor-host-v1`.
 The owner was asked "Rename it, so the name only means the compilers' files?", with a
 recommendation to do so. This was the second of two questions in one message, after the one
 about the growth rules. The whole answer to both was "ok figure it out, coordinate with other
-agents", which the agent read as a yes. Implemented in atto-polyglot-actors
+agents", which the agent read as a yes. Later that day the owner was asked about the rename
+alone: "Want me to rename the polyglot host's own .attoabi format in atto-polyglot-actors and
+open a draft PR?" The answer was "sure". Implemented in atto-polyglot-actors
 [#13](https://github.com/atto-lang/atto-polyglot-actors/pull/13).
 
 ## Still open
