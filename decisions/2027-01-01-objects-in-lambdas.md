@@ -39,7 +39,12 @@ May a lambda that outlives the function that made it keep an object?
    returning it, or moving it into a lambda inside is an error. The lambda drops
    the object once, when the lambda itself is dropped.
 4. **To use one object from two places, share it explicitly**: capture a
-   `Shared<T>`. A compiler never shares on its own.
+   `Shared<T>`. It is frozen, so this is for objects that no longer change. A
+   compiler never shares on its own.
+5. **A call of a suspending lambda borrows the lambda until the call finishes.**
+   The body may therefore read and lend what the lambda keeps across an `await`.
+   Until then the lambda cannot be dropped or moved. It cannot be called again
+   either, unless everything that it keeps is copyable and nothing sets it.
 
 ```atto
 fnc titles(rebind Shelf shelf): fnc(int) => string {
@@ -59,12 +64,31 @@ A name used after the move is a compile error, so the move cannot go unnoticed.
 
 ## What it means for the shared library
 
-- Functions whose lambda only calls the stream, such as `map_stream` and
-  `take_stream`, mark the parameter `rebind`, and their callers write
-  `take! source`.
-- `filter_stream`, `skip_stream`, `fold_stream` and the right side of
-  `zip_stream` need more. Each step gives the same stream to a future that
-  continues later, which rule 3 refuses. They must keep a `Shared<Stream<T>>`.
+- Functions that return a lambda over a stream mark the parameter `rebind`, and
+  their callers write `take! source`. A callback that the lambda keeps is marked
+  `rebind` too, because a function value
+  [owns what it captured](../language/callable-owned-closure-abi-v1.md#ownership).
+- `filter_stream`, `skip_stream` and the right side of `zip_stream` give the same
+  stream to a future that continues later, which rule 3 refuses. `Shared<T>` is no
+  way out: it is frozen, and reading a stream changes it. The stream has to hold a
+  [suspending function](../language/susp-effect-shorthand-v1.md) instead,
+  `susp fnc() => Step<T>`. Its body borrows the source while it waits, and an
+  ordinary loop takes the place of the chained futures:
+
+  ```atto
+  fnc filter_stream<T>(rebind Stream<T> source, rebind (fnc(T) => bool) keep): Stream<T> {
+      return new Stream<T>(susp || : Step<T> -> {
+          while true {
+              val step = await source.next();
+              match step.item over
+                  on Some(v) -> { if keep(v); do return yielded<T>(v); fi }
+                  on None -> { return ended<T>(); }
+              end
+          }
+      });
+  }
+  ```
+
 - These programs pass on Java and Graal as they are now. They have to change
   before those compilers can enforce rules 2 and 3.
 
@@ -95,7 +119,8 @@ during a call, that it is dropped before the lambda is gone, and that a lent
 object is never kept. It also shows a failure when the function may still drop an object that the lambda keeps, and when the
 body may give the object away. It adds the handover to the
 [closure lifecycle](../language/closure-lifecycle-induction-v1.md) model, which
-covers the environment. The model is not evidence for any compiler.
+covers the environment. The start and the end of a call are separate steps, so
+the model also covers a call that waits (rule 5), with one call at a time. The model is not evidence for any compiler.
 
 ## Conformance
 
