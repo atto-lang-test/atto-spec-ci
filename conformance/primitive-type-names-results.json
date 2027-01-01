@@ -239,14 +239,14 @@
         },
         "div-i64-to-int": {
           "status": "PASS",
-          "diagnostic": "Oreslang source unit 'div-i64-to-int.atto': [module: __root__] return value has type FLOAT but expected INT"
+          "diagnostic": "source unit 'div-i64-to-int.atto': [module: __root__] return value has type FLOAT but expected INT"
         },
         "unshadowed-name": {
           "status": "PASS"
         },
         "shadowed-name": {
           "status": "PASS",
-          "diagnostic": "Oreslang source unit 'shadowed-name.atto': [module: __root__] E_PRELUDE_SPOOF: compiler-owned prelude identity 'int' cannot be declared as type alias"
+          "diagnostic": "source unit 'shadowed-name.atto': [module: __root__] E_PRELUDE_SPOOF: compiler-owned prelude identity 'int' cannot be declared as type alias"
         }
       }
     },
@@ -285,14 +285,14 @@
         },
         "div-i64-to-int": {
           "status": "PASS",
-          "diagnostic": "Oreslang source unit 'div-i64-to-int.atto': [module: __root__] return value has type FLOAT but expected INT"
+          "diagnostic": "source unit 'div-i64-to-int.atto': [module: __root__] return value has type FLOAT but expected INT"
         },
         "unshadowed-name": {
           "status": "PASS"
         },
         "shadowed-name": {
           "status": "PASS",
-          "diagnostic": "Oreslang source unit 'shadowed-name.atto': [module: __root__] E_PRELUDE_SPOOF: compiler-owned prelude identity 'int' cannot be declared as type alias"
+          "diagnostic": "source unit 'shadowed-name.atto': [module: __root__] E_PRELUDE_SPOOF: compiler-owned prelude identity 'int' cannot be declared as type alias"
         }
       }
     },
