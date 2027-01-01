@@ -10,6 +10,7 @@
     "decisions/2026-12-31-core-borrowed-arrays.md",
     "decisions/2026-12-31-equality.md",
     "decisions/2026-12-31-folder-namespaces.md",
+    "decisions/2026-12-31-future-settle.md",
     "decisions/2026-12-31-int-division.md",
     "decisions/2026-12-31-int-is-i64.md",
     "decisions/2026-12-31-module-import-visibility.md",
