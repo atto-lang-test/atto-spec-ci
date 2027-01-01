@@ -3,7 +3,8 @@
 **Status: owner decisions recorded 2026-12-31 (section 1); the rest is a PROPOSED DRAFT,
 2026-12-26. Not normative, and no grammar is ratified here.** The experimental Rust compiler in
 `atto-lang/atto-source.hdl` implements sections 3 to 5 for `bool`, `int` and the sized integers.
-Section 8, pipelines, was added on 2026-12-31 and is under implementation.
+It also implements section 8, pipelines, added on 2026-12-31. Section 9, turns of several cycles,
+was added on 2027-01-01. It is not implemented, and its four questions are open.
 
 This proposal says what an Atto actor means when it is compiled to synchronous hardware:
 how clocks, reset, mailbox capacity, turns, failures and arithmetic behave. It gives the
@@ -117,7 +118,7 @@ never finishes with nowhere to put its result.
 
 A message accepted on one edge can run on the next, so its reply appears two edges after it is
 offered. With no stalls, the actor completes one message per cycle. If a turn's logic is too slow
-for the target clock, the build fails timing. v1 does not split a turn across cycles.
+for the target clock, the build fails timing. Section 9 proposes turns of several cycles.
 
 **Failure (Q4).** A turn that throws an unhandled error, such as overflow, follows chapter 18's
 restart rules:
@@ -315,8 +316,146 @@ and failed stages are restarted, every message is eventually handled.
 P10's numbers come from trying every state of a small model of the handshake. Generated hardware
 must be checked separately.
 
-## 9. Left for later
+## 9. Turns of several cycles
+
+**PROPOSED 2027-01-01. Nothing in this section is decided or implemented.**
+
+Section 5 runs a whole turn in one clock cycle, so the longest calculation in any actor sets the
+clock speed of the whole module. Estimates for an ECP5 FPGA (LFE5U-25F, slowest speed grade) show
+the cost: one checked 64-bit addition per turn reaches about 140 MHz, two in a row about 110, four
+about 75 and eight about 45. Division in one cycle is not measured, but should be slower still. This
+section lets an actor spend several cycles on a turn instead.
+
+```atto
+define class Share implements UnaryRequest<int> as
+  val int part;
+  val int whole;
+end
+
+#[mailbox_capacity(2), turn_cycles(80)]
+define serial actor Percent as
+  receive(ActorMail<Share> mail): void ::
+    val percent = Integer.div_trunc(mail.value.part * 100, mail.value.whole);
+    mail.respond_with(percent).or_throw();
+  end
+end
+```
+
+Here 80 is illustrative. At 100 MHz this actor would answer 1.25 million messages a second.
+
+### Questions for the owner
+
+| # | Question | Recommendation |
+|---|---|---|
+| Q8 | Who decides how many cycles a turn takes? | The actor declares it with `turn_cycles(n)`. Left out, it is 1. The compiler decides where to split the work |
+| Q9 | Is the number exact? | Yes. Every turn takes exactly `n` cycles, including short and failed ones |
+| Q10 | What happens to mail that arrives during a turn? | It queues up to `mailbox_capacity`. The running message keeps its place in the mailbox until the turn ends |
+| Q11 | What does `turn_cycles` mean when the same actor runs as software? | Nothing. The software compiler accepts it and says it has no effect |
+
+**Why declare it (Q8).** The number is part of what the actor promises to the logic around it, like
+its mailbox capacity. If the compiler chose it, an upgrade or a different chip could change it
+without any change in source. Marking each split by hand would be worse: the right places depend on
+the chip, and moving one cannot change a result. One cycle is a safe default because it is what the
+actor does today and it hides no cost.
+
+**Why exact (Q9).** The surrounding logic can rely on the number, and the time a turn takes reveals
+nothing about its data. The cost is that an easy message takes as long as a hard one. Ending early
+could be added later under its own name.
+
+**Why the message stays (Q10).** The message and the state then cannot change during a turn, so the
+hardware needs no second copy of either. The cost is that the running message uses one mailbox
+place, so an actor that should accept mail while it works needs a capacity of at least 2.
+
+**Why software accepts it (Q11).** Results do not depend on `turn_cycles`, so the same actor can be
+tested as software first. This needs a decision because
+[annotations v1](../language/unified-annotations-attributes-v1.md) tells compilers to reject labels
+they cannot honor.
+
+### Behavior
+
+A turn begins under the conditions of section 5: a message is queued, the actor is not faulted, and
+the reply slot is empty or being emptied on the edge that ends the turn's first cycle. It then runs
+for `n` cycles without stopping.
+
+Everything a turn does happens on its **last** edge: the message leaves the mailbox, the state
+changes, and the reply or `fault` appears. Before that edge the turn changes only its own working
+registers. With `n` = 1 this is exactly section 5.
+
+- **Pace.** With no stalls the actor completes one message every `n` cycles, or every `n` + 1 at
+  capacity 1. A reply is taken `n` + 1 edges after its message is offered.
+- **One turn at a time.** The next turn does not begin until the last one ends, because it may read
+  the state that turn writes. To overlap work, split it over a pipeline.
+- **Failure.** A failed turn also takes `n` cycles. It changes no state, and `fault` rises on its
+  last edge. `restart` has no effect on a running turn.
+- **Reset.** A turn that is running when `rst` is high is abandoned, and its message is lost with the
+  rest of the mailbox.
+- **Pipelines.** Each stage has its own `turn_cycles`, and the slowest stage sets the pace. A stage
+  waits for its output slot before a turn, never during one, and its message leaves on the last edge.
+
+This trace has capacity 2 and `turn_cycles(3)`. Otherwise it is the actor of section 2, and
+`200 + 100` overflows again.
+
+| Cycle | in_valid / amount | in_ready | queued | turn cycle | total | out_valid | reply | fault | restart |
+|---|---|---|---|---|---|---|---|---|---|
+| 0 | 200 | 1 | 0 | - | 0 | 0 | - | 0 | 0 |
+| 1 | 100 | 1 | 1 | 1 of 3 | 0 | 0 | - | 0 | 0 |
+| 2 | - | 0 | 2 | 2 of 3 | 0 | 0 | - | 0 | 0 |
+| 3 | - | 0 | 2 | 3 of 3 | 0 | 0 | - | 0 | 0 |
+| 4 | - | 1 | 1 | 1 of 3 | 200 | 1 | 200 | 0 | 0 |
+| 5 | - | 1 | 1 | 2 of 3 | 200 | 0 | - | 0 | 0 |
+| 6 | - | 1 | 1 | 3 of 3 | 200 | 0 | - | 0 | 0 |
+| 7 | - | 1 | 0 | - | 200 | 1 | error | 1 | 0 |
+| 8 | - | 1 | 0 | - | 200 | 0 | - | 1 | 1 |
+| 9 | - | 1 | 0 | - | 200 | 0 | - | 0 | 0 |
+
+`out_ready` is high throughout. In cycles 2 and 3 the mailbox is full, because the running message
+still counts.
+
+### What the compiler does
+
+- It splits the work into `n` steps, with registers between them. The same source, compiler version
+  and target profile give the same split.
+- It never relies on a timing exception, which tells the tools to allow a slow path several cycles.
+  Simulation and proofs cannot see a wrong exception.
+- It may reuse one multiplier or divider for several steps.
+- Each operation has a minimum number of cycles, the same for every target. Division that finds one
+  bit per cycle needs at least 64 for `int`. If `n` is too small the compiler rejects the actor and
+  says how many cycles it needs. Extra cycles are spread out to shorten the longest step.
+- `n` is a constant from 1 to 1024. More cycles never change a result. They may not reach the target
+  clock either, and only a timing report can show that.
+- Faults keep the rules of section 6. Only the selected arm of a conditional can fault, even if the
+  hardware calculates both. Division by zero, and the minimum signed value divided by `-1`, are
+  faults, as the [division decision](../decisions/2026-12-31-sized-integer-division.md) requires.
+- A pure function compiles to a module without a clock, so it cannot take several cycles. A function
+  that needs them becomes part of each turn that calls it and gets no module of its own. If no actor
+  calls it, the compiler rejects it.
+
+This is what 64-bit multiplication, `Integer.div_trunc` and `Integer.rem` need. The minimum for
+multiplication should come from measurements on a real device, not from this document.
+
+### What must hold
+
+P1 to P9 must still hold. For every input sequence while `rst` stays low:
+
+- **P11.** A turn begins as soon as its conditions are met and ends exactly `n` cycles later.
+- **P12.** A turn changes the mailbox, state, reply slot and `fault` only on its last edge.
+
+P10's limit grows with the turn length. Two stages of capacity `C`, whose longer turn is `n` cycles,
+empty within `(2C + 1)n + 2C + 2` cycles. With `n` = 1 that gives the 7 and 11 of section 8.
+
+[`verification/multi-cycle-hardware-turn-v1.rs`](../verification/multi-cycle-hardware-turn-v1.rs)
+checks P1 to P7, P11 and P12 for the example with 2-bit values, at capacities 1 to 3 and 1 to 4
+cycles. It visits every state the model can reach, so sequences of any length are covered at those
+sizes. It also compares one cycle with section 5, checks the pace and the P10 limit, prints the trace above,
+and confirms that 12 deliberately wrong variants are caught. It does not check P8 or P9. **It is a
+host model only** and says nothing about generated hardware.
+
+Before the HDL backend claims support it needs the checks of section 7 repeated for several values
+of `n`, a pipeline whose stages have different values, a reset and a `restart` during a turn, and
+timing results on a named device that show the clock speed gained.
+
+## 10. Left for later
 
 Sending to an actor by reference, replies between actors, branching and merging pipelines, turns
-that take several cycles or emit several messages, memories, multiple clocks and crossings, typed
+that emit several messages or end early, memories, multiple clocks and crossings, typed
 error codes, streaming replies, and persistent state.
