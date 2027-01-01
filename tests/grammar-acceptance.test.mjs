@@ -394,6 +394,39 @@ test("block comments nest at most 128 deep", () => {
   reject("source_file", "/*".repeat(129) + "*/".repeat(129) + " val x = 1;", "/* a /* b */ val x = 1;");
 });
 
+test("the owner's rulings on open surface forms", () => {
+  // decisions/2026-12-31-open-surface-forms.md
+  // Q1: literal tuple element selection.
+  accept("expression", "pair.0", "t.0.1", "r.unwrap().0", "result.0.current_term");
+  reject("expression", "pair.", "pair.-1");
+  accept("expression", "1.5", "x + 0.25");
+  // Q2: dotted builtin module paths.
+  accept("import_decl", "import sqlite from std.db.sqlite;", "import signals from std.process.signals;");
+  reject("import_decl", "import sqlite from std.db.;", "import x from std;");
+  // Q3: a capability argument.
+  accept("expression", "id_from_name(using authority, ns, name)", "q.assign_lock(using authority)");
+  reject("expression", "f(using)", "f(using using a)");
+  // Q4: one state block in a state container.
+  accept("state_container_decl", "define state container Q as pub val int cap = 1; state { let int n: 0; } end",
+    "define state container Q as let int n = 0; end");
+  reject("state_container_decl", "define state container Q as state { } state { } end");
+  // Q5: reserved words in a resource path.
+  accept("capability_decl", "define pub capability T for durable.tenant.authenticate as revocable true end");
+  reject("capability_decl", "define pub capability T for durable. as end");
+  // Q6: `default` stays reserved as a label; `fallback` is an ordinary one.
+  accept("expression", "args.get_string(\"db\", fallback = \"./data\")");
+  reject("expression", "args.get_string(\"db\", default = \"./data\")");
+  // Q7: options on a supervisor's own spawn_actor call.
+  accept("expression", "self.spawn_actor(L(), restart: #permanent) with { init { a = 1; } resources { mailbox_capacity = 2; } }");
+  reject("expression", "self.spawn_actor(L()) with { lifecycle { a = 1; } }", "other.spawn_actor(L()) with { init { a = 1; } }");
+  // Q9: `unary` is an actor modifier; replies still go through respond_with.
+  accept("source_file", "define unary actor AddService receives AddRequest as\n  receive(ActorMail<AddRequest> mail) -> void { mail.respond_with(1).or_throw(); }\nend");
+  reject("source_file", "define unary class A as end", "define unary struct A as end");
+  // Q10: historical forms stay rejected; `use namespace` is defined (static imports v2).
+  reject("source_file", "external mtd (Grain g) init(): void { }", "critical mtd (Grain g) visit(int count): int { return count; }");
+  accept("source_file", "use namespace network.http;");
+});
+
 test("parametric bundles, inference binders and contextual literals", () => {
   // language/parametric-bundles-inference-v1.md, decisions/2026-12-31-grammar-corpus-gaps.md
   // GCG-11: bundles and inference binders.

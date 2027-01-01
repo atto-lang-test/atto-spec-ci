@@ -154,6 +154,8 @@ export class Grammar {
       }
       let kind, text;
       for (const [k, re] of simple) {
+        // After a `.`, digits select a tuple element: `t.0.1` is not `t . 0.1`.
+        if (k === "float" && tokens.at(-1)?.text === ".") continue;
         re.lastIndex = at;
         const m = re.exec(source);
         if (m) { kind = k; text = m[0]; break; }
