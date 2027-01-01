@@ -386,7 +386,8 @@ registers. With `n` = 1 this is exactly section 5.
 - **Failure.** A failed turn also takes `n` cycles. It changes no state, and `fault` rises on its
   last edge. `restart` has no effect on a running turn.
 - **Reset.** A turn that is running when `rst` is high is abandoned, and its message is lost with the
-  rest of the mailbox.
+  rest of the mailbox and any reply still waiting. `in_ready` is high again in the first cycle with
+  `rst` low.
 - **Pipelines.** Each stage has its own `turn_cycles`, and the slowest stage sets the pace. A stage
   waits for its output slot before a turn, never during one, and its message leaves on the last edge.
 
@@ -408,6 +409,26 @@ This trace has capacity 2 and `turn_cycles(3)`. Otherwise it is the actor of sec
 
 `out_ready` is high throughout. In cycles 2 and 3 the mailbox is full, because the running message
 still counts.
+
+This trace of the same actor has two resets: one during a turn, and one while a reply waits.
+
+| Cycle | rst | in_valid / amount | in_ready | queued | turn cycle | total | out_valid | reply |
+|---|---|---|---|---|---|---|---|---|
+| 0 | 0 | 5 | 1 | 0 | - | 0 | 0 | - |
+| 1 | 0 | 7 | 1 | 1 | 1 of 3 | 0 | 0 | - |
+| 2 | 1 | - | 0 | 2 | abandoned | 0 | 0 | - |
+| 3 | 0 | 9 | 1 | 0 | - | 0 | 0 | - |
+| 4 | 0 | - | 1 | 1 | 1 of 3 | 0 | 0 | - |
+| 5 | 0 | - | 1 | 1 | 2 of 3 | 0 | 0 | - |
+| 6 | 0 | - | 1 | 1 | 3 of 3 | 0 | 0 | - |
+| 7 | 0 | - | 1 | 0 | - | 9 | 1 | 9 |
+| 8 | 1 | - | 0 | 0 | - | 9 | 0 | - |
+| 9 | 0 | - | 1 | 0 | - | 0 | 0 | - |
+
+`out_ready`, `restart` and `fault` are low throughout. The reset in cycle 2 abandons the turn for 5
+and loses 5 and 7. The actor accepts 9 in the very next cycle, and its total starts from 0. The reply
+9 is waiting in cycle 7. The reset in cycle 8 hides it at once and loses it, and the total is 0
+again in cycle 9.
 
 ### What the compiler does
 
@@ -465,8 +486,8 @@ empty within `(2C + 1)n + 2C + 2` cycles. With `n` = 1 that gives the 7 and 11 o
 [`verification/multi-cycle-hardware-turn-v1.rs`](../verification/multi-cycle-hardware-turn-v1.rs)
 checks P1 to P7, P11 and P12 for the example with 2-bit values, at capacities 1 to 3 and 1 to 4
 cycles. It visits every state the model can reach, so sequences of any length are covered at those
-sizes. It also compares one cycle with section 5, checks the pace and the P10 limit, prints the
-trace above, and confirms that 12 deliberately wrong variants are caught. It does not check P8 or P9. **It is a
+sizes. It also compares one cycle with section 5, checks the pace and the P10 limit, prints both
+traces above, and confirms that 12 deliberately wrong variants are caught. It does not check P8 or P9. **It is a
 host model only** and says nothing about generated hardware.
 
 Before the HDL backend claims support it needs the checks of section 7 repeated for several values
