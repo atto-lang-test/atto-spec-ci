@@ -437,6 +437,10 @@ field_decl       = [ "mut" ] type identifier [ "=" expression ]
 (* TARGET 2026-12-26: `let int count: 0;` state fields and class field
    forms (language/class-field-binding-defaults-v2.md). *)
 inline_receiver  = "(" [ "mut" ] ( identifier | "self" | "this" ) ")" ;
+(* TARGET 2027-01-01 (decisions/2026-12-31-method-receivers-and-field-writes.md,
+   rule 2): a receiver written `(mut this)` is named `this` in the method body,
+   so `this` is an expression and a write place there, as `self` is:
+   `set this.n <- 1;`. *)
 self_params      = "(" [ "mut" ] "self" [ "," param_list ] ")" ;
 (* TARGET 2026-12-31: decisions/2026-12-31-method-receivers-and-field-
    writes.md. `x(mut this)(int n)` names the receiver. `x(mut self, int n)`
@@ -781,7 +785,7 @@ set_expr         = "set" place ( "<-" expression | compound_op expression | "++"
    the older spelling (spec/27-implicit-const-and-const-mut.md). R5: a
    field place always names its receiver. *)
 place            = identifier { "." identifier }
-                 | "self" "." identifier { "." identifier } ;
+                 | ( "self" | "this" ) "." identifier { "." identifier } ;
 compound_op      = "+=" | "-=" | "*=" | "/=" | "&=" | "|=" | "^^=" | "<<<=" | ">>>=" | "ashr=" ;
 using_stmt       = "using" expression [ "as" using_alias ] block_stmt ;
 using_alias      = [ "mut" ] "@" identifier | identifier ;
@@ -919,7 +923,7 @@ primary          = literal | option_expr | identifier | "(" expression ")"
                  | map_literal | brace_record_literal | tuple_literal
                  | handle_state_expr | channel_read_expr | loop_expr
                  | channel_probe
-                 | "(" ( bare_call_group | explicit_call ) ")" | "self"
+                 | "(" ( bare_call_group | explicit_call ) ")" | "self" | "this"
                  | pattern_value | contextual_literal | construct_expr ;
 contextual_literal = list_literal ( "with" ( bundle_clause | named_type )
                      | "as" ( type | bundle_literal ) )
