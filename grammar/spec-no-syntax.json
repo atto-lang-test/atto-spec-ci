@@ -64,7 +64,8 @@
   ],
   "candidate": {
     "language/actor-behavioral-state-machine-v1.md": "`state machine as ... end`, `saga {}`, `migrate from`; \"not ratified grammar\"",
-    "language/incremental-derived-actor-state-v1.md": "`incremental` members; \"candidate surface (non-normative)\""
+    "language/incremental-derived-actor-state-v1.md": "`incremental` members; \"candidate surface (non-normative)\"",
+    "language/try-value-form-v1.md": "`do try … end`, `try … end` as a value; \"PROPOSED, not accepted\""
   },
   "unreviewed": [
     "language/actor-pubsub-v1.md",
@@ -292,7 +293,6 @@
     "language/trailing-callable-effects-v1.md",
     "language/trap-option-normalization-v2.md",
     "language/trap-result-v1.md",
-    "language/try-value-form-v1.md",
     "language/tuple-guard-value-match-v1.md",
     "language/type-declarations-not-runtime-values-v1.md",
     "language/type-declarations-v1.md",
