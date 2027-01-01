@@ -1,7 +1,8 @@
 # Typed messages for actors in a TenantVM v1
 
-**Status: PROPOSED.** Nothing here is decided by the language owner. It writes
-down what two compilers do today, so that others can do the same or the owner
+**Status: PROPOSED, except for `ActorRef`.** The language owner decided on
+2027-01-01 that [a message may hold an `ActorRef` of the same TenantVM](../decisions/2027-01-01-actor-refs-in-tenant-messages.md).
+The rest is not decided. It writes down what two compilers do today, so that others can do the same or the owner
 can change it. It adds no syntax. It gives no permission to run untrusted code:
 every backend still refuses that.
 
@@ -91,11 +92,12 @@ and `Result` have an explicit tag, and JSON cannot name an actor. Fields come
 out in the order of their declaration, so this is not the sorted profile of
 that page.
 
-## Open: an `ActorRef` inside a message
+## Decided: an `ActorRef` inside a message
 
 The [codec policy](../architecture/actor-data-codec-policy-v1.md) says not to
 serialize an `ActorRef` in its first slice, and that resolving one needs a
-separate decision. Actors in a TenantVM need it already: an actor can only send
+separate decision. The language owner made it on 2027-01-01, with choice A below.
+Actors in a TenantVM need it: an actor can only send
 to another one if somebody gives it the reference.
 
 What the two compilers do today: an `ActorRef` in a frame is a number, and the
@@ -105,7 +107,7 @@ another tenant.
 
 | Choice | Result |
 | --- | --- |
-| **A. Allow it between actors of one TenantVM** (proposed) | Works as today. A tenant can make up a reference to its own actors, and the tenant is the security boundary |
+| **A. Allow it between actors of one TenantVM** (decided) | Works as today. A tenant can make up a reference to its own actors, and the tenant is the security boundary |
 | B. Allow it, and check that the sender was given that reference | Also holds between the actors of a tenant. The runtime keeps a set for each actor |
 | C. Refuse it | Actors of a tenant can only know the ones they spawned |
 
