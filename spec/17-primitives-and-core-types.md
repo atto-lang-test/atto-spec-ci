@@ -117,7 +117,7 @@ Historical Java tests that observed an unwrap panic are evidence for the previou
 
 ## Ownership operations
 
-`rt take`, `rt copy`, `rt borrow`, `rt share` and related forms are defined in [chapter 04](04-ownership-and-memory.md). On Java, using a value after `rt take` is rejected at compile time.
+`rt take`, `rt copy`, `rt borrow`, `share!` and related forms are defined in [chapter 04](04-ownership-and-memory.md). On Java, using a value after `rt take` is rejected at compile time.
 
 Spellings disagree here. Chapter 04 writes `rt borrow mut`, while the Java diagnostic asks for `rt mut borrow`, and the v0.6 grammar still lists `&` and `&mut`, which that same diagnostic refuses (S-26).
 
