@@ -1,12 +1,12 @@
 # What an `.attoi` file contains v1
 
-Status: **PROPOSED**. Only the suffix is decided. Every `.attoi` file that exists today already follows these rules, so accepting them changes no file and no compiler.
+Status: **ACCEPTED** 2027-01-01, see [the decision](../decisions/2027-01-01-attoi-contents.md). Every `.attoi` file that existed then already followed these rules, so accepting them changed no file and no compiler.
 
 ## Problem
 
-Compilers write two kinds of `.attoi` file, one for a library unit and one for an actor. No document says what they have in common, whether the format is text, or what may be added. Only tests read these files so far, so the rules can still be settled without breaking a reader.
+Compilers write two kinds of `.attoi` file, one for a library unit and one for an actor. No document said what they have in common, whether the format is text, or what may be added. Only tests read these files at the time, so the rules could be settled without breaking a reader.
 
-## Proposal
+## Rules
 
 1. An `.attoi` file says what a declaration **means** to Atto code that uses it. What a compiler made of it belongs in `.attoabi`.
 2. It is JSON text that follows the [common rules](#common-rules).
@@ -58,18 +58,18 @@ One library function, shortened from `stdlib/core/ascii.attoi`:
 
 ## Adding to it
 
-- The decided [growth rule 5](../decisions/2027-01-01-actor-image-growth-rules.md) covers the actor files: a new key needs a new `format` value. This proposal applies it to every `.attoi` file.
+- The decided [growth rule 5](../decisions/2027-01-01-actor-image-growth-rules.md) covers the actor files: a new key needs a new `format` value. The same now holds for every `.attoi` file.
 - A compiler keeps writing the oldest format that can describe the source. Files that need nothing new keep their bytes.
 - A reader lists the formats it knows, and may know several.
 - The two formats use different words for the same fact: `may_trap` and `may_panic`. Later formats use `may_panic`.
 
 These have no format yet, and a compiler refuses them today: errors, suspension, generics, default values, classes, ownership other than `copy`, and actors that receive an enum or have fields other than `int`. Each needs its own proposal. This one does not design them.
 
-## Points to decide
+## Two points the owner decided
 
-**1. Should an actor's file list its state?** Recommended: yes, as today. Someone planning an upgrade needs the field names and the versions the actor accepts. But the file then shows the names and starting values of private fields, and [module interfaces](native-module-interfaces-v1.md) says that an `.attoi` has no "private actor state". If this is accepted, that sentence should say that it has no values from a running actor. Atto code still cannot read the fields, and a sender needs only `messages_sha256`. The alternative is to leave the state to `.attoabi`, which already has it. That needs a new actor format and a change in both compilers.
+**1. An actor's file lists its state.** Someone planning an upgrade needs the field names and the versions the actor accepts. The file therefore shows the names and starting values of private fields, but no values from a running actor. Atto code still cannot read the fields, and a sender needs only `messages_sha256`. The alternative was to leave the state to `.attoabi`, which also has it. That needed a new actor format and a change in both compilers.
 
-**2. Should a compiler import `.attoi`?** Recommended: not yet. Source stays the only input. Importing needs the package identity and a way to trust the file, and both are listed as not covered.
+**2. No compiler imports `.attoi` yet.** Source stays the only input. Importing needs the package identity and a way to trust the file, and both are listed as not covered.
 
 ## Alternatives
 

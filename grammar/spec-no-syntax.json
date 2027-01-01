@@ -22,6 +22,7 @@
     "decisions/2026-12-31-upgrade-old-mail-finishes.md",
     "decisions/2027-01-01-actor-image-growth-rules.md",
     "decisions/2027-01-01-actor-refs-in-tenant-messages.md",
+    "decisions/2027-01-01-attoi-contents.md",
     "decisions/2027-01-01-batch-receive-and-urgent-mail.md",
     "decisions/2027-01-01-objects-in-lambdas.md",
     "decisions/2027-01-01-scope-failure-stops-the-body.md",
