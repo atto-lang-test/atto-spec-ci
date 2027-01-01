@@ -27,12 +27,12 @@ val int c = b as int;        // always fits, still written
 3. **A value that does not fit throws `ArithmeticOverflowError`**, the ordinary
    error that `+` on two `i32` values throws. It never wraps and never saturates.
    `value as? i32` gives `None` instead, and `Some` when the value fits.
-4. **Both operands of an arithmetic or comparison operator have the same integer
+4. **Two integer operands of an arithmetic or comparison operator have the same
    type.** For an `i32` named `a`, `a + count` is a compile-time error. The
    program writes `(a as int) + count` or `a + (count as i32)`, which choose
    different widths for the sum. Shift counts keep their own rule.
 
-Conversions to and from floating-point types are not covered.
+Floating-point types are not covered, either in a conversion or next to an integer.
 
 ## Why
 
@@ -84,5 +84,5 @@ Other compilers were not run for this decision.
 
 ## Conformance
 
-`LIT-14` (rules 1 and 4), `LIT-15` (rule 2) and `LIT-16` (rule 3) in
+`LIT-15` (rules 1 and 4), `LIT-16` (rule 2) and `LIT-17` (rule 3) in
 `conformance/arithmetic-v1.json` are new and not executed yet.
