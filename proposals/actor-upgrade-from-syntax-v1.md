@@ -4,6 +4,8 @@ Status: **accepted syntax design** (language owner, 2026-12-31), merged for int-
 Revised 2026-12-31 to match the rules merged since the first version (see [Changes](#changes-in-this-revision)).
 Refines the placeholder syntax in [cbc-verified-hot-upgrade-v1](cbc-verified-hot-upgrade-v1.md) (CBC21) and gives a source form to the migration function that [chapter 27, section 3.3](../spec/27-actor-heaps-stacks-and-hot-upgrade.md) requires.
 
+For a short introduction with examples, see [Change a running actor](../docs/CHANGE_A_RUNNING_ACTOR.md).
+
 ## Problem
 
 A hot upgrade carries an actor's state only when the change can be derived: fields with the same name and type are kept, and new fields start from a literal. Everything else is refused, at compile time where the check exists and always at staging. So today nobody can rename, remove or retype a field, compute a new one, or roll back a schema change, because there is no way to say what should happen.
