@@ -325,5 +325,19 @@ scalar actor profiles of those compilers are not covered by its column.
 | Frames charged to the actor | quota only; suspended receives are JVM objects | **yes**: saved frames and what receives create (#2684, #2750) | suspended receives of general actors (#1375); running ones per serial actor | depth quota |
 | Hot upgrade drain + migrate | **yes** for host Behaviors (legacy Java runtime, `ActorHotUpgradeTest`) and for compiled serial actors with scalar, enum and `ActorRef` state (atto-source.java #4170, #4192); other compiled actors fail closed | **yes** for general actors: derived, `upgrade from` and `downgrade to` | **yes** for general actors: derived, `upgrade from` and `downgrade to` | no |
 | Restart = new incarnation + new heap | **yes** (`SupervisorStrategy`, #3174) | **yes** for general actors, with the last committed state | **yes** for general actors, with the last committed state | no |
-| Drain deadline policy (rule 12) | **yes**: ROLL_BACK, and CANCEL (cancels owned Futures; cleanup runs on N; rolls back after a second deadline) | ROLL_BACK only | ROLL_BACK only | no |
+| Drain deadline policy (rule 12) | **yes**: ROLL_BACK, and CANCEL (cancels owned Futures; cleanup runs on N; rolls back after a second deadline) | **yes** for general actors: ROLL_BACK, and CANCEL for the whole program with `--actor-drain-policy cancel` (cancels receives and their tasks; cleanup runs on N; old mail that is left is counted as lost; rolls back after a second deadline) (atto-source.llvm #2875) | ROLL_BACK only | no |
 | Old mail finishes first (rule 19) | **yes** for host Behaviors and for compiled actors whose message types can be compared (atto-source.java #4223); a directly compiled actor and a saved actor must keep their message type | **yes** for general actors (atto-source.llvm #2749) | **yes** for general actors, atto-source.net #1409 | no |
+
+### Actors inside a tenant VM
+
+They are not covered by the columns above. They are compiled to Wasm by atto-source.rs and run
+in the shared tenant core of atto-source.llvm, which the LLVM, Cranelift, .NET, Java and Graal
+hosts use. So this is the same on all five. Actors that take one `int`, compiled by
+atto-source.llvm itself, cannot be upgraded there yet.
+
+| Item | Tenant core |
+| --- | --- |
+| Hot upgrade | **yes** (atto-source.llvm #2861): all actors of a tenant switch together, in the same process |
+| State schema (rules 15 and 16) | identical schemas only. Any other change is refused, and there is no migration |
+| Old mail finishes first (rule 19) | **yes** (atto-source.llvm #2882). An enum is one message type here, so if one variant changes, all queued messages of that enum are old mail. A `SendError` does not tell `Full` from `Closed` |
+| Drain deadline policy (rule 12) | ROLL_BACK only |
