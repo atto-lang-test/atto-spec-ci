@@ -28,6 +28,12 @@ actor's memory. Exhausting the stack counts as a panic.
 
 **3. Mail that waits in the mailbox is kept** for the restarted actor.
 
+**4. A cleanup that already runs goes on to its end.** A receive may be in its own
+`finally` or `defer` when another one throws. That cleanup is not cut short, as
+[the unwind rules](../language/defer-recover-unwind-v1.md) already say. After it,
+the receive stops at its next wait. The same holds for a task that is cancelled,
+and when the program ends.
+
 ## Three choices to confirm
 
 The implementations made these choices, because something had to happen. Each can
@@ -68,6 +74,11 @@ Checked 2027-01-01 with the same programs on each.
 | Others clean up after a throw | atto-source.llvm#2912 | atto-source.net#1486 | not yet |
 | Nothing cleans up after a panic | yes | yes | not checked here |
 | `tear_down`, newest first, when `main` fails | atto-source.llvm#2912 | atto-source.net#1486 | not checked here |
+| A cleanup that already runs goes on | atto-source.llvm#2912 | yes | not checked here |
+
+A saved actor on LLVM does not restart. When it throws, its tasks clean up, and
+then nothing of the turn is saved. atto-source.rs has neither restarts, `finally`
+in actors nor `tear_down`, and refuses such programs.
 
 ## Not settled here
 
