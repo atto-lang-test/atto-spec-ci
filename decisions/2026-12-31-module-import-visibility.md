@@ -3,9 +3,11 @@
 **Status:** Normative from 2026-12-31. The rule in the first section is the
 language owner's direction. Its details under "Details" and "Selecting from
 another package" were chosen to complete it, and the owner can change them. No
-compiler implements all of it. Cranelift's nominal compiler imports `module`, `class`,
-`struct`, `interface`, `enum`, `actor`, `type` and `fnc` this way
-(atto-source.cranelift #1287).
+compiler implements all of it. The nominal compilers of Cranelift and LLVM import
+`module`, `class`, `struct`, `interface`, `enum`, `actor`, `type` and `fnc` this way
+(atto-source.cranelift #1287, atto-source.llvm #2834). Cranelift also has `pub[pkg]`
+(#1317). Neither has `import trait`, `import const`, or `export pub name;` on a
+separate line yet.
 
 ## Rule
 

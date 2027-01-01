@@ -141,6 +141,10 @@ For `std.io`, `io` (or any other alias) denotes that single library unit's publi
 
 ### 2.1 Mixed-kind selectors with explicit delimited groups
 
+> **Status (2027-01-01):** Cranelift's nominal compiler accepts these lists and the
+> homogeneous shorthand (atto-source.cranelift #1314). Section 2.2 is not implemented
+> there.
+
 An outer pair of parentheses or square brackets may introduce a heterogeneous selection list. An outer delimiter is not required when every top-level item specifies its kind. Same-kind groups may use either kind-first spelling, such as `class (C, D)` or `class [C, D]`, or the earlier kind-inside spelling, such as `(class C, D)` or `[class C, D]`. Parentheses and square brackets are interchangeable at each grouping position independently; each opening delimiter must match its own closing delimiter. All are static syntax, not runtime tuple, array, call or destructuring expressions.
 
 ```atto
