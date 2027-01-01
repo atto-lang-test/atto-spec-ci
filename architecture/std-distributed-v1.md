@@ -255,4 +255,7 @@ Obligations: [`../conformance/std-distributed-v1.json`](../conformance/std-distr
   atto-cluster/atto-storage and atto-eventlog.rs.
 - **Source form (proposed):** a `define durable actor` that implements the
   existing target interface `EventSourced<State, Command, Event>`. No new
-  keyword.
+  keyword. atto-source.java compiles this form
+  ([#4144](https://github.com/atto-lang/atto-source.java/pull/4144)).
+- **Stored format (proposed):** [event-sourced actor storage v1](event-sourced-storage-v1.md),
+  so that every compiler can read the same stream.
