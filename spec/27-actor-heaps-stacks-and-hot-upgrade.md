@@ -250,6 +250,11 @@ A supported actor hot upgrade MUST satisfy the remaining drain, generation, migr
     - `Closed` if generation N+1 cannot read the message. This keeps the wait finite;
     - `Full` if only generation N+1 can read it. The sender may try again.
 
+    The type of a request (`UnaryRequest<T>`) includes the answer `T` its caller was
+    promised. A request whose fields or answer type changed is old mail, and the code that
+    takes a request also answers it. A caller therefore gets one answer or an error, and
+    never an answer of another type.
+
     If the deadline expires with policy **cancel**, old mail that is left is a counted,
     reported loss. With policy **roll back**, generation N keeps all of it.
 
