@@ -42,7 +42,7 @@ until distinct ownership proofs are implemented. They must produce errors
 
 These are limits of ABI v1, not rules of the language. What a lambda may capture
 is decided in [objects in lambdas](../decisions/2027-01-01-objects-in-lambdas.md).
-Where a function value may be kept is proposed in
+Where a function value may be kept is decided in
 [stored function values](../decisions/2027-01-01-stored-function-values.md).
 
 An Atto function value may be represented by a compiler-private callable, but

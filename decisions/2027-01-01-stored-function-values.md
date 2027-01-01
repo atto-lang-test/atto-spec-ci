@@ -1,8 +1,8 @@
 # Decision 2027-01-01: where a function value may be kept
 
-**Status: PROPOSED.** Claude wrote this proposal. The language owner told Claude
-to settle the question and can change the answer. Support is recorded per backend
-below.
+**Status:** Normative from 2027-01-01. Decided by the language owner, on a proposal
+by Claude. The owner confirmed the main rule; Claude wrote the details. Support is
+recorded per backend below.
 
 ## The question
 
