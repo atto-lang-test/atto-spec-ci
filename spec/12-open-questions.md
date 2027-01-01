@@ -65,6 +65,7 @@ This ledger keeps conflicting historic contracts visible until backed by reviewe
 | S-73 | Whether an actor may use an enum declared in its own file when the enum is not its mail type | **Decided 2026-12-31:** yes, for an enum that holds only plain data. Functions, classes, interfaces and aliases of the file stay isolated where a backend isolates them. See [decisions/2026-12-31-plain-data-enums-in-actors.md](../decisions/2026-12-31-plain-data-enums-in-actors.md) |
 | S-74 | Which operation divides two `u64` values into a whole number | **Decided 2026-12-31:** `Integer.div_trunc` takes two values of any one integer type and returns that type. See rule 4 of [decisions/2026-12-31-sized-integer-division.md](../decisions/2026-12-31-sized-integer-division.md) |
 | S-75 | How a program starts and joins an operating system thread | Proposed in [chapter 30](30-native-threads.md): `thread.create(entry, argument) with { … }`, `run()` and a suspending `join()`, separate heaps, no `_blocking` form. The owner settled the form on 2026-12-31 |
+| S-76 | How typed messages cross into a TenantVM, and whether an `ActorRef` may be in one | **Proposed** in [tenant actor messages v1](../proposals/tenant-actor-messages-v1.md): frames of wire version 2 with the shapes `O`, `R` and `N`, one JSON form, and an `ActorRef` only between actors of one TenantVM |
 
 **Observed on 2026-11-03** ([chapter 19](19-observed-status-2026-11-03.md)): for S-01, both Java and LLVM accept only `: T { }` and `-> T { }` on free functions. For S-14, the Java launcher refuses `.atto` files.
 
