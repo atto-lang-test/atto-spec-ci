@@ -4,8 +4,10 @@
 go ahead with the recommendation. Resolves S-73.
 
 **Amended 2027-01-01.** The owner said that the answer must not depend on the backend,
-and that the ownership rules must be right in every compiler. The details below were
-chosen to complete that, and the owner can change them. New since 2026-12-31: `double`
+and that the ownership rules must be right in every compiler. The details below complete
+that. The owner was asked about them on the same day and left the decision to the sessions
+that worked on it, so this is not an explicit yes to each point, and the owner can change
+them. New since 2026-12-31: `double`
 and the `ActorRef` of a declared actor are plain data, the same rule covers mail and the
 arguments of `init`, `untrusted` actors are decided, and the ownership rules are written
 down. The owner agreed to the `ActorRef` separately on 2027-01-01.
