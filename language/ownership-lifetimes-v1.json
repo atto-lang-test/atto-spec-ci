@@ -98,12 +98,21 @@
     {
       "id": "loop-backedge-move",
       "area": "control-flow",
-      "source": "while take! limit > 0 { break; }",
-      "rule": "repeated positions cannot move outer owner",
+      "source": "while ready() { consume(take! owner); }",
+      "rule": "a later round must not reach an outer owner that an earlier round moved",
       "expected_outcome": "compile_reject",
       "source_kind": "illustrative_fragment",
       "proof_state": "NOT_EXECUTED",
       "precedent": "partial-rust-wasm-pr-139-or-157"
+    },
+    {
+      "id": "loop-move-then-break",
+      "area": "control-flow",
+      "source": "while ready() { consume(take! owner); break; }",
+      "rule": "a move of an outer owner is allowed when every path from it leaves the loop",
+      "expected_outcome": "compile_accept",
+      "source_kind": "illustrative_fragment",
+      "proof_state": "NOT_EXECUTED"
     },
     {
       "id": "actor-send-owned",
