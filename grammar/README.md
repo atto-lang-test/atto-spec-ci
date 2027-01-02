@@ -30,6 +30,9 @@ Rules:
   documents whose syntax is proposed but not accepted; map them when it is.
   `unreviewed` lists the documents nobody has compared with the grammar yet,
   and may only shrink.
+  Most documents under `proposals/` are drafts and are not classified; the
+  test only asks that a proposal whose status says its syntax is accepted is
+  mapped.
 - `tests/grammar-acceptance.test.mjs` runs the grammar on examples from the
   spec. Add a row when you change an operator, a statement form or a rule
   about what must be rejected.
