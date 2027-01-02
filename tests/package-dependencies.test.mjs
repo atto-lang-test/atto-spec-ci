@@ -136,6 +136,30 @@ for (const c of registry.imports) {
   });
 }
 
+for (const c of registry.programs) {
+  test(`program: ${c.id}`, () => {
+    const packages = {};
+    for (const [file, text] of Object.entries(c.files)) {
+      const folder = file.split('/')[0];
+      if (!file.endsWith('/.atto.pkg.toml')) continue;
+      const pick = (key) => text.match(new RegExp(`^${key} = "(.*)"$`, 'm'))[1];
+      const dependencies = Object.fromEntries([...text.matchAll(/^"(.*)" = \{ path = "(.*)" \}$/gm)].map((m) => [m[1], { path: m[2] }]));
+      packages[folder] = { name: pick('name'), version: pick('version'), dependencies, namespaces: { default: pick('default') } };
+    }
+    assert.ok(c.entry in c.files);
+    assert.deepEqual(graph({ packages }).cycles, c.cycles);
+    // Each import names a listed package, and that package has the file.
+    for (const [file, text] of Object.entries(c.files)) {
+      for (const [, name] of text.matchAll(/ from pkg '(.*)';$/gm)) {
+        const from = packages[file.split('/')[0]];
+        assert.ok(name in from.dependencies, `${file}: ${name}`);
+        const [folder, target] = Object.entries(packages).find(([, p]) => p.name === name);
+        assert.ok(`${folder}/${target.namespaces.default}` in c.files);
+      }
+    }
+  });
+}
+
 for (const c of registry.npmNames) {
   test(`npm name: ${c.name}`, () => {
     assert.match(c.name, NAME);

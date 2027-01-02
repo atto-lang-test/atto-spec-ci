@@ -4270,6 +4270,27 @@
       "error": "E_PACKAGE_UNDECLARED"
     }
   ],
+  "programs": [
+    {
+      "id": "cycle-through-root",
+      "entry": "app/src/main.atto",
+      "files": {
+        "app/.atto.pkg.toml": "[package]\nname = \"@acme.bar.app\"\nversion = \"1.0.0\"\n\n[dependencies]\n\"@acme.bar.baz\" = { path = \"../baz\" }\n\n[namespaces]\ndefault = \"src/lib.atto\"\n",
+        "app/src/main.atto": "import fnc answer from pkg '@acme.bar.baz';\n\npub fnc main(): int { return answer(); }\n",
+        "app/src/lib.atto": "use default namespace;\n\npub fnc base(): int { return 41; }\n",
+        "baz/.atto.pkg.toml": "[package]\nname = \"@acme.bar.baz\"\nversion = \"1.0.0\"\n\n[dependencies]\n\"@acme.bar.app\" = { path = \"../app\" }\n\n[namespaces]\ndefault = \"src/lib.atto\"\n",
+        "baz/src/lib.atto": "use default namespace;\n\nimport fnc base from pkg '@acme.bar.app';\n\npub fnc answer(): int { return base() + 1; }\n"
+      },
+      "value": 42,
+      "cycles": [
+        [
+          "@acme.bar.app",
+          "@acme.bar.baz",
+          "@acme.bar.app"
+        ]
+      ]
+    }
+  ],
   "npmNames": [
     {
       "name": "@acme.net.http",
