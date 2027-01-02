@@ -1,10 +1,23 @@
 # Extension methods v1 — TARGET fixtures
 
-**Status: PROPOSED / NOT_EXECUTED.** These files specify the behavior proposed in [extension methods v1](../../../proposals/extension-methods-v1.md). No compiler has run them.
+**Status: PROPOSED.** These files specify the behavior proposed in [extension methods v1](../../../proposals/extension-methods-v1.md). They are not run in CI. The executable cases are in [atto-platform-conformance](https://github.com/atto-lang/atto-platform-conformance/tree/main/fixtures/extension-methods-v1).
 
-Each file is an independent case. `support/` holds the modules they import and is not a case. The `rule` and `expect` comments repeat the table below.
+On 2027-01-01 they were run once by hand, with local builds of atto-source.rs `main` at `0696f4a8f` and atto-source.llvm `main` at `0e0dd1caf`: 19 of 28 gave the expected result on Rust/Wasm and 18 on LLVM. The others were not tested:
+
+- Eight cases import `Point`. Neither compiler can import a struct that has private fields or an out-of-line `mtd`.
+- `reject-generic-late-binding` is rejected by both, but not clearly for the listed reason.
+- `reject-owned-receiver` uses a `pub` struct field, which LLVM does not parse.
+
+Each file is an independent case with a `main`. Where the table gives no result, `main` only makes the file a complete program. `support/` holds the modules they import and is not a case. The `rule` and `expect` comments repeat the table below.
 
 A rejecting fixture must fail for the listed reason and emit no artifact. A parse failure because `extension` is unsupported does **not** count as a pass. Where the table says "existing" or "ordinary", this proposal reuses the compiler's current diagnostic and does not name a new one.
+
+**Decided and provisional results.** The language owner decided two points on 2026-12-25 ([section 14](../../../proposals/extension-methods-v1.md#14-decisions)). A conformance runner may enforce them now:
+
+- An extension name that collides with an accessible member is a compile error: `reject-shadow-member`, `reject-alias-shadows-member` and `reject-reserved-name`.
+- The declaration spelling `pub extension mtd (T self) name(...)`, which the fixtures and support files use.
+
+Every other result in the table follows a rule that is still PROPOSED and may change.
 
 | Fixture | Rule | Expected result |
 | --- | --- | --- |

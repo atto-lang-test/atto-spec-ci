@@ -6,3 +6,7 @@ import type Point from "./support/shapes.atto";
 extension mtd (Point self) sum(int extra): int {
     return self.x + extra;
 }
+
+pub fnc main(): int {
+    return 0;
+}

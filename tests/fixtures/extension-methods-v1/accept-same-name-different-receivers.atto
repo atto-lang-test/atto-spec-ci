@@ -7,3 +7,7 @@ import extension is_even from "./support/shape_ext.atto";
 fnc check(int n, Point p): bool {
     return n.is_even() && p.is_even();
 }
+
+pub fnc main(): int {
+    return 0;
+}
