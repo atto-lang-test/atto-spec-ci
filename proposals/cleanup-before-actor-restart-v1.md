@@ -72,9 +72,9 @@ Checked 2027-01-01 with the same programs on each.
 
 | | Cranelift and LLVM | .NET | Java |
 |---|---|---|---|
-| Others clean up after a throw | atto-source.llvm#2912 | yes | yes; rules A to C with atto-source.java#4338 |
+| Others clean up after a throw | atto-source.llvm#2912 | yes | atto-source.java#4338 |
 | Nothing cleans up after a panic | yes | yes | not checked here |
-| `tear_down`, newest first, when `main` fails | atto-source.llvm#2912 | yes | not checked here |
+| `tear_down`, newest first, when `main` fails | atto-source.llvm#2912 | yes | not yet: a follow-up to atto-source.java#4338 |
 | A cleanup that already runs goes on | atto-source.llvm#2912 | yes | atto-source.java#4338 |
 
 A saved actor on LLVM does not restart. When it throws, its tasks clean up, and
