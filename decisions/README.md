@@ -45,6 +45,7 @@ a later decision supersedes an earlier one by reference.
 | 2027-01-01 | [`define type X = T`, and a bare `{x: int}` type is closed](2027-01-01-type-definitions-and-bare-shapes.md) | — |
 | 2027-01-01 | [Batch receive and urgent mail](2027-01-01-batch-receive-and-urgent-mail.md) | S-77, S-78 |
 | 2027-01-01 | [How the native actor image may grow](2027-01-01-actor-image-growth-rules.md) | — |
+| 2027-01-01 | [What an `.attoi` file contains](2027-01-01-attoi-contents.md) | open point of the actor image decision |
 | 2027-01-01 | [`with <...>` is the clause for compile-time arguments](2027-01-01-type-argument-clause.md) | rules 11 and 12 of the grammar corpus decision (spelling) |
 | 2027-01-01 | [A message may hold an `ActorRef` of the same TenantVM](2027-01-01-actor-refs-in-tenant-messages.md) | S-76 |
 | 2027-01-01 | [Socket reads and writes, and file changes, need `mut`](2027-01-01-socket-reads-need-mut.md) | — |
