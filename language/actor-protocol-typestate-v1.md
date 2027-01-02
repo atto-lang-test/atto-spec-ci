@@ -66,7 +66,7 @@ define protocol Counting as
   terminal state Done
 end
 
-define class Start implements UnaryRequest<bool> as pub val int from; end
+define class Start implements UnaryRequest<bool> as pub val int base; end
 define class Add implements UnaryRequest<int> as pub val int n; end
 define class Finish implements UnaryRequest<String> as pub val int code; end
 
@@ -74,8 +74,8 @@ susp fnc talk(): Result<String, RequestError> {
   val idle = await spawn Counter();
   val (started, running) = (await idle.call(new Start(40)))?;
   val (sum, more) = (await running.call(new Add(2)))?;
-  val (text, done) = (await more.call(new Finish(0)))?;
-  done.complete_protocol();
+  val (text, ended) = (await more.call(new Finish(0)))?;
+  ended.complete_protocol();
   return Ok(text);
 }
 ```
