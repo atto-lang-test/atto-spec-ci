@@ -346,7 +346,10 @@ define serial actor Percent as
 end
 ```
 
-Here 80 is illustrative. At 100 MHz this actor would answer 1.25 million messages a second.
+Here 80 is illustrative. This turn needs at least 70 cycles: 4 for the product and then 66 for the
+division. At 100 MHz and 80 cycles the actor would answer 1.25 million messages a second. The Rust
+compiler so far accepts only handlers that answer from `handle_state`, so there the calculation has
+to be written inside one.
 
 ### Reasons for the decisions
 
