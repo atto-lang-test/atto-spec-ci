@@ -723,8 +723,7 @@
         "send_stmt",
         "set_expr",
         "set_stmt",
-        "spawn_stmt",
-        "try_stmt"
+        "spawn_stmt"
       ]
     },
     {
@@ -1478,7 +1477,6 @@
         "set_stmt",
         "spawn_stmt",
         "statement",
-        "try_stmt",
         "val_decl"
       ]
     },
@@ -1535,8 +1533,7 @@
         "send_stmt",
         "set_expr",
         "set_stmt",
-        "spawn_stmt",
-        "try_stmt"
+        "spawn_stmt"
       ]
     },
     {
