@@ -73,16 +73,35 @@ Checked 2027-01-01 with the same programs on each.
 | | Cranelift and LLVM | .NET | Java |
 |---|---|---|---|
 | Others clean up after a throw | atto-source.llvm#2912 | yes | atto-source.java#4338 |
-| Nothing cleans up after a panic | yes | yes | not checked here |
+| Nothing cleans up after a panic | yes | yes | yes |
 | `tear_down`, newest first, when `main` fails | atto-source.llvm#2912 | yes | atto-source.java#4371 |
 | A cleanup that already runs goes on | atto-source.llvm#2912 | yes | atto-source.java#4338 |
+| `on_start` and `tear_down` may wait | yes; atto-source.llvm#3055 fixes a crash at the end of a failed program | yes | atto-source.java#4428 |
+| `get_done()` fails after a `tear_down` that failed | not yet | not yet | yes |
+| Exit status after an actor has failed for good and `main` returned | 2 | 2 | the value of `main` |
 
 A saved actor on LLVM does not restart. When it throws, its tasks clean up, and
 then nothing of the turn is saved. atto-source.rs has neither restarts, `finally`
 in actors nor `tear_down`, and refuses such programs.
 
+## Hooks that wait
+
+`susp on_start` and `susp tear_down` may wait, and may start tasks. Every compiler
+with actors in the table does this, except that an `init` with arguments cannot wait
+on Java.
+
+- While such a hook runs, the actor takes no mail and no upgrade.
+- The actor is ready when `on_start` has ended. If it fails, the actor never becomes
+  ready and ends. A stop that comes meanwhile cancels `on_start`, and `tear_down`
+  does not run.
+- A wait ends a step here too: what the hook wrote is kept, and its messages go out.
+- `actor.stop()` does not wait for `tear_down`. `await actor.get_done()` does.
+
 ## Not settled here
 
+- **The exit status after an actor has failed for good.** The compilers differ, see
+  the table. Status 2 is proposed here: with the value of `main`, a program that
+  lost an actor looks like a success.
 - Whether a program can set the 5 seconds, per actor or for the whole program.
 - Supervisors that stop several children for one failure (`#one_for_all`,
   `#rest_for_one`).
