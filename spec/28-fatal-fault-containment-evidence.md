@@ -6,7 +6,7 @@
 
 | Failure class | Examples | Minimum credible containment mechanism | Claim allowed without physical guest evidence? |
 | --- | --- | --- | --- |
-| `guest-panic` | Explicit `panic`, failed `unwrap()` | Actor incarnation generation fence, supervisor CONTROL path, independent receive stack | No |
+| `guest-panic` | Explicit `panic`, failed `expect(msg)` | Actor incarnation generation fence, supervisor CONTROL path, independent receive stack | No |
 | `guest-stack-quota` | Actor recursion exceeding a checked quota, including runtime frames | Guarded native stack or bounded explicit frames plus independent emergency unwind stack | No |
 | `guest-memory-bounds` | Checked array/arena bounds trap | Checked lowering or protected linear memory with an actor-local recovery boundary | No |
 | `actor-oom` | Actor arena allocation quota exhausted | Charge before allocation; allocation failure as an actor value/control failure; no unbounded fallback allocator | No |
