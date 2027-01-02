@@ -4,3 +4,7 @@ declare actor Worker;
 
 extension mtd (Worker self) poke(): void {
 }
+
+pub fnc main(): int {
+    return 0;
+}

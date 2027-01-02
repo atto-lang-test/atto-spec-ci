@@ -10,7 +10,7 @@ import {existsSync, readFileSync, writeFileSync} from "node:fs";
 
 const text = readFileSync("grammar/grammar.ebnf", "utf8");
 const firstProduction = text.search(/^[a-z_][a-z0-9_]*\s*=/m);
-const docRe = /((?:language|spec|decisions|architecture)\/[A-Za-z0-9_\-/]+(?:\.[A-Za-z0-9_\-]+)*?\.md)/g;
+const docRe = /((?:language|spec|decisions|architecture|proposals)\/[A-Za-z0-9_\-/]+(?:\.[A-Za-z0-9_\-]+)*?\.md)/g;
 const mapping = new Map();
 const add = (doc, name) => {
   if (!mapping.has(doc)) mapping.set(doc, new Set());

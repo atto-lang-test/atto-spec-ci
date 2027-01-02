@@ -104,7 +104,7 @@ For a sender, or for someone planning an upgrade. Format `atto-actor-interface-i
 - `messages_sha256` is the SHA-256 of `atto-actor-interface-int-v1:messages`, a zero byte, and the first line with its newline. `state_sha256` uses `:state` and the lines from `"state"` to `"downgrades_to"`. A change inside a handler moves neither.
 - `not_covered` lists what the file does not say.
 
-Only the suffix `.attoi` is decided. What such a file contains, and whether it is text, is still open ([module interfaces](native-module-interfaces-v1.md)). This section records what the compilers write today and does not decide that.
+This format is [accepted](../decisions/2027-01-01-attoi-contents.md). The rules it shares with other `.attoi` files are in [what an `.attoi` file contains](attoi-contents-v1.md).
 
 ## Other formats
 

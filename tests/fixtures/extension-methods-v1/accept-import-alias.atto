@@ -6,3 +6,7 @@ import extension is_even as other_is_even from "./support/other_ints.atto";
 fnc check(int n): bool {
     return n.is_even() && !n.other_is_even();
 }
+
+pub fnc main(): int {
+    return 0;
+}
