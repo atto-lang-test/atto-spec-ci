@@ -72,7 +72,7 @@ Do not use an `Option` tag as an in-band magic index.
 ## Compatibility and staged activation (2026-11 candidate)
 
 The signatures above define the **future normative target**, not the behavior
-silently enabled in every existing compiler or every `.ores` / `.atto` file.
+silently enabled in every existing compiler or every `.atto` file.
 
 1. **Legacy deployed source:** `Array/List.get(int)` on existing Java/LLVM
    compiler lanes returns a scalar element and uses its existing checked,
@@ -104,7 +104,7 @@ not overloads differentiated solely by expected return type.
 `pop() eq None`; a present element that itself contains `None` is still
 `Some(None)`. `Option<Option<T>>` never flattens automatically.
 `map` preserves the outer Option layer; `and_then` is an explicit
-operation. `unwrap()` is an explicit potentially panicking assertion;
+operation. `unwrap()` is an explicit assertion that throws on `None`;
 `unwrap_or` and `match` are the preferred recoverable accesses.
 Absent entries must not be represented by `null`, a zero address, index
 `-1`, or host-language exceptions.
@@ -190,7 +190,7 @@ boundary, not silently wrap.
 | `E_SHARE_NOT_FROZEN` | View used as proof of deep immutable Share |
 | `E_COPY_REQUIRED` | Materializing a move-only element as an implicit copy |
 
-The historical [candidate conformance contract](https://github.com/ores-truffle-oreslang/oreslang-platform-conformance/tree/main/contracts/v1/safe-collection-access-v1)
+The historical [candidate conformance contract](https://github.com/atto-lang/atto-platform-conformance/tree/main/contracts/v1/safe-collection-access-v1)
 has source-free READ/WRITE/Option/actor-boundary checks and proposed
 positive/negative `.atto` fixtures. Neither that model nor a backend
 which rejects the grammar with `E_UNSUPPORTED` constitutes implementation
