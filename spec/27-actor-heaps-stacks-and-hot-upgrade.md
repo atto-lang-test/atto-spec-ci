@@ -330,6 +330,9 @@ These rules are numbered after rule 20, so that existing references stay valid.
     under rules 22 and 23, like a canary that failed, and starts again with an empty
     restart count. If it already runs the code of the kept state, that state is
     installed and the trial is over. If the code then fails for good again, the actor ends.
+    A third version that was already published for the actor comes first: the actor takes
+    it up with its last committed state (rule 16), and the trial goes on. If that
+    migration fails, it goes back as above.
 25. **Losses.** Whenever the kept state is installed, the number of committed turns that
     had changed the state since is reported. If an actor goes back by itself, mail that
     its earlier code cannot read is a counted, reported loss. Mail that it has sent and
