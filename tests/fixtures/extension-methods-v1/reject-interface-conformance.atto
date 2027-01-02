@@ -17,3 +17,7 @@ fnc read_score(HasScore value): int {
 fnc check(Point p): int {
     return read_score(p);
 }
+
+pub fnc main(): int {
+    return 0;
+}

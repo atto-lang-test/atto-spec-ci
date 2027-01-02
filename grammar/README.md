@@ -26,9 +26,13 @@ Rules:
   `node tools/generate-grammar-coverage.mjs`.
   `tests/grammar-spec-coverage.test.mjs` fails when a document under
   `spec/`, `language/` or `decisions/` is neither mapped nor classified in
-  [`spec-no-syntax.json`](spec-no-syntax.json). That file also lists the
-  documents nobody has compared with the grammar yet; the list may only
-  shrink.
+  [`spec-no-syntax.json`](spec-no-syntax.json). Its `candidate` list holds
+  documents whose syntax is proposed but not accepted; map them when it is.
+  `unreviewed` lists the documents nobody has compared with the grammar yet,
+  and may only shrink.
+  Most documents under `proposals/` are drafts and are not classified; the
+  test only asks that a proposal whose status says its syntax is accepted is
+  mapped.
 - `tests/grammar-acceptance.test.mjs` runs the grammar on examples from the
   spec. Add a row when you change an operator, a statement form or a rule
   about what must be rejected.

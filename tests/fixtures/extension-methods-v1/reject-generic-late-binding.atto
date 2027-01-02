@@ -10,3 +10,7 @@ fnc check<T>(T value): bool {
 fnc use_check(): bool {
     return check<int>(2);
 }
+
+pub fnc main(): int {
+    return 0;
+}

@@ -5,3 +5,7 @@ import extension hidden from "./support/ints.atto";
 fnc check(int n): int {
     return n.hidden();
 }
+
+pub fnc main(): int {
+    return 0;
+}

@@ -27,10 +27,10 @@ What CBC21 does **not** borrow: Par's deadlock-freedom argument depends on linea
 **Commit is the per-actor publication of spec/27 §3.3 item 17**: one atomic switch installs the new code generation, the new heap and the new epoch. Consequently:
 
 - **Before publication**, every refusal (decline, overrun, drain deadline, budget) returns the old state *linearly and untouched*, and scrubs the staged heap (§3.3 item 18). This is the *abort* branch.
-- **After publication**, generation N's state is consumed. A downgrade is a fresh upgrade N+1 → N. It requires a declared reverse migrator or a compatible schema, otherwise it fails with `RollbackUnavailable` (#662 §5). Retaining old code or state is not proof that downgrading is safe.
-- A canary is a population-level concern (#664). For an actor whose schema changes, a canary that expects to return canaried actors to N must declare a reverse migrator. Without one, the only choices are promote-all or abort-before-first-turn. CBC21 does **not** require an actor to retain its old heap across a whole canary; that would be a spec change to chapter 27 and #662, requiring owner review.
+- **After publication**, generation N's state is consumed. A downgrade is a fresh upgrade N+1 → N. Once the state has changed, it requires a declared reverse migrator or a compatible schema, otherwise it fails with `RollbackUnavailable` (#662 §5). Before that, the kept state of spec/27 §3.5 is installed again, exactly. Retaining old code or state is not proof that downgrading is safe later.
+- A canary is a population-level concern (#664). For an actor whose schema changes, a canary that expects to return canaried actors to N must declare a reverse migrator. Without one, the only choices are promote-all or abort-before-first-turn. Since the [owner decision of 2027-01-01](../decisions/2027-01-01-upgrade-keeps-old-state.md), an actor also keeps its state from before the upgrade until the new code has proven itself (spec/27 §3.5). That is a safety net for wrong migrations and failing code. It does not replace the reverse migrator, because installing it loses the work done since.
 
-The memory overlap is therefore bounded to the copy-then-switch window: old heap + new heap ≤ the actor's heap budget (CBC05). It is refused *before the old heap is touched* when unavailable.
+The overlap of two **heaps** is therefore bounded to the copy-then-switch window: old heap + new heap ≤ the actor's heap budget (CBC05). It is refused *before the old heap is touched* when unavailable. The kept state needs memory for longer. It is charged too, but an upgrade is not refused for it: without room there is no trial.
 
 ## Illustrative surface (non-normative)
 
@@ -79,7 +79,7 @@ end
 
 ### HU-L — linear authoritative state
 
-- **HU-L1** Exactly one authoritative state exists at every point of the upgrade: before publication it is the old heap, after publication the new heap.
+- **HU-L1** Exactly one authoritative state exists at every point of the upgrade: before publication it is the old heap, after publication the new heap. The kept state of spec/27 §3.5 is not authoritative. No guest code can reach it, and installing it again ends the authority of the state that it replaces.
 - **HU-L2** `migrate` consumes `own Old` exactly once. Every exit path either yields `New` (continuing to publication) or returns authority over the old state unchanged (abort). TX-05/TX-06 apply on normal, error, panic and cancellation exits.
 - **HU-L3** Abort before publication leaves the old heap bit-identical, keeps generation N installed and scrubs the staged heap.
 - **HU-L4** No path from a published state reinstalls generation N except a fresh upgrade with a reverse migrator.
@@ -132,7 +132,7 @@ Every negative fixture must parse, include a paired positive, exercise the named
 - **HU05** A `migrate` that reads `old` after moving it, or that returns `old` while also yielding `New`, is rejected. (negative)
 - **HU06** A `migrate` with I/O, `await` or unbounded allocation is rejected. (negative)
 - **HU07** A `migrate` with a failure path returns the old state; the runtime receipt shows the old heap digest unchanged. (positive)
-- **HU08** A post-publication downgrade without a reverse migrator yields `RollbackUnavailable`; with one, it runs as a fresh upgrade. (positive and negative)
+- **HU08** A downgrade without a reverse migrator yields `RollbackUnavailable` once a turn has changed the published state; before that, it installs the kept state. With a reverse migrator and changed state, it runs as a fresh upgrade. (positive and negative)
 - **HU09** A queued message whose type changed without a conversion runs on generation N before the switch. It is not dropped and not delivered to N+1. (positive)
 - **HU10** A live session whose state graph has no simulation map into N+1 is settled with a generation-fenced failure or waited out; a valid map is accepted. (positive and negative)
 - **HU11** A stale N reply cannot settle an N+1 request. (negative)
@@ -145,6 +145,12 @@ Every negative fixture must parse, include a paired positive, exercise the named
 - **HU18** A queued message whose type name is unchanged but whose nested type changed runs on generation N before the switch. Once the upgrade is under way, a new send of the old message returns a typed error. (positive and negative)
 - **HU19** An upgrade that changes only comments, method bodies or the order of state fields carries every field. (positive)
 - **HU20** The message type is an enum and the new version adds a variant. Queued messages of unchanged variants are delivered as the same variant, even if discriminants moved. A queued message whose own variant was removed or changed runs on generation N before the switch. If the deadline expires first under the roll-back policy, generation N stays. (positive and negative)
+- **HU21** A `migrate` that completes with a wrong state is taken back before a turn has changed that state. The actor has its exact old state, also after a restart on N+1. (positive)
+- **HU22** Generation N+1 uses up the restart budget, or its start hook fails. The actor runs on generation N and does not end. (positive)
+- **HU23** An operator's downgrade whose reverse migrator fails leaves N+1 and its state installed. A request to lose at most fewer changes than were made is refused; one that names enough installs the kept state and reports the number. (positive and negative)
+- **HU24** A reverse migrator returns a state on which generation N fails for good. The kept state is installed once, with a report. (positive)
+- **HU25** After enough completed receives and time, the kept state is released and its memory refunded once. A later downgrade is a migration. (positive)
+- **HU26** Without memory for the kept state the upgrade is published without a trial, and this is reported. When memory gets short, kept states are released. (positive)
 
 ## Executable reference (abstract, SMT)
 
@@ -172,7 +178,7 @@ Status: **BOUNDED_VERIFIED** only for this abstract model within its stated assu
 
 1. Owner review of the commit-point reading and of whether HU-P2 session simulation belongs in v1 or v2.
 2. Reconcile with #665 (header and branching syntax), chapter 27 §3.3 and #662. Choose the `upgrade`/`migrate`/`reverse` spelling.
-3. Write the conformance fixtures HU01–HU20 in `atto-platform-conformance` (paired positives and negatives, no `.py`).
+3. Write the conformance fixtures HU01–HU26 in `atto-platform-conformance` (paired positives and negatives, no `.py`).
 4. Add the typed HIR/MIR obligations: descriptor diff, `migrate` totality, linear discharge, effect-row subset.
 5. Build a guest slice on Java, Rust and LLVM against the existing runtime refusals (#2146, #2145).
 6. Collect exact-head stepful CI receipts.
