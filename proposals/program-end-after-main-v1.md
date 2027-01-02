@@ -1,6 +1,7 @@
 # What happens to actors when `main` ends
 
-Status: **PROPOSED** 2026-12-31, for the language owner to confirm (S-68). No
+Status: **Rule 1 is confirmed** by the language owner on 2027-01-01: when `main` returns,
+actors finish their work. Rules 2 to 7 are still **PROPOSED** (2026-12-31, S-68). No other
 chapter settles this today. Chapter 13 gives the stop order for a supervisor's
 subtree, but not when a program starts stopping, and `language/actor-spawns-effect-v1.md` says a parent that
 ends "cancels or drains" its children, without saying which.
