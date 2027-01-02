@@ -182,8 +182,22 @@ A supported actor hot upgrade MUST satisfy the remaining drain, generation, migr
     carries `(incarnation, code generation)` and resumes only with that generation.
 12. The drain, including the old mail of rule 19, has one deadline. When it expires, the upgrade policy decides:
     - **cancel:** cancel the remaining generation-N invocations at their next
-      safepoint; defers run within the unwind reserve; or
+      safepoint; defers run within the unwind reserve. This cleanup has a time limit too
+      (see below); or
     - **roll back:** abandon the upgrade, keep generation N and resume admission.
+
+    After a **cancel**, the cancelled invocations finish their cleanup on generation N. They
+    get the same time once more, counted from the cancel:
+    - when they have ended, the upgrade goes on. What their cleanup wrote to the state is
+      part of the state that moves;
+    - if the time runs out first, the upgrade is abandoned as under **roll back**, and this
+      is reported. What was cancelled stays cancelled, and its cleanup runs to its end on
+      generation N, which handles mail again as before the upgrade;
+    - nothing is cancelled a second time. So under either policy, an upgrade waits for
+      generation N at most twice its deadline.
+
+    Open: whether old mail is given up at the cancel, or only at the switch. In the second
+    case, no mail is lost when the cleanup runs out of time. Runtimes differ (section 7).
 
     The supervisor chooses the policy. Waiting never blocks a carrier.
 13. Generation-N and generation-N+1 invocations never run at the same time on one
@@ -375,6 +389,10 @@ types: [one release plan](../proposals/actor-release-plan-v1.md).
    in order. Mail behind it runs on generation N+1. If the deadline expires first under
    the roll-back policy, generation N stays and no mail is lost. A later send of such a
    message returns a typed error.
+
+   Under the cancel policy, generation N+1 starts only after the cleanup of every cancelled
+   invocation has ended. If that takes longer than the deadline once more, generation N
+   stays, the cleanup still finishes, and the actor handles mail again.
 8. A restart's new incarnation cannot be reached through handles, tickets or
    continuations bound to the old one. A `spawn` reference reaches the new incarnation.
 9. Actor B cannot read or write actor A's heap using a reference captured
@@ -420,7 +438,7 @@ scalar actor profiles of those compilers are not covered by its column.
 | Frames charged to the actor | quota only; suspended receives are JVM objects | **yes**: saved frames and what receives create (#2684, #2750) | suspended receives of general actors (#1375); running ones per serial actor | depth quota |
 | Hot upgrade drain + migrate | **yes** for host Behaviors (legacy Java runtime, `ActorHotUpgradeTest`) and for compiled serial actors with scalar, enum and `ActorRef` state (atto-source.java #4170, #4192); other compiled actors fail closed | **yes** for general actors: derived, `upgrade from` and `downgrade to` | **yes** for general actors: derived, `upgrade from` and `downgrade to` | no |
 | Restart = new incarnation + new heap | **yes** (`SupervisorStrategy`, #3174) | **yes** for general actors, with the last committed state | **yes** for general actors, with the last committed state | no |
-| Drain deadline policy (rule 12) | **yes**: ROLL_BACK, and CANCEL (cancels owned Futures; cleanup runs on N; rolls back after a second deadline) | **yes** for general actors: ROLL_BACK, and CANCEL, chosen for one deploy with `atto-deploy stage --drain-policy` or for the whole program with `--actor-drain-policy` (cancels receives and their tasks; cleanup runs on N; old mail that is left is counted as lost; rolls back after a second deadline) (atto-source.llvm #2875, #2887) | ROLL_BACK only | no |
+| Drain deadline policy (rule 12) | **yes**: ROLL_BACK, and CANCEL (cancels owned Futures; cleanup runs on N; rolls back after a second deadline, and then still has its old mail) | **yes** for general actors: ROLL_BACK, and CANCEL, chosen for one deploy with `atto-deploy stage --drain-policy` or for the whole program with `--actor-drain-policy` (cancels receives and their tasks; cleanup runs on N; old mail that is left is counted as lost at the cancel; rolls back after a second deadline) (atto-source.llvm #2875, #2887) | **yes** for general actors: ROLL_BACK, and CANCEL as in the native runtime, also for a single upgrade (atto-source.net #1489) | no |
 | Old mail finishes first (rule 19) | **yes** for host Behaviors and for compiled actors whose message types can be compared (atto-source.java #4223); a directly compiled actor and a saved actor must keep their message type | **yes** for general actors (atto-source.llvm #2749) | **yes** for general actors, atto-source.net #1409 | no |
 | Trial of an upgrade (section 3.5) | no | in review for general actors (atto-source.llvm #2907); until it is merged, the old state is released at the switch | no | no |
 
