@@ -1,6 +1,6 @@
 # AttoLang actor protocols and affine typestate — v1 proposal
 
-**Status: TARGET.** Unary protocols run on Cranelift, in the profile [Unary protocols that run](#unary-protocols-that-run) (atto-source.cranelift #1361, merged). LLVM has the same change in review (atto-source.llvm #2951). Java and .NET read the syntax and refuse to run it. Streams, runtime descriptors and hot upgrade of these actors are NOT_VERIFIED everywhere. Protocols refine the existing actor kind; they do not create `state_machine_actor` or a new scheduler, isolation domain or state storage mechanism.
+**Status: TARGET.** Unary protocols run on Cranelift (atto-source.cranelift #1361, merged) and LLVM (atto-source.llvm #2951, merged), in the profile [Unary protocols that run](#unary-protocols-that-run). .NET (atto-source.net #1504) and Java (atto-source.java #4352) have the same change in review. Streams and runtime descriptors are NOT_VERIFIED everywhere. Protocols refine the existing actor kind; they do not create `state_machine_actor` or a new scheduler, isolation domain or state storage mechanism.
 
 ## Goal and spelling (candidate syntax, not yet admitted)
 
@@ -85,12 +85,41 @@ susp fnc talk(): Result<String, RequestError> {
 1. **`spawn` gives the handle of the first state.** It gives no `ActorRef`, so nothing else can send to the actor. Only the file that declares the actor can spawn it. Other files call functions of that file.
 2. **A step uses its handle up.** `handle.call(message)` takes the handle and the message. Awaiting it gives `Result<(answer, next handle), RequestError>`. Like any kept call, a step starts when it is awaited.
 3. **The state decides which messages are legal.** Another message is `E_PROTOCOL_ILLEGAL_MESSAGE_STATE`. Using a handle again is `E_MOVED`.
-4. **A conversation has to end.** `complete_protocol()` ends it in a terminal state. `abort_protocol()` ends it in any other state. Both stop the actor. Dropping a handle, replacing it with `set`, moving it into a function that ignores it or into a call that is never awaited, or leaving through `?`, `throw!` or `raise!` while it is open is `E_PROTOCOL_TERMINAL_INCOMPLETE`. Dropping a step or its result is `E_PROTOCOL_REPLY_REQUIRED`.
+4. **A conversation has to end.** `complete_protocol()` ends it in a terminal state. `abort_protocol()` ends it in any other state. Both stop the actor. Dropping a handle, replacing it with `set`, moving it into a function that ignores it or into a call that is never awaited, or leaving through `?`, `throw!` or `raise!` while it is open is `E_PROTOCOL_TERMINAL_INCOMPLETE`. Dropping a step or its result is `E_PROTOCOL_REPLY_REQUIRED`. The next section has the rule for a `throw!` inside a `try`.
 5. **A failed step gives no handle, and it stops the actor.** An answer is delivered when the turn that wrote it has completed. So a provider that answers and then panics in the same turn gives an error too, and no handle can outlive a failed turn.
-6. **A handle is a local value, a parameter or a result.** Functions name its type `ProtocolHandle<Counter, Counting, Running>`. Fields, pairs, enums, arrays, channels and actor state refuse it with `E_PROTOCOL_HANDLE`.
+6. **A handle is a local value, a parameter or a result.** Functions name its type `ProtocolHandle<Counter, Counting, Running>`. A parameter that takes a handle is `rebind`, and the caller writes `take!`. A callee can do nothing with a handle that is only lent to it. Fields, pairs, enums, arrays, channels and actor state refuse it with `E_PROTOCOL_HANDLE`.
 7. **The protocol is the contract of the actor.** An actor that implements one writes no `receives` or `sends`. Its turns are serial. The answer in `replies R` and in the `UnaryRequest<R>` of the message must be the same type, otherwise `E_PROTOCOL_REPLY_MISMATCH`.
 
 One case is not covered yet: a panic in the client, or a `throw` from a function that the client calls, leaves the actor running.
+
+### A `throw!` that is caught in the same function
+
+A `throw!` inside a `try` may leave a conversation open when all of this holds:
+
+- The `try` has a `catch` that takes every error.
+- The handle was declared outside that `try`, so the code after it can still end the conversation.
+- The handle was not replaced with `set` inside that `try`. To the `catch` the old value has moved, so nobody could end the new conversation.
+
+```atto
+let current = await spawn Counter();
+try {
+  current.abort_protocol();
+  val other = await spawn Counter();
+  set current <- take! other;
+  throw! new Error("late");            // E_PROTOCOL_TERMINAL_INCOMPLETE: the second conversation is lost
+} catch (Error e) { }
+```
+
+`raise!` leaves the function, so every conversation must have ended before it.
+
+### Hot upgrade
+
+An upgrade never replaces an actor that implements a protocol. Its conversation keeps the code it started with. Blocks such as `upgrade from` are refused on these actors. Changing a live conversation to a new protocol needs its own design.
+
+### Limits per compiler
+
+- Java: the actor and its handles stay in the file that declares them. `pub` functions cannot take or give a handle. A protocol with a single message does not run yet, because `respond_with` needs a `match` over at least two message types.
+- Cranelift and LLVM accept a handle that is lent to a plain parameter. .NET and Java refuse the call. In both cases the caller still has to end the conversation.
 
 `abort_protocol()` is **PROPOSED**. Without it, a client that wants to stop early could only walk to a terminal state.
 
