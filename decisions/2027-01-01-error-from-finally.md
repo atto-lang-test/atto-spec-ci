@@ -22,7 +22,9 @@ try {
    it. As for every [panic inside an actor](../language/defer-recover-unwind-v1.md#panic-cleanup-scope-normative),
    no further `defer` or `finally` runs, the actor fails, and its supervisor is told.
 2. **Outside an actor the second error replaces the first.** It goes on as what it is, a
-   throw or a raise, and a `catch` around the `try` can take it. The cleanup around it runs
+   throw or a raise, and a `catch` around the `try` can take a throw. A raise that is on its
+   way is stronger than a throw, by the order in
+   [chapter 07](../spec/07-errors-and-failure.md), so a throw does not replace it. The cleanup around it runs
    as usual.
 
 "Inside an actor" has the meaning it has for a panic: a receive, a lifecycle hook, a
