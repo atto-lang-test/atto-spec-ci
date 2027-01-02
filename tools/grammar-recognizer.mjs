@@ -128,7 +128,7 @@ export class Grammar {
       ["skip", /(?:\s+|\/\/[^\n]*)/y],
       ["fence", /\|'[\s\S]*?'\|/y],
       // A backslash escapes the next character (spec/16).
-      ["string", /"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'/y],
+      ["string", /"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|`(?:[^`\\]|\\[\s\S])*`/y],
       ["symbol", /#(?:"[^"\n]*"|[A-Za-z_]\w*)/y],
       ["duration", /\d+(?:ns|us|ms|s|m|h)\b/y],
       ["float", /\d+\.\d+(?:[eE][+-]?\d+)?\b/y],

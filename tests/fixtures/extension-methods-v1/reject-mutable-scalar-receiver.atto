@@ -3,3 +3,7 @@
 extension mtd (mut self: int) bump(): void {
     self = self + 1;
 }
+
+pub fnc main(): int {
+    return 0;
+}

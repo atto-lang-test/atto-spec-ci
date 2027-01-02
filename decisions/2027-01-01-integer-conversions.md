@@ -84,5 +84,5 @@ Other compilers were not run for this decision.
 
 ## Conformance
 
-`LIT-15` (rules 1 and 4), `LIT-16` (rule 2) and `LIT-17` (rule 3) in
+`LIT-16` (rules 1 and 4), `LIT-17` (rule 2) and `LIT-18` (rule 3) in
 `conformance/arithmetic-v1.json` are new and not executed yet.

@@ -146,15 +146,23 @@
       "status": "NOT_EXECUTED",
       "reason": "no backend run yet for rule 4 of decisions/2026-12-31-sized-integer-division.md"
     },
+    "LIT-14": {
+      "status": "NOT_EXECUTED",
+      "reason": "no backend run yet for decisions/2026-12-31-double-text-and-mixing.md"
+    },
     "LIT-15": {
       "status": "NOT_EXECUTED",
-      "reason": "no backend run yet for rules 1 and 4 of decisions/2027-01-01-integer-conversions.md"
+      "reason": "no backend run yet for decisions/2026-12-31-double-text-and-mixing.md"
     },
     "LIT-16": {
       "status": "NOT_EXECUTED",
-      "reason": "no backend run yet for rule 2 of decisions/2027-01-01-integer-conversions.md"
+      "reason": "no backend run yet for rules 1 and 4 of decisions/2027-01-01-integer-conversions.md"
     },
     "LIT-17": {
+      "status": "NOT_EXECUTED",
+      "reason": "no backend run yet for rule 2 of decisions/2027-01-01-integer-conversions.md"
+    },
+    "LIT-18": {
       "status": "NOT_EXECUTED",
       "reason": "no backend run yet for rule 3 of decisions/2027-01-01-integer-conversions.md"
     }
