@@ -6,6 +6,7 @@
 //! rustc --edition=2021 -D warnings verification/multi-cycle-hardware-turn-v1.rs -o model
 //! ./model            check everything
 //! ./model --trace    print the proposal's trace
+//! ./model --reset-trace    print its trace of two resets
 //! ```
 //!
 //! The actor is the proposal's Accumulator. Its addition is split in two: the
@@ -422,6 +423,45 @@ fn drain(capacity: usize, cycles: [u32; 2]) -> usize {
     most
 }
 
+/// Section 9's second trace: a reset during a turn, then one while a reply waits.
+fn print_reset_trace() {
+    let c = Config {
+        capacity: 2,
+        cycles: 3,
+        bits: 8,
+    };
+    let messages = [Some(5), Some(7), None, Some(9), None, None, None, None, None, None];
+    println!("| Cycle | rst | in_valid / amount | in_ready | queued | turn cycle | total | out_valid | reply |");
+    println!("|---|---|---|---|---|---|---|---|---|");
+    let mut s = State::default();
+    for (cycle, message) in messages.into_iter().enumerate() {
+        let rst = cycle == 2 || cycle == 8;
+        let i = Input {
+            rst,
+            message,
+            out_ready: false,
+            restart: false,
+        };
+        let (next, e) = step(&s, i, c, Bug::None);
+        let turn = match e.began || s.step > 0 {
+            true if rst => "abandoned".into(),
+            true => format!("{} of {}", s.step + 1, c.cycles),
+            false => "-".into(),
+        };
+        println!(
+            "| {cycle} | {} | {} | {} | {} | {turn} | {} | {} | {} |",
+            rst as u8,
+            message.map_or("-".into(), |m| m.to_string()),
+            e.out.in_ready as u8,
+            s.mail.len(),
+            s.total,
+            e.out.out.is_some() as u8,
+            e.out.out.flatten().map_or("-".into(), |v| v.to_string()),
+        );
+        s = next;
+    }
+}
+
 fn print_trace() {
     let c = Config {
         capacity: 2,
@@ -469,6 +509,9 @@ fn print_trace() {
 fn main() {
     if std::env::args().any(|a| a == "--trace") {
         return print_trace();
+    }
+    if std::env::args().any(|a| a == "--reset-trace") {
+        return print_reset_trace();
     }
     let sizes: Vec<Config> = (1..=3)
         .flat_map(|capacity| {
