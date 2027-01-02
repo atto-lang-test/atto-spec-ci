@@ -46,6 +46,8 @@ The language specification defines the rules. **atto-borrow-checker.rs is the au
 
 Complete checking covers every reachable use and exit, including implicit loans, aliases, projections, move and copy authority, reborrows, lifetime origins, escaping views, mutation, partial moves, joins and loop backedges, exceptions, cleanup, suspension, cancellation, captured state, actor transfers, shared ownership and foreign boundaries. Compilers MUST reject unproved safety before emitting usable code. Runtime checks are permitted only where the applicable contract explicitly specifies a dynamic obligation. They cannot replace static proofs.
 
+A loop body may move an object declared outside the loop if every path from the move leaves the loop before another round begins, for example with `break`. See the [decision of 2027-01-01](../decisions/2027-01-01-move-and-leave-a-loop.md).
+
 The conformance runner MUST independently bind source and compiler revisions, compare the actual compilation verdict with the standalone result and check coverage of functions, typed effects, control flow and emission. Accepted guest cases must execute. Rejections must carry the intended diagnostic and produce no usable artifact. A syntax error does not prove a borrow error. Missing coverage, unsupported features, unverified inputs or skipped checks cannot earn complete conformance. A bounded model result applies only to its declared scope.
 
 

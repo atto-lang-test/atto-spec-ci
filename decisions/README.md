@@ -55,6 +55,7 @@ a later decision supersedes an earlier one by reference.
 | 2027-01-01 | [Where a function value may be kept](2027-01-01-stored-function-values.md) | — |
 | 2027-01-01 | [Actors declare their state in `state { }`](2027-01-01-actor-state-block.md) | — |
 | 2027-01-01 | [A conversion between integer types is always written](2027-01-01-integer-conversions.md) | S-82 |
+| 2027-01-01 | [A loop may move an outer object if it then leaves the loop](2027-01-01-move-and-leave-a-loop.md) | rule "repeated positions cannot move outer owner" in `language/ownership-lifetimes-v1.json` |
 | 2027-01-01 | [An error from `finally` while another is on its way](2027-01-01-error-from-finally.md) | — |
 | 2027-01-01 | [An actor may call the functions of its own file](2027-01-01-actors-call-functions-of-their-file.md) | — |
 | 2027-01-02 | [One meaning for each word before `readch` and `writech`](2027-01-02-channel-words.md) | — |
