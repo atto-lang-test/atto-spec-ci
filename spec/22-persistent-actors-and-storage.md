@@ -95,6 +95,10 @@ Nothing in this section is a rule.
 | Code changed by `atto-deploy` | yes | only for actors whose `receive` takes an `int` | yes |
 | Killed with SIGKILL at random moments in tests | yes | yes, also as NativeAOT | yes, also with the power cut under the file system |
 | Several processes share the keys of one file | yes | yes | yes |
+| Keys without messages leave memory | yes, those idle for longest | yes, those idle for longest | yes, after every message |
+| Saves that wait share a transaction | yes, on SQLite | yes | yes |
+| Several machines share the keys | through PostgreSQL, tested with processes on one machine | no | no |
+| Report of stopped keys and waiting messages | yes | yes | yes |
 | Old message IDs are removed | yes, after 7 days | yes, after 7 days | yes, after 7 days |
 | Timers, records in state | no | no | no |
 
@@ -118,9 +122,11 @@ Several processes on one machine can share the keys of one file, also a mix of t
 - Each process owns an equal part of the shards. Any process may accept a message, and the owner of the key's shard runs it. When a process joins, the others give it shards, each after its running message.
 - A process renews a lease. When it stops doing so, the others take its shards after that time and run the messages that wait there. The lease only decides who tries. A slow process that still believes it owns a shard is refused by the shard's epoch when it activates a key, and by the key's epoch when it commits.
 - In tests, processes of all three backends are killed, or frozen for three leases and then woken, on one file. Every accepted message ran once and in order.
-- Several machines cannot share the keys yet. That needs the same on a database server.
+- On Java, the processes can also run on several machines and share the keys through a PostgreSQL server, version 13 or later (atto-source.java#4385). The same rules hold there. The tests also end connections and crash the server, but all processes ran on one machine. .NET and LLVM have SQLite only.
 
 The receipt of a message, which keeps a repeat from running, is removed 7 days after the message was accepted, unless the host says otherwise (atto-source.net#1495, atto-source.java#4336, atto-source.llvm#2964). It stays longer while the message has not run or one of its outputs was not delivered. A repeat that comes later than that runs again.
+
+An operator can ask the host which keys stopped and why, and how many messages and outputs wait. The same numbers exist as OpenMetrics text, without the names of keys or the reasons, because these can be private (atto-source.java#4390, atto-source.net#1534, atto-source.llvm#3004).
 
 ## Conformance gates for every supported backend
 
