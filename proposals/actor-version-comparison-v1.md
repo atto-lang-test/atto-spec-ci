@@ -1,6 +1,6 @@
 # Compare a new actor version with the running one on live messages, v1
 
-Status: **proposed**, 2027-01-02. No compiler implements it yet. It adds no syntax.
+Status: **proposed**, 2027-01-02. An implementation for atto-source.cranelift on the shared runtime in atto-source.llvm is under test. The other compilers do not have it. It adds no syntax.
 It is not the trial of [section 3.5](../spec/27-actor-heaps-stacks-and-hot-upgrade.md), which begins after an actor has changed. A comparison comes before, and no actor changes.
 Extends [chapter 27, section 3](../spec/27-actor-heaps-stacks-and-hot-upgrade.md) and comes before the steps of a [release](actor-release-plan-v1.md).
 
@@ -17,11 +17,16 @@ A **comparison** runs the new code beside the old one, on the same messages, and
 For some turns of an actor, the runtime keeps a copy of the state before the turn and of the message. After the old version has finished the turn, a hidden copy of the actor runs the new version on both. The runtime then compares what the two did, counts the result and throws the copy away.
 
 ```text
-atto-deploy compare --source shop.atto --cohort Payment --samples 1000
-  same        994
-  state         5   first: total 1200 -> 1180
-  messages      0
-  failed        1   first: index out of bounds, payment.atto:41
+$ atto-deploy compare --cohort Payment --source shop.atto --compiler atto-cranelift --samples 1000
+status    DIFFERENT
+compared  1000/1000
+same      994
+state     5
+messages  0
+failed    1
+repaired  0
+left_out  2
+field     total
 ```
 
 ### Which actors can be compared
@@ -34,17 +39,17 @@ AT3. A kind that cannot be compared is refused before the comparison starts, wit
 
 AT4. In the first profile a `receive` that can suspend is not allowed either. Between the two halves of such a turn, other turns change the state, so there is no single state to start from.
 
-AT5. Reading a clock is allowed. Both versions get the value that the old one read. If the new version reads the clock more often than the old one, it gets the last value again.
+AT5. Reading a clock is not allowed in the first profile either, because the two versions would read different times. A later profile can give the new version the values that the old one read.
 
 ### What the hidden copy does
 
 AT6. It starts from the committed state before the turn. If the two versions have different state fields, the state is migrated first, by the same rules as in an upgrade (rules 16 to 18). A migration that fails counts as `failed`.
 
-AT7. Its sends are kept until its turn ends and are then dropped. `send` returns what it returned to the old version for the same send; for a send that the old one did not make, it returns success. No other actor can see a comparison.
+AT7. Its sends are kept until its turn ends and are then dropped. A send of the copy succeeds. A turn in which a send of the old version was refused is left out (AT18), because the copy could not have known that. No other actor can see a comparison.
 
 AT8. What it prints is dropped. Its failures are not reported to a supervisor, do not count for a restart limit and do not reach the health check of a canary.
 
-AT9. It has its own memory with the limit of one actor. A turn that takes more than that, or much longer than the old one took, is ended and counts as `failed`.
+AT9. It has its own memory with the limit of one actor. A turn that takes more than that counts as `failed`. A turn that never ends stops the actor, as it would after the upgrade. A runtime that can end a running turn ends the one of the copy and counts it as `failed`; the shared native runtime cannot.
 
 AT10. The next comparison of the same actor starts again from the state of the **old** version. So one difference is counted once and does not spread to all later turns.
 
@@ -56,19 +61,23 @@ AT11. After both turns, in this order, and only the first difference counts:
 2. The messages sent: receivers, order and contents.
 3. The state. If the fields differ between the versions, the state of the old version is migrated after its turn, and the two results are compared.
 
-AT12. A difference is not an error. A new version is meant to do something differently. The operator reads the numbers and the first example of each kind and decides. `--allow state` and `--allow messages` let a script accept them. `failed` always ends with an error.
+AT12. A difference is not an error. A new version is meant to do something differently. The operator reads the numbers and decides. The command ends with status 1 if there was any difference, so that a script notices it.
 
-AT13. Examples show names of fields and values, which can be personal data. They go only to the operator who asked, and only with `--show-values`. Without it, an example names the field and the source line.
+AT13. The result names the field of the state that differed first. It shows no values, because they can be personal data.
 
 ### Effect on the running program
 
 AT14. The old version always runs first, and its turn commits and its messages leave before the new version runs on that turn. So a comparison cannot delay or change the turn that it copies. It can delay later turns on the same carrier.
 
-AT15. The operator sets how many turns are compared. At most one in a hundred is compared unless the operator asks for more, and never two at once on one carrier. When an actor has too much waiting mail, its turns are not compared.
+AT15. The operator sets how many turns are compared, and one in how many. When the mailbox of an actor is more than half full, its turns are not compared.
 
-AT16. A comparison ends after its number of turns, after its time, when the version is dropped, or when a canary or traffic change of that kind starts. It never starts one.
+AT16. A comparison ends after its number of turns, when the version is dropped, or when a canary starts or actors get the version. It never starts one.
 
 AT17. Nothing is stored. Messages and states exist only until the comparison.
+
+AT18. A chosen turn that cannot be compared is counted as `left_out`, and another one is chosen in its place. This is so for a turn of the old version that suspended, was cancelled, or had a send refused, and for a message that the new version cannot read. A turn that starts while another one of the same actor is suspended is not chosen.
+
+AT19. State that holds an array is refused in the first profile.
 
 ## Several kinds in one release
 
