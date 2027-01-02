@@ -1,7 +1,8 @@
 # What happens to actors when `main` ends
 
-Status: **Rule 1 is confirmed** by the language owner on 2027-01-01: when `main` returns,
-actors finish their work. Rules 2 to 7 are still **PROPOSED** (2026-12-31, S-68). No other
+Status: **Rules 1 and 6 are confirmed** by the language owner on 2027-01-01: actors finish
+their work when `main` returns, and the program stops without finishing the queue when `main`
+fails. Rules 2 to 5 and rule 7 are still **PROPOSED** (2026-12-31, S-68). No other
 chapter settles this today. Chapter 13 gives the stop order for a supervisor's
 subtree, but not when a program starts stopping, and `language/actor-spawns-effect-v1.md` says a parent that
 ends "cancels or drains" its children, without saying which.
@@ -97,14 +98,17 @@ Checked 2026-12-31 on local development builds, with small programs.
 | `stop!` with one receive suspended and one message queued | finishes both | finishes both |
 | `main` panics, one receive suspended for 3 seconds | ends at once, no `tear_down` | **finishes the receive**, `tear_down`, then fails |
 
-So both follow rules 1, 3 and 5 in these cases, and neither follows rule 6
-fully. LLVM's source uses the counter and stop order described here, but was not
+So both followed rules 1, 3 and 5 in these cases, and neither followed rule 6
+fully. Since then LLVM, Cranelift, .NET and Java run the cleanup of waiting receives and
+then `tear_down` when `main` fails; [the cleanup page](cleanup-before-actor-restart-v1.md#when-main-fails-or-the-process-is-told-to-stop)
+has the details. LLVM's source uses the counter and stop order described here, but was not
 run. Java was not run. Rule 7, repeating timers and the stop order after a
 restart were not tested on any.
 
 ## Not settled here
 
-- The time limit for `tear_down` in rule 6, and the exact failure status.
+- The exact failure status in rule 6. The time limit is 5 seconds for all cleanup and every
+  `tear_down` together, chosen by the implementers on the cleanup page.
 - What a failure that reaches the root supervisor after `main` returned does to
   the program's status.
 - A call that ends the program immediately.
