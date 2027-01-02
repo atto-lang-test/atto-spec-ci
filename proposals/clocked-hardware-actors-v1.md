@@ -347,9 +347,9 @@ end
 ```
 
 Here 80 is illustrative. This turn needs at least 70 cycles: 4 for the product and then 66 for the
-division. At 100 MHz and 80 cycles the actor would answer 1.25 million messages a second. The Rust
-compiler so far accepts only handlers that answer from `handle_state`, so there the calculation has
-to be written inside one.
+division. At 100 MHz and 80 cycles the actor would answer 1.25 million messages a second. The answer
+does not depend on the actor's state, so it needs no `handle_state`. The Rust compiler accepts this
+example as written.
 
 ### Reasons for the decisions
 
