@@ -36,6 +36,9 @@ jobs:
           rustc +1.88.0 --edition=2021 -D warnings verification/multi-cycle-hardware-turn-v1.rs -o "$RUNNER_TEMP/multi-cycle-hardware-turn-v1"
           "$RUNNER_TEMP/multi-cycle-hardware-turn-v1"
           "$RUNNER_TEMP/multi-cycle-hardware-turn-v1" --trace | tail -n +3 > "$RUNNER_TEMP/trace"
+          "$RUNNER_TEMP/multi-cycle-hardware-turn-v1" --reset-trace | tail -n +3 > "$RUNNER_TEMP/reset-trace"
+          test -s "$RUNNER_TEMP/reset-trace"
+          cat "$RUNNER_TEMP/reset-trace" >> "$RUNNER_TEMP/trace"
           test -s "$RUNNER_TEMP/trace"
           while IFS= read -r row; do
             grep -qxF -- "$row" proposals/clocked-hardware-actors-v1.md || { echo "trace row missing from the proposal: $row"; exit 1; }

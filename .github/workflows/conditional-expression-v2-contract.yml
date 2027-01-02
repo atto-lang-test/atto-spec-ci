@@ -2,6 +2,8 @@ name: Conditional expression v2 source contract
 on:
   pull_request:
     paths:
+      - 'formal/conditional-step-v2.smt2'
+      - 'formal/pure-conditionals-v1.smt2'
       - 'contracts/conditional-expression-v2.json'
       - 'spec/27-conditional-expression-modes.md'
       - 'spec/27-value-conditionals-and-do-if.md'
@@ -35,7 +37,7 @@ jobs:
           git diff --quiet HEAD --
           test -z "$(git ls-files --others --exclude-standard)"
           test -z "$(git ls-files --others --ignored --exclude-standard)"
-          for path in contracts/conditional-expression-v2.json tests/conditional-expression-v2-contract.test.mjs spec/27-conditional-expression-modes.md spec/27-value-conditionals-and-do-if.md; do
+          for path in formal/conditional-step-v2.smt2 formal/pure-conditionals-v1.smt2 contracts/conditional-expression-v2.json tests/conditional-expression-v2-contract.test.mjs spec/27-conditional-expression-modes.md spec/27-value-conditionals-and-do-if.md; do
             test "$(git ls-files -s -- "$path" | cut -d' ' -f1)" = 100644
             test "$(git hash-object --no-filters "$path")" = "$(git rev-parse "HEAD:$path")"
           done
@@ -48,3 +50,10 @@ jobs:
           node --check tests/conditional-expression-v2-contract.test.mjs
           node --test tests/conditional-expression-v2-contract.test.mjs
           echo 'SOURCE_CONTRACT_ONLY; no compiler or guest parity implied'
+      - name: Check conditional step obligations and counterexamples
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y z3
+          test "$(z3 formal/conditional-step-v2.smt2)" = "$(printf '%s\n' unsat unsat unsat sat sat unsat)"
+          test "$(z3 formal/pure-conditionals-v1.smt2)" = "$(printf '%s\n' unsat unsat unsat sat)"
+          echo MODEL_CHECKS_PASSED

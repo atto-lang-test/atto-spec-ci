@@ -6,6 +6,8 @@ backend can run without a channel runtime. Compilers admit it only behind
 `--select-arms-v1`. It changes no default grammar and certifies no concurrent,
 actor or scheduler behavior.
 
+For an introduction with examples, see the [guide](https://github.com/atto-lang/atto-common-source/blob/main/shared/select_arms_v1/GUIDE.md).
+
 ## Programs
 
 A program is one `pub susp fnc main(): int` whose statements run in order:
@@ -48,7 +50,37 @@ event-trigger meaning.
 `limit`, `count`, `rl`, `per`, `burst` and `cooldown` are checked as the
 [policy rules](select-arm-policies-v1.md) require. Outside a loop they never
 change a result: the select commits once, and every limit allows one commit.
-`guard` is refused.
+
+## Guards
+
+```atto
+pub susp fnc main(): int {
+  val Channel<int> jobs = Channel.new<int>(4);
+  val Channel<int> finished = Channel.new<int>(4);
+  jobs << 1;
+  finished << 1;
+  const open = 2;
+  return await select<int> first {
+    case<guard=open < 2> jobs >> _ -> open + 1;
+    case finished >> _ -> open - 1;
+  };
+}
+```
+
+`guard=condition` is allowed with every introducer and next to every other policy.
+
+- The condition is a `bool` expression over names declared before the select. It cannot
+  read the arm's own values, `await` or select.
+- It is evaluated once, when the select starts, in the order of the arms. A later
+  change to a name it uses has no effect on that select.
+- An arm whose guard is false is off for that select. It takes nothing, uses no
+  limit and no turn, and keeps them for the next pass.
+- An `await` is refused as `EXHAUSTED` when every arm is off or at its limit and there
+  is no `default`.
+- A bare `>` closes the policy list. A comparison with `>` needs parentheses:
+  `guard=(open > 0)`.
+- A guard that overflows is refused, because its value must be
+  [known](#what-must-be-known).
 
 ## Which arm wins
 
@@ -111,8 +143,8 @@ does not use a turn.
 ### What must be known
 
 Winners stay known while compiling only if the path through the loop is known.
-The pass therefore works out every loop condition and range from the program's
-own values. One that overflows is refused. A loop runs at most 256 statements in
+The pass therefore works out every loop condition, range and guard from the
+program's own values. One that overflows is refused. A loop runs at most 256 statements in
 total, and each pass counts as one of them. An endless loop ends as
 `NEVER_READY`, `EXHAUSTED`, `WOULD_BLOCK` or `LIMIT`, never as a hang.
 
@@ -144,19 +176,19 @@ Future, wait or loop remains.
 | `UNUSED_FUTURE` | A Future that is never awaited |
 | `WOULD_BLOCK` | A write to a full channel with nothing left to drain it |
 | `NEVER_READY` | An await no write can satisfy |
-| `EXHAUSTED` | An await whose arms have all reached their limit |
+| `EXHAUSTED` | An await whose arms are all off or at their limit |
 | `UNSUPPORTED` | Valid Atto outside this profile |
 | `LIMIT` | A bound of the profile exceeded |
 
 Outside the profile, and refused: `return` or conditional writes inside a loop,
 three-part `for`, `loop { } while (...)`, actors, producers other than `main`,
-write arms, `await` arms, guards, counted and dynamic selects,
+write arms, `await` arms, guards on a received value, counted and dynamic selects,
 `try`, `do` and void selects, and unbuffered channels.
 
 ## Evidence
 
 The corpus and checks live in atto-common-source `shared/select_arms_v1`. It has
-167 programs: 63 results, 6 overflow faults and 98 rejections. atto-source.js's
+198 programs: 79 results, 6 overflow faults and 113 rejections. atto-source.js's
 `--live-select-v1` runtime gives the same answers on random programs using real
-waiting channels. That runtime is the only implementation here that can suspend. It has no loops.
-Loops are compared with a separate simulator of channels, limits and turns.
+waiting channels. That runtime is the only implementation here that can suspend. It has no loops
+or guards. Those are compared with a separate simulator of channels, limits, turns and guards.

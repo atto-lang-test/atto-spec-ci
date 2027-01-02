@@ -66,6 +66,7 @@ The historical table lists 93 documented Java reserved words. The two additional
 Some of these are narrower than the table suggests:
 
 - `do` and `done` may also name a callable, so `worker.done()` is valid. `val done = 1` is not.
+- `shared` and `untrusted` have a meaning only in the header of an actor. Anywhere else they are ordinary names, so `val shared = 1` is valid.
 - `stop!` is the reserved stop operation. Bare `stop` is not reserved, so `val stop = 1`, a parameter named `stop` and `worker.stop()` are all valid. `stop worker;` is not a stop operation: write `stop! worker;`.
 - `critical-read`, `critical-write` and `transform-pipe` are recognized by the parser only in declaration context, so `a-b` stays subtraction. The retired `nb-select` spelling may be recognized only to emit a migration diagnostic.
 - These words are not reserved by the Java lexer: `enum`, `supervisor`, `state`, `pipe`, `final`, `on`, `when`, `case`, `first`, `infer`, `record` and `tuple`. Some have contextual meaning in the grammar, and others are target features that compilers reject with a diagnostic.
@@ -80,7 +81,8 @@ statement the prefix scopes the complete directional operation:
 `nb! sink << source;` and `nb! source >> sink;`.
 Nested or ambiguous operator expressions require parentheses; do not consume
 `!=` or `!eq` as the suffix. Reject `nb! select`; select is Future-first.
-Bare `nb` channel spelling is a versioned migration form. A captured result
+Bare `nb` before a channel operation means the same
+([decision 2027-01-02](../decisions/2027-01-02-channel-words.md)). A captured result
 uses the checked Future type; a discarded statement is void. This is a target,
 not a claim that historical lexers already admit the spelling. See
 [chapter 06](06-async-and-scheduling.md).

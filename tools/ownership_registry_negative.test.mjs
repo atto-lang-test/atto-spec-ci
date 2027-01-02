@@ -7,7 +7,7 @@ const invalid=(name,edit)=>test(name,()=>{
   assert.throws(()=>validateRegistry(d),{name:'AssertionError'});
 });
 test('accepted proposed registry is not proof of compiled guest support',()=>{
-  assert.equal(validateRegistry(structuredClone(baseline)),20);
+  assert.equal(validateRegistry(structuredClone(baseline)),21);
 });
 invalid('rejects forged implementation and release claims',d=>{d.implemented=true;});
 invalid('rejects forged guest execution claim',d=>{d.compiled_guest_proof=true;});
