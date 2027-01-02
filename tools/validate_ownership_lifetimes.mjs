@@ -6,7 +6,7 @@ const outcomes=new Set(['compile_accept','compile_reject','runtime_success','run
 const mandatoryCaseIds=[
   'box-owner-transfer','box-use-after-take','box-loan-after-drop','box-nested-return-escape',
   'arc-share-immutable','arc-share-mutable','arc-mutate-through-read',
-  'receiver-nested-alias','ternary-join-moves','loop-backedge-move',
+  'receiver-nested-alias','ternary-join-moves','loop-backedge-move','loop-move-then-break',
   'actor-send-owned','actor-send-rejected','actor-send-loan','actor-serializable-not-sendable',
   'await-borrow-live','select-write-loan','critical-write-await',
   'panic-control-only','raise-recover-boundary','unwinding-no-double-drop'
@@ -22,6 +22,7 @@ const expectedById=Object.freeze({
   'receiver-nested-alias':'compile_reject',
   'ternary-join-moves':'compile_reject',
   'loop-backedge-move':'compile_reject',
+  'loop-move-then-break':'compile_accept',
   'actor-send-owned':'runtime_success',
   'actor-send-rejected':'runtime_invariant',
   'actor-send-loan':'compile_reject',

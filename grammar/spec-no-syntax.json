@@ -31,6 +31,7 @@
     "decisions/2027-01-01-enums-own-their-fields.md",
     "decisions/2027-01-01-error-from-finally.md",
     "decisions/2027-01-01-integer-conversions.md",
+    "decisions/2027-01-01-move-and-leave-a-loop.md",
     "decisions/2027-01-01-objects-in-lambdas.md",
     "decisions/2027-01-01-scope-failure-stops-the-body.md",
     "decisions/2027-01-01-socket-reads-need-mut.md",
