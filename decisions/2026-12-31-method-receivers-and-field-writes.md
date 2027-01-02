@@ -25,8 +25,9 @@ same day, including the rule for overrides in rule 6, which follows from chapter
    and `self.handle_state(critical-write |s| -> ...)`.
 4. **Serial actors use `handle_state` too.** (Amended by the owner, 2026-12-31;
    this replaces an earlier version of this rule that let a serial actor use its
-   plain fields directly.) An actor declared `serial` reaches all of its state,
-   plain fields included, through `handle_state`. Because it handles one message
+   plain fields directly.) An actor declared `serial` reaches all of its state
+   through `handle_state`. (Since 2027-01-01 an actor
+   [has no plain fields](2027-01-01-actor-state-block.md).) Because it handles one message
    at a time on one carrier, its guard is a different and lighter kind than the
    reader/writer lock of an ordinary actor. See
    [chapter 05](../spec/05-actors-and-state.md#state-confinement).

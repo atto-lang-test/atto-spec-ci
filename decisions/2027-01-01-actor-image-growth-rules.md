@@ -46,6 +46,6 @@ alone: "Want me to rename the polyglot host's own .attoabi format in atto-polygl
 open a draft PR?" The answer was "sure". Implemented in atto-polyglot-actors
 [#13](https://github.com/atto-lang/atto-polyglot-actors/pull/13).
 
-## Still open
+## `.attoi`
 
-- What an `.attoi` file contains, and whether it is text.
+What an `.attoi` file contains was decided later the same day: see [the decision](2027-01-01-attoi-contents.md).

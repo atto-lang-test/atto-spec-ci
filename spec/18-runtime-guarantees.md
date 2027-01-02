@@ -24,8 +24,8 @@ Every failure ends exactly one of these domains. A failure must never take down 
 
 | Failure | Domain | Response |
 | --- | --- | --- |
-| `throw` not caught, `raise` not recovered | Actor | Restart |
-| `panic`, including `unwrap()` on `None` | Actor | Restart |
+| `throw` not caught, including a failed `unwrap()`; `raise` not recovered | Actor | Restart |
+| `panic`, including a failed `expect(msg)` | Actor | Restart |
 | Checked integer overflow or division by zero, caught by `trap!` / `catch` | Expression / callable | Typed error; no actor restart |
 | Unhandled checked arithmetic failure | Actor | Supervised failure after ordinary throw/raise escalation |
 | Stack exhaustion | Actor | Restart |
