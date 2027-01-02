@@ -1,8 +1,9 @@
 # What happens to actors when `main` ends
 
-Status: **Rules 1 and 6 are confirmed** by the language owner on 2027-01-01: actors finish
-their work when `main` returns, and the program stops without finishing the queue when `main`
-fails. Rules 2 to 5 and rule 7 are still **PROPOSED** (2026-12-31, S-68). No other
+Status: **Rules 1, 3 and 6 are confirmed** by the language owner (1 and 6 on 2027-01-01, 3 on
+2027-01-02): actors finish their work when `main` returns, then stop one at a time with the
+newest first, and the program stops without finishing the queue when `main` fails.
+Rules 2, 4, 5 and 7 are still **PROPOSED** (2026-12-31, S-68). No other
 chapter settles this today. Chapter 13 gives the stop order for a supervisor's
 subtree, but not when a program starts stopping, and `language/actor-spawns-effect-v1.md` says a parent that
 ends "cancels or drains" its children, without saying which.
