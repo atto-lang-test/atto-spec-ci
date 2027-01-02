@@ -330,6 +330,9 @@ These rules are numbered after rule 20, so that existing references stay valid.
     under rules 22 and 23, like a canary that failed, and starts again with an empty
     restart count. If it already runs the code of the kept state, that state is
     installed and the trial is over. If the code then fails for good again, the actor ends.
+    A third version that was already published for the actor comes first: the actor takes
+    it up with its last committed state (rule 16), and the trial goes on. If that
+    migration fails, it goes back as above.
 25. **Losses.** Whenever the kept state is installed, the number of committed turns that
     had changed the state since is reported. If an actor goes back by itself, mail that
     its earlier code cannot read is a counted, reported loss. Mail that it has sent and
@@ -445,7 +448,7 @@ scalar actor profiles of those compilers are not covered by its column.
 | Restart = new incarnation + new heap | **yes** (`SupervisorStrategy`, #3174) | **yes** for general actors, with the last committed state | **yes** for general actors, with the last committed state | no |
 | Drain deadline policy (rule 12) | **yes**: ROLL_BACK, and CANCEL (cancels owned Futures; cleanup runs on N; rolls back after a second deadline; old mail that is left is counted as lost at the switch). In programs compiled ahead of time it is chosen like on Native, and cancels receives (atto-source.java #4346) | **yes** for general actors: ROLL_BACK, and CANCEL, chosen for one deploy with `atto-deploy stage --drain-policy` or for the whole program with `--actor-drain-policy` (cancels receives and their tasks; cleanup runs on N; rolls back after a second deadline) (atto-source.llvm #2875, #2887). **Gap:** old mail that is left is dropped at the cancel already, so it is lost even if generation N stays | **yes** for general actors: ROLL_BACK, and CANCEL as in the native runtime and with the same gap, chosen for a single upgrade, for one deploy or for the whole program (atto-source.net #1489) | no |
 | Old mail finishes first (rule 19) | **yes** for host Behaviors and for compiled actors whose message types can be compared (atto-source.java #4223); a directly compiled actor and a saved actor must keep their message type | **yes** for general actors (atto-source.llvm #2749) | **yes** for general actors, atto-source.net #1409 | no |
-| Trial of an upgrade (section 3.5) | no | in review for general actors (atto-source.llvm #2907); until it is merged, the old state is released at the switch | no | no |
+| Trial of an upgrade (section 3.5) | no | **yes** for general actors (atto-source.llvm #2907), tested with programs from LLVM and from Cranelift (atto-source.cranelift #1347). **Gap:** if failing code makes way for a third version (rule 24) and that migration fails, mail that the third version cannot read has been dropped already, although the actor stays on code that may read it (fix in review: atto-source.llvm #2997) | no | no |
 
 ### Actors inside a tenant VM
 

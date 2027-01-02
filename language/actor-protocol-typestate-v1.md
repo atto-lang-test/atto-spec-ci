@@ -1,6 +1,6 @@
 # AttoLang actor protocols and affine typestate — v1 proposal
 
-**Status: TARGET.** Unary protocols run on Cranelift (atto-source.cranelift #1361), LLVM (atto-source.llvm #2951) and .NET (atto-source.net #1504), in the profile [Unary protocols that run](#unary-protocols-that-run). Java has the same change in review (atto-source.java #4352). Streams and runtime descriptors are NOT_VERIFIED everywhere. Protocols refine the existing actor kind; they do not create `state_machine_actor` or a new scheduler, isolation domain or state storage mechanism.
+**Status: TARGET.** Unary protocols run on Cranelift (atto-source.cranelift #1361), LLVM (atto-source.llvm #2951), .NET (atto-source.net #1504) and Java (atto-source.java #4352), in the profile [Unary protocols that run](#unary-protocols-that-run). Streams and runtime descriptors are NOT_VERIFIED everywhere. Protocols refine the existing actor kind; they do not create `state_machine_actor` or a new scheduler, isolation domain or state storage mechanism.
 
 ## Goal and spelling (candidate syntax, not yet admitted)
 
