@@ -3,8 +3,8 @@
 **Status: owner decisions recorded 2026-12-31 and 2027-01-01 (section 1); the rest is a PROPOSED
 DRAFT, 2026-12-26. Not normative, and no grammar is ratified here.** The experimental Rust compiler in
 `atto-lang/atto-source.hdl` implements sections 3 to 5 for `bool`, `int` and the sized integers.
-It also implements section 8, pipelines, added on 2026-12-31. Section 9, turns of several cycles,
-was added on 2027-01-01, and its compiler support is under development.
+It also implements section 8, pipelines, added on 2026-12-31, and section 9, turns of several cycles,
+added on 2027-01-01.
 
 This proposal says what an Atto actor means when it is compiled to synchronous hardware:
 how clocks, reset, mailbox capacity, turns, failures and arithmetic behave. It gives the
@@ -328,7 +328,7 @@ Q11 in section 1 say. The rest of this section is the proposed detail.
 Section 5 runs a whole turn in one clock cycle, so the longest calculation in any actor sets the
 clock speed of the whole module. Estimates for an ECP5 FPGA (LFE5U-25F, slowest speed grade) show
 the cost: one checked 64-bit addition per turn reaches about 140 MHz, two in a row about 110, four
-about 75 and eight about 45. Division in one cycle is not measured, but should be slower still. This
+about 75 and eight about 45. A signed 8-bit division in one cycle reaches only about 32. This
 section lets an actor spend several cycles on a turn instead.
 
 ```atto
@@ -437,15 +437,18 @@ again in cycle 9.
 - It never relies on a timing exception, which tells the tools to allow a slow path several cycles.
   Simulation and proofs cannot see a wrong exception.
 - It may reuse one multiplier or divider for several steps.
-- Each operation has a minimum number of cycles, the same for every target. Division that finds one
-  bit per cycle needs at least 64 for `int`. If `n` is too small the compiler rejects the actor and
-  says how many cycles it needs. Extra cycles are spread out to shorten the longest step, and some
-  may be left without work when shorter steps would not help.
+- Each operation has a minimum number of cycles, the same for every target. It counts even when
+  nothing uses the result. Division that finds one bit per cycle needs at least 64 for `int`. If `n`
+  is too small the compiler rejects the actor and says how many cycles it needs. Extra cycles are
+  spread out to shorten the longest step, and some may be left without work when shorter steps would
+  not help.
 - `n` is a constant from 1 to 1024. More cycles never change a result. They may not reach the target
   clock either, and only a timing report can show that.
 - Faults keep the rules of section 6. Only the selected arm of a conditional can fault, even if the
   hardware calculates both. Division by zero, and the minimum signed value divided by `-1`, are
   faults, as the [division decision](../decisions/2026-12-31-sized-integer-division.md) requires.
+  The remainder of that second division is 0 and not a fault, as in
+  [checked `i64` arithmetic](../language/checked-i64-arithmetic-v1.md).
 - A pure function compiles to a module without a clock, so it cannot take several cycles. A function
   that needs them becomes part of each turn that calls it and gets no module of its own. If no actor
   calls it, the compiler rejects it.
@@ -471,7 +474,29 @@ checked product per turn. They keep every width at about 90 MHz or more:
 
 Dividing other work helps too: eight `int` additions in a row reach about 45 MHz in one cycle, 75 in
 two, 100 in four and 130 in eight. The chip has 28 multiplier blocks, so without sharing it holds
-only one 64-bit product. Division has not been measured.
+only one 64-bit product.
+
+A division needs at least 4 cycles for 8 bits, 9 for 16, 17 for 32 and 66 for 64. Each quotient bit
+depends on the one before it, so a wider division takes longer, and it grows to about three and a
+half times the size when the width doubles. The same rule of about 90 MHz or more gives these
+minimums, with one signed `Integer.div_trunc` per turn:
+
+| Operands | Cycles | Clock speed | LUTs, of 24,288 |
+|---|---|---|---|
+| 8-bit signed | 1, rejected | 32 to 33 MHz | 185 |
+| 8-bit signed | 3, rejected | 76 to 83 MHz | 208 |
+| 8-bit signed | 4 | 100 to 103 MHz | 216 |
+| 16-bit signed | 8, rejected | 85 to 88 MHz | 688 |
+| 16-bit signed | 9 | 112 to 114 MHz | 690 |
+| 32-bit signed | 16, rejected | 66 to 73 MHz | 2,354 |
+| 32-bit signed | 17 | 94 to 96 MHz | 2,390 |
+| 64-bit signed | 65, rejected | 77 to 84 MHz | 8,942 |
+| 64-bit signed | 66 | 110 to 117 MHz | 8,818 |
+
+Unsigned division has the same minimums, although 8 bits would reach 92 MHz in 3 cycles. At the
+minimum it reaches 95 MHz or more for 8, 32 and 64 bits; 16 bits was not measured. `Integer.rem` on
+`int` reaches 114 to 118 MHz in 66 cycles. The quotient and the remainder of the same two values can
+share one divider.
 
 ### What must hold
 
