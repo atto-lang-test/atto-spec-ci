@@ -3,8 +3,8 @@
 **Status: owner decisions recorded 2026-12-31 and 2027-01-01 (section 1); the rest is a PROPOSED
 DRAFT, 2026-12-26. Not normative, and no grammar is ratified here.** The experimental Rust compiler in
 `atto-lang/atto-source.hdl` implements sections 3 to 5 for `bool`, `int` and the sized integers.
-It also implements section 8, pipelines, added on 2026-12-31. Section 9, turns of several cycles,
-was added on 2027-01-01, and its compiler support is under development.
+It also implements section 8, pipelines, added on 2026-12-31, and section 9, turns of several cycles,
+added on 2027-01-01.
 
 This proposal says what an Atto actor means when it is compiled to synchronous hardware:
 how clocks, reset, mailbox capacity, turns, failures and arithmetic behave. It gives the
@@ -328,7 +328,7 @@ Q11 in section 1 say. The rest of this section is the proposed detail.
 Section 5 runs a whole turn in one clock cycle, so the longest calculation in any actor sets the
 clock speed of the whole module. Estimates for an ECP5 FPGA (LFE5U-25F, slowest speed grade) show
 the cost: one checked 64-bit addition per turn reaches about 140 MHz, two in a row about 110, four
-about 75 and eight about 45. Division in one cycle is not measured, but should be slower still. This
+about 75 and eight about 45. A signed 8-bit division in one cycle reaches only about 32. This
 section lets an actor spend several cycles on a turn instead.
 
 ```atto
@@ -346,7 +346,10 @@ define serial actor Percent as
 end
 ```
 
-Here 80 is illustrative. At 100 MHz this actor would answer 1.25 million messages a second.
+Here 80 is illustrative. This turn needs at least 70 cycles: 4 for the product and then 66 for the
+division. At 100 MHz and 80 cycles the actor would answer 1.25 million messages a second. The Rust
+compiler so far accepts only handlers that answer from `handle_state`, so there the calculation has
+to be written inside one.
 
 ### Reasons for the decisions
 
@@ -386,7 +389,8 @@ registers. With `n` = 1 this is exactly section 5.
 - **Failure.** A failed turn also takes `n` cycles. It changes no state, and `fault` rises on its
   last edge. `restart` has no effect on a running turn.
 - **Reset.** A turn that is running when `rst` is high is abandoned, and its message is lost with the
-  rest of the mailbox.
+  rest of the mailbox and any reply still waiting. `in_ready` is high again in the first cycle with
+  `rst` low.
 - **Pipelines.** Each stage has its own `turn_cycles`, and the slowest stage sets the pace. A stage
   waits for its output slot before a turn, never during one, and its message leaves on the last edge.
 
@@ -409,6 +413,26 @@ This trace has capacity 2 and `turn_cycles(3)`. Otherwise it is the actor of sec
 `out_ready` is high throughout. In cycles 2 and 3 the mailbox is full, because the running message
 still counts.
 
+This trace of the same actor has two resets: one during a turn, and one while a reply waits.
+
+| Cycle | rst | in_valid / amount | in_ready | queued | turn cycle | total | out_valid | reply |
+|---|---|---|---|---|---|---|---|---|
+| 0 | 0 | 5 | 1 | 0 | - | 0 | 0 | - |
+| 1 | 0 | 7 | 1 | 1 | 1 of 3 | 0 | 0 | - |
+| 2 | 1 | - | 0 | 2 | abandoned | 0 | 0 | - |
+| 3 | 0 | 9 | 1 | 0 | - | 0 | 0 | - |
+| 4 | 0 | - | 1 | 1 | 1 of 3 | 0 | 0 | - |
+| 5 | 0 | - | 1 | 1 | 2 of 3 | 0 | 0 | - |
+| 6 | 0 | - | 1 | 1 | 3 of 3 | 0 | 0 | - |
+| 7 | 0 | - | 1 | 0 | - | 9 | 1 | 9 |
+| 8 | 1 | - | 0 | 0 | - | 9 | 0 | - |
+| 9 | 0 | - | 1 | 0 | - | 0 | 0 | - |
+
+`out_ready`, `restart` and `fault` are low throughout. The reset in cycle 2 abandons the turn for 5
+and loses 5 and 7. The actor accepts 9 in the very next cycle, and its total starts from 0. The reply
+9 is waiting in cycle 7. The reset in cycle 8 hides it at once and loses it, and the total is 0
+again in cycle 9.
+
 ### What the compiler does
 
 - It splits the work into `n` steps, with registers between them. The same source, compiler version
@@ -416,15 +440,18 @@ still counts.
 - It never relies on a timing exception, which tells the tools to allow a slow path several cycles.
   Simulation and proofs cannot see a wrong exception.
 - It may reuse one multiplier or divider for several steps.
-- Each operation has a minimum number of cycles, the same for every target. Division that finds one
-  bit per cycle needs at least 64 for `int`. If `n` is too small the compiler rejects the actor and
-  says how many cycles it needs. Extra cycles are spread out to shorten the longest step, and some
-  may be left without work when shorter steps would not help.
+- Each operation has a minimum number of cycles, the same for every target. It counts even when
+  nothing uses the result. Division that finds one bit per cycle needs at least 64 for `int`. If `n`
+  is too small the compiler rejects the actor and says how many cycles it needs. Extra cycles are
+  spread out to shorten the longest step, and some may be left without work when shorter steps would
+  not help.
 - `n` is a constant from 1 to 1024. More cycles never change a result. They may not reach the target
   clock either, and only a timing report can show that.
 - Faults keep the rules of section 6. Only the selected arm of a conditional can fault, even if the
   hardware calculates both. Division by zero, and the minimum signed value divided by `-1`, are
   faults, as the [division decision](../decisions/2026-12-31-sized-integer-division.md) requires.
+  The remainder of that second division is 0 and not a fault, as in
+  [checked `i64` arithmetic](../language/checked-i64-arithmetic-v1.md).
 - A pure function compiles to a module without a clock, so it cannot take several cycles. A function
   that needs them becomes part of each turn that calls it and gets no module of its own. If no actor
   calls it, the compiler rejects it.
@@ -450,7 +477,29 @@ checked product per turn. They keep every width at about 90 MHz or more:
 
 Dividing other work helps too: eight `int` additions in a row reach about 45 MHz in one cycle, 75 in
 two, 100 in four and 130 in eight. The chip has 28 multiplier blocks, so without sharing it holds
-only one 64-bit product. Division has not been measured.
+only one 64-bit product.
+
+A division needs at least 4 cycles for 8 bits, 9 for 16, 17 for 32 and 66 for 64. Each quotient bit
+depends on the one before it, so a wider division takes longer, and it grows to about three and a
+half times the size when the width doubles. The same rule of about 90 MHz or more gives these
+minimums, with one signed `Integer.div_trunc` per turn:
+
+| Operands | Cycles | Clock speed | LUTs, of 24,288 |
+|---|---|---|---|
+| 8-bit signed | 1, rejected | 32 to 33 MHz | 185 |
+| 8-bit signed | 3, rejected | 76 to 83 MHz | 208 |
+| 8-bit signed | 4 | 100 to 103 MHz | 216 |
+| 16-bit signed | 8, rejected | 85 to 88 MHz | 688 |
+| 16-bit signed | 9 | 112 to 114 MHz | 690 |
+| 32-bit signed | 16, rejected | 66 to 73 MHz | 2,354 |
+| 32-bit signed | 17 | 94 to 96 MHz | 2,390 |
+| 64-bit signed | 65, rejected | 77 to 84 MHz | 8,942 |
+| 64-bit signed | 66 | 110 to 117 MHz | 8,818 |
+
+Unsigned division has the same minimums, although 8 bits would reach 92 MHz in 3 cycles. At the
+minimum it reaches 95 MHz or more for 8, 32 and 64 bits; 16 bits was not measured. `Integer.rem` on
+`int` reaches 114 to 118 MHz in 66 cycles. The quotient and the remainder of the same two values can
+share one divider.
 
 ### What must hold
 
@@ -465,8 +514,8 @@ empty within `(2C + 1)n + 2C + 2` cycles. With `n` = 1 that gives the 7 and 11 o
 [`verification/multi-cycle-hardware-turn-v1.rs`](../verification/multi-cycle-hardware-turn-v1.rs)
 checks P1 to P7, P11 and P12 for the example with 2-bit values, at capacities 1 to 3 and 1 to 4
 cycles. It visits every state the model can reach, so sequences of any length are covered at those
-sizes. It also compares one cycle with section 5, checks the pace and the P10 limit, prints the
-trace above, and confirms that 12 deliberately wrong variants are caught. It does not check P8 or P9. **It is a
+sizes. It also compares one cycle with section 5, checks the pace and the P10 limit, prints both
+traces above, and confirms that 12 deliberately wrong variants are caught. It does not check P8 or P9. **It is a
 host model only** and says nothing about generated hardware.
 
 Before the HDL backend claims support it needs the checks of section 7 repeated for several values
