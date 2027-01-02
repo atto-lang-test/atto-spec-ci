@@ -1,6 +1,6 @@
 # Compare a new actor version with the running one on live messages, v1
 
-Status: **proposed**, 2027-01-02. An implementation for atto-source.cranelift on the shared runtime in atto-source.llvm is under test. The other compilers do not have it. It adds no syntax.
+Status: **proposed**, 2027-01-02. Implemented for programs from atto-source.cranelift: the compiler (atto-source.cranelift #1426), the runtime (atto-source.llvm #3014) and the command (atto-deploy.rs #39). The other compilers do not have it. It adds no syntax.
 It is not the trial of [section 3.5](../spec/27-actor-heaps-stacks-and-hot-upgrade.md), which begins after an actor has changed. A comparison comes before, and no actor changes.
 Extends [chapter 27, section 3](../spec/27-actor-heaps-stacks-and-hot-upgrade.md) and comes before the steps of a [release](actor-release-plan-v1.md).
 
