@@ -136,6 +136,39 @@ for (const c of registry.imports) {
   });
 }
 
+for (const c of registry.programs) {
+  test(`program: ${c.id}`, () => {
+    const packages = {};
+    for (const [file, text] of Object.entries(c.files)) {
+      const folder = file.split('/')[0];
+      if (!file.endsWith('/.atto.pkg.toml')) continue;
+      const pick = (key) => text.match(new RegExp(`^${key} = "(.*)"$`, 'm'))[1];
+      const dependencies = Object.fromEntries([...text.matchAll(/^"(.*)" = \{ path = "(.*)" \}$/gm)].map((m) => [m[1], { path: m[2] }]));
+      packages[folder] = { name: pick('name'), version: pick('version'), dependencies, namespaces: { default: pick('default') } };
+    }
+    assert.ok(c.entry in c.files);
+    assert.equal(packages[c.entry.split('/')[0]].name, c.cycles[0][0]);
+    // The case is about one path in two packages.
+    assert.equal(new Set(Object.values(packages).map((p) => p.namespaces.default)).size, 1);
+    const used = new Set();
+    assert.deepEqual(graph({ packages }).cycles, c.cycles);
+    // Each import names a listed package, and that package has the file.
+    for (const [file, text] of Object.entries(c.files)) {
+      for (const line of text.split('\n').filter((l) => l.startsWith('import'))) {
+        const [, name] = line.match(/^import default as [a-z]+ from pkg '([^']+)';$/);
+        const from = packages[file.split('/')[0]];
+        used.add(`${from.name} -> ${name}`);
+        assert.ok(name in from.dependencies, `${file}: ${name}`);
+        const [folder, target] = Object.entries(packages).find(([, p]) => p.name === name);
+        assert.ok(`${folder}/${target.namespaces.default}` in c.files);
+      }
+    }
+    // Every dependency of the cycle is used.
+    for (const way of c.cycles) way.slice(1).forEach((to, i) => assert.ok(used.has(`${way[i]} -> ${to}`)));
+    assert.equal(typeof c.value, 'number');
+  });
+}
+
 for (const c of registry.npmNames) {
   test(`npm name: ${c.name}`, () => {
     assert.match(c.name, NAME);
@@ -153,7 +186,10 @@ test('tree digest vector', () => {
 });
 
 test('ids are unique, and the document lists every code the cases use', () => {
-  for (const list of [registry.graphs, registry.imports]) assert.equal(new Set(list.map((c) => c.id)).size, list.length);
+  for (const list of [registry.graphs, registry.imports, registry.programs]) {
+    assert.ok(list.length > 0);
+    assert.equal(new Set(list.map((c) => c.id)).size, list.length);
+  }
   const codes = new Set([...registry.graphs, ...registry.imports].map((c) => c.error).filter(Boolean));
   for (const code of codes) assert.match(spec, new RegExp(`\`${code}\``));
   assert.equal(codes.size, spec.match(/^\| `E_PACKAGE_/gm).length);
