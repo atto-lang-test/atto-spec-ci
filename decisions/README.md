@@ -51,6 +51,7 @@ a later decision supersedes an earlier one by reference.
 | 2027-01-01 | [Socket reads and writes, and file changes, need `mut`](2027-01-01-socket-reads-need-mut.md) | — |
 | 2027-01-01 | [`std.fs` and `std.http` work inside a TenantVM](2027-01-01-std-fs-and-http-in-tenants.md) | S-79 |
 | 2027-01-01 | [Where a function value may be kept](2027-01-01-stored-function-values.md) | — |
+| 2027-01-01 | [Actors declare their state in `state { }`](2027-01-01-actor-state-block.md) | — |
 | 2027-01-01 | [A conversion between integer types is always written](2027-01-01-integer-conversions.md) | S-82 |
 | 2027-01-01 | [An error from `finally` while another is on its way](2027-01-01-error-from-finally.md) | — |
 | 2027-01-01 | [An actor may call the functions of its own file](2027-01-01-actors-call-functions-of-their-file.md) | — |
