@@ -1,6 +1,6 @@
 # AttoLang actor protocols and affine typestate — v1 proposal
 
-**Status: TARGET.** Unary protocols run on Cranelift (atto-source.cranelift #1361, merged) and LLVM (atto-source.llvm #2951, merged), in the profile [Unary protocols that run](#unary-protocols-that-run). .NET (atto-source.net #1504) and Java (atto-source.java #4352) have the same change in review. Streams and runtime descriptors are NOT_VERIFIED everywhere. Protocols refine the existing actor kind; they do not create `state_machine_actor` or a new scheduler, isolation domain or state storage mechanism.
+**Status: TARGET.** Unary protocols run on Cranelift (atto-source.cranelift #1361), LLVM (atto-source.llvm #2951) and .NET (atto-source.net #1504), in the profile [Unary protocols that run](#unary-protocols-that-run). Java has the same change in review (atto-source.java #4352). Streams and runtime descriptors are NOT_VERIFIED everywhere. Protocols refine the existing actor kind; they do not create `state_machine_actor` or a new scheduler, isolation domain or state storage mechanism.
 
 ## Goal and spelling (candidate syntax, not yet admitted)
 
@@ -118,7 +118,7 @@ An upgrade never replaces an actor that implements a protocol. Its conversation 
 
 ### Limits per compiler
 
-- Java: the actor and its handles stay in the file that declares them. `pub` functions cannot take or give a handle. A protocol with a single message does not run yet, because `respond_with` needs a `match` over at least two message types.
+- Java: the actor and its handles stay in the file that declares them. `pub` functions cannot take or give a handle. A protocol with a single message does not run yet, because `respond_with` needs a `match` over at least two message types. The direct actor compiler (`ActorProgramAotCompiler`) refuses these actors.
 - Cranelift and LLVM accept a handle that is lent to a plain parameter. .NET and Java refuse the call. In both cases the caller still has to end the conversation.
 
 `abort_protocol()` is **PROPOSED**. Without it, a client that wants to stop early could only walk to a terminal state.

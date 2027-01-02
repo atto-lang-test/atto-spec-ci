@@ -158,7 +158,7 @@ in `atto-spec/language/defer-recover-unwind-v1.md`.
 
 ## Cleanup and effect precedence
 
-`defer` runs in last-in-first-out order exactly once on admitted normal and exceptional unwind paths. `finally` runs once after a try/catch outcome. Cleanup failure must not demote a stronger panic/raise/cancellation to success; suppressed diagnostics preserve secondary failures. A cleanup callback cannot bypass an actor's CONTROL escalation policy.
+`defer` runs in last-in-first-out order exactly once on admitted normal and exceptional unwind paths. `finally` runs once after a try/catch outcome. An error that it throws while another is on its way is [a panic inside an actor, and replaces the first outside one](../decisions/2027-01-01-error-from-finally.md). Cleanup failure must not demote a stronger panic/raise/cancellation to success; suppressed diagnostics preserve secondary failures. A cleanup callback cannot bypass an actor's CONTROL escalation policy.
 
 The intended precedence is host fatal / forced termination, cancellation, panic, raise, ordinary throw, normal return. Precedence selects the **primary** outcome; it never deletes a lower one. In particular, a panic raised during cancellation unwind MUST still be recorded as a suppressed failure and reach the owning supervisor on CONTROL with its origin intact, so a buggy cleanup path cannot be hidden by the cancellation that triggered it. An implementation must prove its unwind and resource release semantics on the relevant compiler/runtime, including suspended continuations and actor retirement.
 
