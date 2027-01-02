@@ -49,8 +49,9 @@ The guest may override **none** of the control-plane operations above. The compi
 | Actor | `receive(ActorMail<Message>)` | One invocation per started mailbox envelope, with distinct stack/continuation; concurrent by default, single-live-invocation for `serial actor` |
 | Actor | `on_throw(UncaughtThrow<Error>)` | **TARGET, not source-parity proven**; one nonrecursive local error disposition after an uncaught throw, never resumes failed instruction |
 | Actor | `on_raise(UnrecoveredRaise<Error>)` | **TARGET, not source-parity proven**; similarly handles uncaught raise after recover scopes |
-| Actor | `tear_down(): void` | At most once on allowed graceful shutdown, after all admitted receive invocations and conflicting loans quiesce, before resource retirement; Java sync subset exists |
-| Actor (future) | `async tear_down(ctx: TeardownContext)` | **PROPOSED**, only after bounded deadline, nonblocking CONTROL reentry and native-loan fencing are actually lowered |
+| Actor | `tear_down(): void` | At most once on allowed graceful shutdown, after all admitted receive invocations and conflicting loans quiesce, before resource retirement |
+| Actor | `susp on_start(): void`, `susp tear_down(): void` | The same hooks when they wait. The rules, and what each compiler does, are in [the cleanup proposal](../proposals/cleanup-before-actor-restart-v1.md#hooks-that-wait) |
+| Actor (future) | `async tear_down(ctx: TeardownContext)` | **PROPOSED**: a `tear_down` that is given its deadline |
 | Supervisor | `on_child_throw`, `on_child_raise`, `on_child_panic` | Parent-owned authenticated CONTROL handlers, *not* callbacks on the failing child |
 | Actor | `on_panic` | **Forbidden**: PANIC bypasses guest catch/recover/local hooks and guest teardown |
 
