@@ -28,6 +28,7 @@
     "decisions/2027-01-01-integer-conversions.md",
     "decisions/2027-01-01-objects-in-lambdas.md",
     "decisions/2027-01-01-scope-failure-stops-the-body.md",
+    "decisions/2027-01-01-move-and-leave-a-loop.md",
     "decisions/2027-01-01-socket-reads-need-mut.md",
     "decisions/2027-01-01-std-async-is-shared-library-code.md",
     "decisions/2027-01-01-std-fs-and-http-in-tenants.md",

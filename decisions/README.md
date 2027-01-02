@@ -52,6 +52,7 @@ a later decision supersedes an earlier one by reference.
 | 2027-01-01 | [`std.fs` and `std.http` work inside a TenantVM](2027-01-01-std-fs-and-http-in-tenants.md) | S-79 |
 | 2027-01-01 | [Where a function value may be kept](2027-01-01-stored-function-values.md) | — |
 | 2027-01-01 | [A conversion between integer types is always written](2027-01-01-integer-conversions.md) | S-82 |
+| 2027-01-01 | [A loop may move an outer object if it then leaves the loop](2027-01-01-move-and-leave-a-loop.md) | rule "repeated positions cannot move outer owner" in `language/ownership-lifetimes-v1.json` |
 
 Every decision states: the rule, what backends must do, what must be
 rejected, and the conformance obligations that prove it. Host-only
