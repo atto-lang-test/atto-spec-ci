@@ -140,6 +140,9 @@ a Future. Only `task { }` produces a Future to pass to an observing operation.
 
 `parallel_limit(steps, limit)` is `map_limit(steps, limit, step -> step())`.
 
+For a Stream, use [`stream.map_limit`](iterator-stream-lazy-v1.md#map_limit-workers-that-wait).
+It starts work only while someone reads.
+
 **Admission.**
 
 - `limit` MUST be an `int` of at least 1. Any other value is rejected before

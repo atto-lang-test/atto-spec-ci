@@ -53,20 +53,21 @@ declares `[Symbol.asyncIterator]()` uses that method instead.
 - Cancelling the reading task, or leaving `for await` early, MUST NOT close the channel and MUST NOT lose an item. An item whose read committed before cancellation won is delivered by the next `next()`. An uncommitted item stays in the channel.
 - Direct channel readers, or another Stream over the same channel, share the work. This is never a broadcast.
 
-Java and Graal run this section, the Stream column of the table below and `merge` and `zip` from the shared module ([atto-source.java#4277](https://github.com/atto-lang/atto-source.java/pull/4277), [atto-source.graal#84](https://github.com/atto-lang/atto-source.graal/pull/84)). .NET passes the module's guest program, but has no `for await` over an object. The Rust, LLVM and Cranelift compilers cannot run the module yet. Adapters on Iterator and AsyncIterator are not implemented.
+Java and Graal run this section, the Stream column of the table below, `map_limit`, `merge` and `zip` from the shared module ([atto-source.java#4277](https://github.com/atto-lang/atto-source.java/pull/4277), [atto-source.graal#84](https://github.com/atto-lang/atto-source.graal/pull/84)). .NET passes the module's guest program, but has no `for await` over an object. The Rust, LLVM and Cranelift compilers cannot run the module yet. Adapters on Iterator and AsyncIterator are not implemented.
 
 ## Typed operations: lazy adapters versus terminal consumers
 
 | Operation | Iterator<T> | AsyncIterator<T> | Stream<T>, as `stream.op(source, ...)` | Evaluation |
 | --- | --- | --- | --- | --- |
 | map(f: borrow T -> U) | Iterator<U> | AsyncIterator<U> | Stream<U> | Lazy, one callback per received element |
+| map_limit(limit, worker: T -> U) | Not defined | Not defined | Stream<U> | Lazy, the worker may suspend, see [below](#map_limit-workers-that-wait) |
 | filter(predicate: borrow T -> bool) | Iterator<T> | AsyncIterator<T> | Stream<T> | Lazy, may pull many values for one accepted value |
 | take(n), skip(n) | Iterator<T> | AsyncIterator<T> | Stream<T> | Lazy, nonnegative checked count |
 | flat_map(f) | Iterator<U> | AsyncIterator<U> | Stream<U> | Explicit one-layer, ordered, sequential delegation |
 | fold(init: U,f) | U | Future<U> | U, method, suspends | Terminal, sequential left reduction |
 | collect(max_items=n) | Result<List<T>,CollectError> | Future<Result<List<T>,CollectError>> | Result<Array<T>, Error>, method, suspends | Terminal, bounded materialization |
 
-All adapters construct their stage descriptors without executing callbacks or obtaining source data. Downstream demand controls upstream pulls. The source is evaluated once, callbacks run in order once per item they inspect, and no stage may reorder user effects. A filter scanning many nonmatching elements must honor scheduler cooperation checkpoints without spawning work for every rejection. No default prefetch, detached pump or unbounded cache is permitted; the only early reads are the bounded open pulls of `stream.merge` below. A synchronous map/filter callback producing a Future must be rejected: a separately named map_async/filter_async would be necessary for async callbacks. No implicit flattening by map or await; flat_map removes exactly one declared iterator layer. The generic APIs do not introduce a Monad, dynamic method operator overloading or runtime reflection.
+All adapters construct their stage descriptors without executing callbacks or obtaining source data. Downstream demand controls upstream pulls. The source is evaluated once, callbacks run in order once per item they inspect, and no stage may reorder user effects. A filter scanning many nonmatching elements must honor scheduler cooperation checkpoints without spawning work for every rejection. No default prefetch, detached pump or unbounded cache is permitted; the only early reads are the bounded open pulls of `stream.merge` and the items that `stream.map_limit` is working on, both described below. A synchronous map/filter callback producing a Future must be rejected: work that waits has the separately named `stream.map_limit`. No implicit flattening by map or await; flat_map removes exactly one declared iterator layer. The generic APIs do not introduce a Monad, dynamic method operator overloading or runtime reflection.
 
 Unknown-length iterators and streams require a nonnegative, checked max_items argument to collect. Known finite collections may provide a proved bound. After exactly max_items retained items, collect may pull ONE extra value to detect overflow, but must destroy that overflow value and every retained unpublished element exactly once, close upstream, and return CollectLimitExceeded rather than a silently truncated success. Use take(n).collect(max_items=n) to request truncation explicitly. fold need not allocate proportional to input size and might not terminate on infinite sources without a deadline or take.
 
@@ -92,10 +93,30 @@ These are target source examples, not proof that a particular compiler accepts t
 - **Counts.** `take`, `skip` and `collect` refuse a negative count with `E_STREAM_COUNT`.
 - **take.** Once `take(source, n)` has passed n items, no further upstream pull may occur, and `take(source, 0)` pulls nothing.
 - **flat_map.** The callback returns a `Stream<U>`. Each inner stream is read to its end before the next outer pull.
-- **Transit.** At most one item is in transit through the stages of a pipeline. Cancelling a pull while a callback holds an item may drop that item. An item that has not entered a stage is kept for the next pull.
+- **Transit.** At most one item is in transit through the stages of a pipeline, apart from the items in a `map_limit` stage. Cancelling a pull while a callback holds an item may drop that item. An item that has not entered a stage is kept for the next pull.
 - **Failure.** A callback failure fails the current pull and every later pull. In `fold` and `collect` it fails the call. It is never reported as `E_COLLECT_LIMIT`.
-- **Callbacks.** They are ordinary functions. A suspending lambda, or a callback that returns a Future, MUST be rejected. For asynchronous work use [`future.map_limit`](std-async-composition-v1.md#map_limit-and-parallel_limit).
+- **Callbacks.** They are ordinary functions. A suspending lambda, or a callback that returns a Future, MUST be rejected. For work that waits use [`stream.map_limit`](#map_limit-workers-that-wait), or [`future.map_limit`](std-async-composition-v1.md#map_limit-and-parallel_limit) for a list or between two channels.
 - **Fairness.** A pipeline MUST yield to the scheduler after a fixed, documented number of source items per turn, counting rejected items.
+
+### map_limit: workers that wait
+
+`stream.map_limit(source, limit, worker)` gives the result of `worker` for every item. The worker may suspend, for example to make a request.
+
+```atto
+import module stream from std.stream;
+
+val pages = stream.map_limit<string, int>(stream.from_ch<string>(urls), 4, susp |string url| : int -> fetch(url));
+for await (const size of pages) { stdio.println(size.to_string()); }
+```
+
+- **Order.** Results come in the order of the items, whichever worker ends first.
+- **Limit.** `limit` MUST be at least 1, or the call fails with `E_STREAM_COUNT` before anything is read. At most `limit` items may have been taken from the source without their result having been delivered. A limit of 1 therefore never reads ahead.
+- **Demand.** Construction starts nothing, and the source is read only during a pull. While there is room, a pull takes the items that the source has ready. A pull that waits for the oldest result MUST also start an item that arrives in the meantime, if there is room for it.
+- **Between pulls.** Work that has started goes on between pulls. Cancelling a pull, or reaching its due time, MUST NOT cancel that work or lose its result: a later pull delivers it.
+- **Failure.** A worker's failure is reported in its item's place, after the results of earlier items. At that moment the work on all later items is asked to cancel, and nothing more is read. A failure or the end of the source is also reported after the results of the items before it. A panic in a worker is not caught.
+- **Workers** follow the capture rules of `future.map_limit`. An ordinary function is allowed.
+- **Abandoning the Stream.** A Stream has no close operation. Dropping it leaves at most `limit` workers, which run to their end. Their results are dropped.
+- **Sources without readiness.** A source made by `stream.from_pull` cannot report that it has nothing ready. A pull then waits for it until `limit` items are taken or it ends.
 
 ### Combining Streams
 

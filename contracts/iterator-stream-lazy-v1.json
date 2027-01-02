@@ -189,6 +189,48 @@
       "phase": "guest",
       "expect": "ends_at_none_and_object_stays_usable",
       "status": "not_executed"
+    },
+    {
+      "id": "map-limit-order-and-bound",
+      "phase": "guest",
+      "expect": "source_order_at_most_limit_taken",
+      "status": "not_executed"
+    },
+    {
+      "id": "map-limit-starts-while-waiting",
+      "phase": "guest",
+      "expect": "arriving_item_starts_before_oldest_result",
+      "status": "not_executed"
+    },
+    {
+      "id": "map-limit-late-pull-keeps-work",
+      "phase": "guest",
+      "expect": "later_pull_delivers_result",
+      "status": "not_executed"
+    },
+    {
+      "id": "map-limit-failure-in-place",
+      "phase": "guest",
+      "expect": "earlier_results_then_failure_later_work_cancelled",
+      "status": "not_executed"
+    },
+    {
+      "id": "map-limit-source-failure-last",
+      "phase": "guest",
+      "expect": "earlier_results_then_source_failure",
+      "status": "not_executed"
+    },
+    {
+      "id": "map-limit-zero",
+      "phase": "guest",
+      "expect": "E_STREAM_COUNT",
+      "status": "not_executed"
+    },
+    {
+      "id": "map-limit-shared-mutable",
+      "phase": "compile",
+      "expect": "E_TASK_CAPTURE",
+      "status": "not_executed"
     }
   ],
   "receiptRequired": [
