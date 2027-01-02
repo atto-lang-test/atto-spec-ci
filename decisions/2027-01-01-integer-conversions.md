@@ -1,7 +1,7 @@
 # Decision 2027-01-01: a conversion between integer types is always written
 
-**Status:** Drafted for the language owner, who has not confirmed it. This page is
-a proposal until it is merged. It answers S-82.
+**Status:** Normative from 2027-01-01. The language owner accepted the four rules
+below. Closes S-82.
 
 `int` is 64 bits wide and `i32` is 32, so an `int` may not fit in an `i32`.
 
